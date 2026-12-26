@@ -16,6 +16,7 @@
    lisent les réglages localStorage puis appellent ces fonctions.
    ═══════════════════════════════════════════════════════════════════════ */
 import { FUEL_CONFIG, CO2_ESSENCE_PER_L, CO2_GAZOLE_PER_L, DEFAULT_CONSO_DIESEL } from './config.js';
+import { consoMesures, consoTotaux } from './conso.js';
 
 /** Matche un Type GS (label complet « SuperEthanol E85 ») avec une clé FUEL_CONFIG (E85).
  *  Réplique de stats.js#matchType (gardé local pour préserver la pureté du module). */
@@ -29,32 +30,30 @@ export function matchType(rType, fuelKey) {
       || (fuelKey === 'E85' && t.includes('ethanol'));
 }
 
-/**
- * Conso moyenne (L/100 km) d'un carburant, calculée sur les deltas km entre
- * pleins successifs (même méthode que la surconso : les litres du plein i
- * couvrent la distance parcourue depuis le plein i-1).
- * @returns {number} conso moyenne, ou 0 si indéterminable.
- */
+/** Coût d'un plein : montant exact saisi, sinon litres × prix. */
+export function coutPlein(r) {
+  return Number(r['Coût €']) > 0
+    ? Number(r['Coût €'])
+    : (Number(r['Nb. Litres']) || 0) * (Number(r['Prix €/L']) || 0);
+}
+
+/** Enregistrements de l'app → pleins du calcul de conso (`ref` = l'enregistrement). */
+export function pleinsConso(records) {
+  return (records || []).map(r => ({
+    ref: r, veh: r['Véhicule'] || r['Vehicule'] || '', date: r.Date || r.Horodatage,
+    type: r.Type, km: r['Km compteur'], litres: r['Nb. Litres'],
+    cout: coutPlein(r), partiel: r['Plein partiel'],
+  }));
+}
+
+/** Mesures de conso « plein à plein » (js/conso.js) d'une liste d'enregistrements. */
+export function mesuresConso(records) {
+  return consoMesures(pleinsConso(records));
+}
+
+/** Conso moyenne (L/100 km) d'un carburant, ou 0 si elle n'est pas mesurable. */
 export function computeConsoMoy(records, fuelKey) {
-  const sorted = (records || [])
-    .filter(r => Number(r['Km compteur'] || 0) > 0)
-    .sort((a, b) => {
-      const da = new Date(String(a.Date || a.Horodatage || '').replace(' ', 'T'));
-      const db = new Date(String(b.Date || b.Horodatage || '').replace(' ', 'T'));
-      return da - db;
-    });
-  const consos = [];
-  for (let i = 1; i < sorted.length; i++) {
-    const km0 = Number(sorted[i - 1]['Km compteur'] || 0);
-    const km1 = Number(sorted[i]['Km compteur'] || 0);
-    const lit = Number(sorted[i]['Nb. Litres'] || 0);
-    const dk  = km1 - km0;
-    if (dk <= 0 || lit <= 0) continue;
-    if (!matchType(sorted[i].Type, fuelKey)) continue;
-    consos.push((lit / dk) * 100);
-  }
-  if (!consos.length) return 0;
-  return consos.reduce((s, v) => s + v, 0) / consos.length;
+  return consoTotaux(mesuresConso(records), fuelKey).conso;
 }
 
 /**

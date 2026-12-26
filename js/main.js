@@ -224,6 +224,7 @@ function initStaticHandlers() {
   // Formulaire — W15 : saveDraft sur chaque modification
   document.getElementById('fDate')?.addEventListener('change', () => { applyHistPriceToForm(); checkDuplicate(); saveDraft(); });
   document.getElementById('fKm')?.addEventListener('input', () => { onKmInput(); checkDuplicate(); saveDraft(); });
+  document.getElementById('fPartiel')?.addEventListener('change', saveDraft);
   document.getElementById('fLitres')?.addEventListener('input', () => { computeTriplet('litres'); checkDuplicate(); saveDraft(); });
   document.getElementById('fPrix')?.addEventListener('input', () => { computeTriplet('prix'); saveDraft(); });
   document.getElementById('fCout')?.addEventListener('input', () => { computeTriplet('cout'); saveDraft(); });

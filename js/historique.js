@@ -6,6 +6,8 @@ import { showFeedback } from './ui.js';
 import { renderStationsCard } from './stationsmap.js';
 import { getSectorMinForDate } from './secteur.js';   // W38 — prix mini du secteur par jour
 import { brandInfo } from './brand.js';                // W65 — icône d'enseigne (+ log inconnues)
+import { mesuresConso } from './refmodel.js';
+import { consoEstPartiel } from './conso.js';
 
 let _lastRecord  = null;   // memorise le plein le plus recent pour dupliquerDernier()
 let _allRecords  = [];     // memorise TOUS les enregistrements pour validation km retrograde
@@ -285,6 +287,8 @@ export function dupliquerDernier() {
     const el = document.getElementById(id);
     if (el) { el.value = ''; el.classList.remove('autofilled'); }
   });
+  const partiel = document.getElementById('fPartiel');
+  if (partiel) partiel.checked = false;
 
   const veh = r['Véhicule'] || r['Vehicule'] || '';
   if (veh) setSelectValue('vehiculeSel', veh);
@@ -724,78 +728,34 @@ function _median(vals) {
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
 
-/** Famille de carburant normalisée (pour comparer chaque plein aux pleins du MÊME
- *  carburant). L'E85 consomme ~25-30 % de plus que l'essence : sans ce regroupement,
- *  tous les pleins E85 seraient « rouges » et les SP98 « verts » à tort. */
-function _fuelFamily(type) {
-  const t = String(type || '').toLowerCase();
-  if (t.includes('e85') || t.includes('ethanol'))   return 'E85';
-  if (t.includes('e10'))                            return 'E10';
-  if (t.includes('98'))                             return 'SP98';
-  if (t.includes('95'))                             return 'SP95';
-  if (t.includes('gazole') || t.includes('diesel')) return 'GAZOLE';
-  if (t.includes('gpl'))                            return 'GPL';
-  return t || 'AUTRE';
-}
-
-/* ─── Conso L/100 km par plein (méthode plein-à-plein) — fonction pure/testable ───
-   conso = litres du plein courant / (km courant − km du plein précédent du MÊME
-   véhicule) × 100. Le 1er plein d'un véhicule n'a pas de prédécesseur → pas de conso.
-   Bornée à [1 ; 60] pour écarter les valeurs aberrantes (pleins partiels, saisie
-   manquante, remise à zéro du compteur). Indépendante du type de carburant :
-   les litres du plein courant compensent ce qui a été consommé depuis le précédent.
-
-   Chaque plein reçoit aussi un niveau couleur RELATIF à la médiane de conso des
-   pleins du MÊME carburant sur SON véhicule (auto-calibré : gère un véhicule qui
-   alterne SP98 et E85 — l'E85 consomme plus, il est jugé vs les autres pleins E85,
-   pas vs le SP98) :
-     • 'eco'  (vert)   conso ≤ médiane × 0,95 — plein économe ;
-     • 'mid'  (orange) conso dans ±5 % de la médiane — normal ;
-     • 'high' (rouge)  conso ≥ médiane × 1,05 — plein gourmand ;
-     • null            (véhicule × carburant) sans assez d'historique (< 3 pleins mesurés).
-   Renvoie une Map(record → { conso, level }) keyée par IDENTITÉ d'objet (les mêmes
-   références circulent de _allRecords vers renderItem). */
+/* ─── Conso L/100 km par plein : règle commune de js/conso.js (plein à plein) ───
+   Seul un plein complet a une conso ; elle couvre les pleins partiels qui le
+   précèdent. Chaque mesure reçoit un niveau couleur RELATIF à la médiane des mesures
+   du même véhicule et du même carburant BRÛLÉ :
+     • 'eco'  (vert)   conso ≤ médiane × 0,95 : plein économe ;
+     • 'mid'  (orange) conso dans ±5 % de la médiane : normal ;
+     • 'high' (rouge)  conso ≥ médiane × 1,05 : plein gourmand ;
+     • null            moins de 3 mesures, ou plusieurs carburants mélangés.
+   Renvoie une Map(record → { conso, level, partiels }) keyée par IDENTITÉ d'objet (les
+   mêmes références circulent de _allRecords vers renderItem). */
 export function computeConsoByFill(records) {
-  const map = new Map();
-  const byVeh = {};
-  records.forEach(r => {
-    const v = r['Véhicule'] || r['Vehicule'] || '';
-    (byVeh[v] || (byVeh[v] = [])).push(r);
+  const map = new Map(), groupes = new Map();
+  mesuresConso(records).forEach(m => {
+    const cle = m.veh + '|' + m.carburant;
+    if (!groupes.has(cle)) groupes.set(cle, []);
+    groupes.get(cle).push(m);
   });
-  Object.values(byVeh).forEach(list => {
-    const sorted = list
-      .filter(r => Number(r['Km compteur'] || 0) > 0)
-      .sort((a, b) => {
-        const da = new Date(String(a.Date || a.Horodatage || '').replace(' ', 'T'));
-        const db = new Date(String(b.Date || b.Horodatage || '').replace(' ', 'T'));
-        return da - db;
-      });
-    // Conso par plein (Δkm chronologique, indépendant du carburant), avec sa famille.
-    const fills = [];   // { record, conso, fam }
-    for (let i = 1; i < sorted.length; i++) {
-      const dk  = Number(sorted[i]['Km compteur'] || 0) - Number(sorted[i - 1]['Km compteur'] || 0);
-      const lit = Number(sorted[i]['Nb. Litres'] || 0);
-      if (dk > 0 && lit > 0) {
-        const conso = (lit / dk) * 100;
-        if (conso >= 1 && conso <= 60) {
-          fills.push({ record: sorted[i], conso, fam: _fuelFamily(sorted[i].Type) });
-        }
+  groupes.forEach(groupe => {
+    const med = groupe.length >= 3 && groupe[0].carburant !== 'MIXTE'
+      ? _median(groupe.map(m => m.conso)) : 0;
+    groupe.forEach(({ ref, conso, partiels }) => {
+      let level = null;
+      if (med > 0) {
+        if (conso <= med * 0.95)      level = 'eco';
+        else if (conso >= med * 1.05) level = 'high';
+        else                          level = 'mid';
       }
-    }
-    // Couleur : médiane calculée PAR CARBURANT (≥ 3 pleins de ce carburant requis).
-    const byFam = {};
-    fills.forEach(f => (byFam[f.fam] || (byFam[f.fam] = [])).push(f));
-    Object.values(byFam).forEach(group => {
-      const med = group.length >= 3 ? _median(group.map(f => f.conso)) : 0;
-      group.forEach(({ record, conso }) => {
-        let level = null;
-        if (med > 0) {
-          if (conso <= med * 0.95)      level = 'eco';
-          else if (conso >= med * 1.05) level = 'high';
-          else                          level = 'mid';
-        }
-        map.set(record, { conso, level });
-      });
+      map.set(ref, { conso, level, partiels });
     });
   });
   return map;
@@ -855,10 +815,12 @@ function renderItem(r) {
   const syncId  = String(r.sync_id || '');
   const rowKey  = _recordKey(r);
   const secteur = sectorDeltaHtml(r);   // W38 — écart vs moins cher du secteur
-  const c       = _consoFor(r);         // { conso, level } du plein (plein-à-plein), ou undefined
+  const c       = _consoFor(r);         // { conso, level, partiels } du plein complet, ou undefined
   const consoHtml = (c && c.conso != null)
-    ? ` · <span class="hist-conso${c.level ? ' ' + c.level : ''}" title="Consommation depuis le plein précédent (${c.conso.toFixed(1)} L/100 km)${c.level === 'eco' ? ' — économe vs vos pleins de ce carburant' : c.level === 'high' ? ' — gourmand vs vos pleins de ce carburant' : c.level === 'mid' ? ' — dans la normale de ce carburant' : ''}">${c.conso.toFixed(1)} L/100</span>`
-    : '';
+    ? ` · <span class="hist-conso${c.level ? ' ' + c.level : ''}" title="Consommation depuis le plein complet précédent (${c.conso.toFixed(1)} L/100 km${c.partiels ? ', pleins partiels compris' : ''})${c.level === 'eco' ? ' — économe vs vos pleins de ce carburant' : c.level === 'high' ? ' — gourmand vs vos pleins de ce carburant' : c.level === 'mid' ? ' — dans la normale de ce carburant' : ''}">${c.conso.toFixed(1)} L/100</span>`
+    : consoEstPartiel(r['Plein partiel'])
+      ? ' · <span class="hist-partiel" title="Réservoir non rempli : ces litres sont comptés dans la conso du prochain plein complet">partiel</span>'
+      : '';
 
   // Tiroir d'actions révélé par swipe-gauche (iOS-style) : Modifier / Partager /
   // Supprimer. La poubelle est rendue pour TOUTES les lignes : avec sync_id →

@@ -321,7 +321,7 @@ End Function
 ' (utilise par frmNouveauPlein ; frmPleinE85 ne le fournit pas).
 Public Sub EnregistrerPlein(veh As String, typ As String, dateStr As String, _
                              kmStr As String, litStr As String, prixStr As String, station As String, _
-                             Optional prixS98Str As String = "")
+                             Optional prixS98Str As String = "", Optional partiel As Boolean = False)
     Dim dataWs As Worksheet, tbl As ListObject
     Set dataWs = ThisWorkbook.Sheets(WS_GS)
     Set tbl = dataWs.ListObjects(1)
@@ -345,6 +345,8 @@ Public Sub EnregistrerPlein(veh As String, typ As String, dateStr As String, _
     If ToNum(prixS98Str) > 0 And rng.Columns.Count >= 10 Then _
         rng.Cells(1, 10).Value = ToNum(prixS98Str)       ' J SP98 station (EUR/L)
     If rng.Columns.Count >= 15 Then rng.Cells(1, 15).Value = NewUUID()  ' O sync_id
+    Dim cp As Long: cp = modConso.ColPartiel(tbl)         ' W111 : plein partiel
+    If cp > 0 Then rng.Cells(1, cp).Value = IIf(partiel, "Oui", "")
 
     ' Met a jour la vue derivee Tableau2 (Suivi Carburant) si presente.
     On Error Resume Next

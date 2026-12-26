@@ -235,6 +235,7 @@ Au prochain chargement, le brouillon est restauré automatiquement (après 800 m
 - Validation des champs obligatoires avant envoi
 - Feedback visuel succès / erreur ; remise à zéro automatique du formulaire
 - **Scroll-to-top automatique (W24)** après enregistrement réussi ou mise en file hors-ligne — le formulaire repasse en vue sans geste manuel
+- **Plein partiel (W111)** : cocher la case si le réservoir n'a pas été rempli. Ces litres sont comptés dans la conso du prochain plein complet, et l'historique affiche « partiel »
 - **Session Google expirée (W109)** : un nouveau plein est gardé en file d'attente sur l'appareil, rattaché à son compte, et envoyé à la reconnexion. Une modification exige d'être connecté
 
 ### ✏️ Modifier un plein — swipe iOS (W92)
@@ -408,6 +409,7 @@ suivi-conso-carburant/
 │   ├── theme.js                     # Dark mode (toggle + persist localStorage)
 │   ├── historique.js                # 10 derniers pleins + W32 historique complet + filtres + W26 Web Share + W90 conso L/100 par plein colorée vs médiane du même carburant sur le véhicule (computeConsoByFill)
 │   ├── stats.js                     # W87 orchestration : computeStats + renderStats + résumé serveur + rapport mensuel (DOM) + carte bilan Sheets W83/W84
+│   ├── conso.js                     # W111 LE calcul de conso (plein à plein) ; source de Conso.gs
 │   ├── statsParams.js               # W87 réglages localStorage + helpers de calcul partagés (feuille du graphe de deps)
 │   ├── statsCharts.js               # W87 jauges/tuiles/graphes CO₂/budget/rentabilité (W40/W51/W55/W89) + calcul rapport mensuel
 │   ├── projectionRenta.js           # W94 date de rentabilité au rythme moyen / N derniers pleins E85 (= Excel J11/L11/J12)
@@ -437,6 +439,8 @@ suivi-conso-carburant/
 │   │                                #   à l'ouverture de l'onglet, refresh incrémental, export PDF
 │   ├── Graphiques_snippet.bas       # Snippet feuille « Graphiques » : Worksheet_Activate
 │   │                                #   → refresh auto à l'ouverture (anti-rebond 15 s)
+│   ├── modConso.bas                 # W111 calcul de conso (transcription de js/conso.js) +
+│   │                                #   fonctions CONSO_PLEIN / COUT_KM_PLEIN / CONSO_MOYENNE
 │   ├── modFeatures.bas              # X4 MFC « Prix €/L » + X14 « Suivi (auto) » +
 │   │                                #   Tableau2 vue dérivée + VerifierInstallation
 │   ├── modSaisie.bas                # Moteur saisie (ValiderSaisie/EstDoublon/EnregistrerPlein
@@ -465,6 +469,7 @@ suivi-conso-carburant/
 │   └── Sauvegarde & Geolocalisation - Suivi conso SuperEthanol/
 │       └── Google Apps Script/
 │           ├── Code.gs              # Backend GAS (16 col + sync bidir. + ?since= + rate limiting + savePushSub/lowprice + S6 token + W38 saveLastGeo/sectorPrices)
+│           ├── Conso.gs             # W111 généré depuis js/conso.js (npm run sync:conso)
 │           ├── RapportMensuel.gs    # X16 trigger 1er du mois → MailApp.sendEmail() bilan mensuel
 │           ├── RefreshPrix.gs       # S8/W38 trigger quotidien ~7h → _PrixHistory + scan 15 km autour LAST_GEO + SECTOR_BEST_TODAY
 │           ├── WebPush.gs           # S10 Web Push VAPID (ES256/P-256 pur JS) — alerte prix E85 bas
