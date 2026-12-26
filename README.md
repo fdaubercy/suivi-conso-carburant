@@ -235,9 +235,12 @@ Au prochain chargement, le brouillon est restauré automatiquement (après 800 m
 - Validation des champs obligatoires avant envoi
 - Feedback visuel succès / erreur ; remise à zéro automatique du formulaire
 - **Scroll-to-top automatique (W24)** après enregistrement réussi ou mise en file hors-ligne — le formulaire repasse en vue sans geste manuel
+- **Session Google expirée (W109)** : un nouveau plein est gardé en file d'attente sur l'appareil, rattaché à son compte, et envoyé à la reconnexion. Une modification exige d'être connecté
 
 ### ✏️ Modifier un plein — swipe iOS (W92)
 Chaque ligne d'historique (10 derniers **et** historique complet) est **éditable** : un **balayage gauche « iOS »** fait glisser la carte et révèle un tiroir d'actions **✏️ Modifier · 📤 Partager · 🗑️ Supprimer** ; un **tap** sur la ligne (ou **Entrée** au clavier) ouvre l'édition. Le formulaire de saisie est alors réutilisé en **mode édition** (pré-rempli, bandeau « ✏️ Modification en cours » + bouton **Annuler**) : la validation **met à jour** la ligne existante — tous les champs modifiables (date, véhicule, type, km, litres, prix, station, coût). Backend : action `updatePlein` (retrouve la ligne par `sync_id`, estampille `Modifié_le` pour la resync Excel). Geste **tactile uniquement** (`js/histSwipe.js`) ; les pleins sans `sync_id` (locaux) sont mis à jour dans le cache local.
+
+**Prix d'origine conservés (W108)** : ouvrir ou corriger un plein ne change ni le prix payé, ni le montant, ni les prix station enregistrés. Si la date ou la station est corrigée, les prix station viennent des relevés de cette station à cette date (7 jours d'écart au plus) ; sans relevé, ceux d'origine restent.
 
 ### 📤 Web Share API (W26)
 Bouton **📤** sur chaque entrée de l'historique (recent et complet) → partage les détails d'un plein via le menu natif iOS/Android (WhatsApp, SMS, mail…).
