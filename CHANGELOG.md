@@ -4,6 +4,20 @@ Toutes les modifications notables de ce projet sont documentées ici.
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
+## [5.42.1.0] — 2026-12-26
+
+### Added
+- **Apps Script — `?action=stations` et `?action=prixHistory` (W103)** : la liste des stations (JSON) et les relevés de prix (CSV Station, Date, Type, Prix) sont servis par le script, pour ne plus dépendre d'un Google Sheet partagé par lien.
+
+### Changed
+- `js/stations.js` lit la liste des stations par `?action=stations` ; la lecture gviz est retirée.
+- `powerquery/PrixHistory.m` lit `?action=prixHistory` (accès « Anonyme »). La requête du classeur reste à remplacer.
+
+### Fixed
+- **Sécurité — actions groupées d'Excel** : `bulkAdd`, `bulkUpdate` et `bulkDelete` exigent la clé privée `SYNC_SECRET` (réponse 401 sinon). Le VBA (`modSyncGS`, `modSyncExport`) l'envoie, et un refus n'est plus compté comme un envoi réussi.
+- **Excel — réglages effacés à la synchro** (`modSyncParametres`) : une cellule vide dont la dernière valeur connue est remplie est restaurée ; elle n'efface plus la valeur partagée.
+- **Excel — journal de synchro** (`modSyncEngine`) : le texte de l'erreur est mémorisé avant d'être écrit ; il était perdu.
+
 ## [5.42.0.0] — 2026-11-20
 
 ### Added

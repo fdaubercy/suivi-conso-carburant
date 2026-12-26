@@ -60,9 +60,10 @@ NextRow:
     End If
 
     ReDim Preserve rowsJson(count - 1)
-    payload = "{""action"":""bulkAdd"",""token"":""" & APP_TOKEN & """,""rows"":[" & Join(rowsJson, ",") & "]}"
-    HttpPost GAS_URL, payload
-    ExportExcelToGS = count
+    payload = "{""action"":""bulkAdd"",""token"":""" & APP_TOKEN & """" & modSyncGS.SyncSecretJson() & ",""rows"":[" & Join(rowsJson, ",") & "]}"
+    ' Un refus du serveur ne doit pas etre compte comme un envoi (renvoye au prochain sync).
+    Dim resp As String: resp = HttpPost(GAS_URL, payload)
+    If resp <> "" And InStr(1, LCase(resp), "error") = 0 Then ExportExcelToGS = count
 End Function
 
 Public Function ExportModificationsToGS(ws As Worksheet, gsRecs() As String) As Long
@@ -113,7 +114,7 @@ NextRow2:
     ReDim Preserve dirtyRows(count - 1)
 
     Dim payload As String
-    payload = "{""action"":""bulkUpdate"",""token"":""" & APP_TOKEN & """,""rows"":[" & Join(rowsJson, ",") & "]}"
+    payload = "{""action"":""bulkUpdate"",""token"":""" & APP_TOKEN & """" & modSyncGS.SyncSecretJson() & ",""rows"":[" & Join(rowsJson, ",") & "]}"
     Dim resp As String
     resp = HttpPost(GAS_URL, payload)
 

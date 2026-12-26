@@ -157,11 +157,13 @@ Cleanup:
     Exit Sub
 
 ErrHandler:
+    ' Memorise l'erreur : On Error Resume Next remet Err a zero.
+    Dim errTxt As String: errTxt = Err.Number & " " & Err.Description
     Application.Cursor = xlDefault
     On Error Resume Next
-    LogToSyncLog 0, 0, DateDiff("s", tStart, now), "KO " & Err.Description
+    LogToSyncLog 0, 0, DateDiff("s", tStart, now), "KO " & errTxt
     On Error GoTo 0
-    SetStatus "ERREUR : " & Err.Description & " (TestConnexion pour verifier)"
+    SetStatus "ERREUR : " & errTxt & " (TestConnexion pour verifier)"
 End Sub
 
 Public Function BuildLocalIndex(ws As Worksheet) As Object
