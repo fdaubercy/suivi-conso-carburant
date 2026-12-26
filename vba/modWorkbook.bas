@@ -405,6 +405,18 @@ Private Function BuilderFor(ByVal nm As String) As String
 End Function
 
 ' Resume court du dernier plein de GS_Pleins (pour la tuile "reprendre").
+' Rafraichit le texte de la tuile "Reprendre" (Accueil) avec le dernier plein.
+Public Sub MajTuileReprendre()
+    Dim sh As Shape
+    On Error Resume Next
+    For Each sh In ThisWorkbook.Worksheets(WS_ACCUEIL).Shapes
+        If Right$(sh.OnAction, 12) = "NavReprendre" Then
+            sh.TextFrame2.TextRange.text = Emo(&H21A9&) & "  Reprendre   " & DernierPleinResume()
+            Exit For
+        End If
+    Next sh
+End Sub
+
 Private Function DernierPleinResume() As String
     Dim lo As ListObject, data As Variant, n As Long
     Dim bestRow As Long, bestKey As Double, k As Double, r As Long
@@ -419,11 +431,9 @@ Private Function DernierPleinResume() As String
     bestRow = 1: bestKey = -1
     For r = 1 To n
         k = 0
-        If IsDate(data(r, 1)) Then          ' Horodatage
-            k = CDbl(CDate(data(r, 1)))
-        ElseIf IsDate(data(r, 2)) Then      ' Date
-            k = CDbl(CDate(data(r, 2)))
-        End If
+        ' Date du plein (vraie date). Pas l'Horodatage : ses anciennes valeurs
+        ' sont du texte M/J/AAAA, que CDate lirait en J/M.
+        If IsDate(data(r, 2)) Then k = Int(CDbl(CDate(data(r, 2))))
         If k >= bestKey Then
             bestKey = k: bestRow = r
         End If

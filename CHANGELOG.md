@@ -4,6 +4,16 @@ Toutes les modifications notables de ce projet sont documentées ici.
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
+## [5.42.1.2] — 2026-12-26
+
+### Changed
+- **Excel — zoom adapté à la largeur de chaque onglet (W107)** (`Affichage`) : calculé au passage en plein écran et à chaque changement d'onglet, tuiles et graphiques compris. L'ascenseur vertical apparaît si le contenu dépasse en hauteur.
+
+### Fixed
+- **Excel — plein écran** : quadrillage et en-têtes masqués sur tous les onglets, et plus seulement sur l'onglet actif.
+- **Excel — tuile « Reprendre » de l'Accueil** : restait figée au plein connu à la création de la feuille ; elle suit maintenant le dernier plein, d'après sa date.
+- **Excel — bouton « Synchroniser » de `GS_Pleins`** : était caché sous la barre de navigation, placé à droite de « Supprimer le plein ».
+
 ## [5.42.1.1] — 2026-12-26
 
 ### Fixed

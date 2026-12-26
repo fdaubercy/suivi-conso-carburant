@@ -246,19 +246,22 @@ Public Sub EnsureSyncButtonGSPleins()
     On Error GoTo 0
     If ws Is Nothing Then Exit Sub
 
-    ' position FIXE en haut a gauche : GS_Pleins est une table pleine largeur
-    '  (~1700 pt, 19 colonnes) sans marge -> tout placement relatif a la table
-    '  finit hors ecran. Le bouton flotte sur le coin haut-gauche (au-dessus de
-    '  l'en-tete "Date"), toujours visible a l'ouverture de la feuille.
-    Dim L As Single, T As Single
-    L = 5: T = 5
+    ' A la suite des boutons "Nouveau plein" / "Supprimer le plein", a droite de
+    ' la barre de navigation (en haut a gauche, celle-ci le recouvrait).
+    Dim L As Single, T As Single, w As Single, h As Single
+    L = 1350: T = 24: w = 160: h = 30
+    On Error Resume Next
+    With ws.Shapes("btnSupprimerPlein")
+        L = .Left + .Width + 12: T = .Top: w = .Width: h = .Height
+    End With
+    On Error GoTo 0
 
     On Error Resume Next
     ws.Shapes(BTN).Delete
     On Error GoTo 0
 
     Dim sh As Shape
-    Set sh = ws.Shapes.AddShape(msoShapeRoundedRectangle, L, T, 120, 30)
+    Set sh = ws.Shapes.AddShape(msoShapeRoundedRectangle, L, T, w, h)
     sh.name = BTN
     sh.Placement = xlFreeFloating
     sh.ZOrder msoBringToFront
@@ -266,7 +269,7 @@ Public Sub EnsureSyncButtonGSPleins()
     sh.fill.ForeColor.RGB = RGB(29, 158, 117)      ' vert charte (#1D9E75)
     sh.Line.visible = msoFalse
     With sh.TextFrame2
-        .TextRange.text = "Synchroniser"
+        .TextRange.text = ChrW(8635) & " Synchroniser"
         .TextRange.Font.fill.ForeColor.RGB = RGB(255, 255, 255)
         .TextRange.Font.bold = msoTrue
         .TextRange.Font.Size = 11

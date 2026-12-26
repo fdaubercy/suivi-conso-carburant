@@ -130,6 +130,7 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 
 | Version | Idée |
 |---|---|
+| v5.42.1.2 | **Affichage du classeur Excel (W107)** — zoom adapté à la largeur de chaque onglet, ascenseur vertical si besoin, plein écran sans quadrillage ni en-têtes, tuile « Reprendre » à jour, bouton « Synchroniser » visible. |
 | v5.42.1.1 | **Listes de stations et de véhicules protégées (W106)** — clé `SYNC_SECRET` ou compte connecté ; audit a11y réparé en CI (`ubuntu-24.04`). |
 | v5.42.1.1 | **Fin de la migration Power Query (W104)** — `PrixHistory` lit Apps Script ; requête `GS_Pleins` retirée du classeur, table alimentée par la seule synchro VBA. |
 | v5.42.1.0 | **Actions groupées protégées et Sheet prêt à devenir privé (W103)** — `bulkAdd`/`bulkUpdate`/`bulkDelete` exigent `SYNC_SECRET` ; stations et relevés de prix servis par Apps Script (`?action=stations`, `?action=prixHistory`) ; une cellule vide d'Excel n'efface plus un réglage partagé. `Code.gs`, `js/stations.js`, `powerquery/PrixHistory.m`, `modSync*.bas`. |

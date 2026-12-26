@@ -32,10 +32,8 @@ Sub ActiverPleinEcran()
     With ActiveWindow
         .DisplayWorkbookTabs = False    ' Masquer les onglets
         .DisplayHorizontalScrollBar = False
-        .DisplayVerticalScrollBar = False
-        .DisplayHeadings = False        ' Masquer les en-têtes lignes/colonnes
-        .DisplayGridlines = False       ' Optionnel : masquer la grille
     End With
+    AutoZoomFitCols   ' la fenetre vient de changer de taille
 
     Exit Sub
 ErrHandler:
@@ -62,6 +60,7 @@ Sub DesactiverPleinEcran()
         .DisplayHeadings = True
         .DisplayGridlines = True
     End With
+    AutoZoomFitCols
 
     Exit Sub
 ErrHandler:
@@ -134,62 +133,52 @@ Public Sub AjouterBoutonPleinEcran(ws As Worksheet)
 End Sub
 
 ' ============================================================
-'  AUTO-ZOOM : adapte le zoom de l'onglet actif pour que la largeur
-'  du contenu (UsedRange) soit entierement visible.
-'  Appele par Workbook_SheetActivate (ThisWorkbook).
-' ============================================================
-Public Sub AutoZoomFitWidth()
-    On Error Resume Next
-    Dim wb As Window: Set wb = Application.ActiveWindow
-    If wb Is Nothing Then Exit Sub
-    Dim ws As Worksheet: Set ws = ActiveSheet
-    If ws Is Nothing Then Exit Sub
-    Dim usedW As Double: usedW = ws.UsedRange.Width
-    If usedW < 10 Then Exit Sub          ' feuille vide ou non calculee
-    Dim winW As Double: winW = wb.Width - 18   ' -18 : approximation barre de defilement
-    If winW < 100 Then Exit Sub
-    Dim z As Long: z = CLng(winW / usedW * 100)
-    z = Application.Max(50, Application.Min(200, z))
-    wb.Zoom = z
-    On Error Resume Next
-    modSidebar.PoserSidebarSurFeuille ActiveSheet
-    On Error GoTo 0
-End Sub
-
-' ============================================================
-'  AUTO-ZOOM PAR ONGLET : lit le nb de colonnes cible depuis la
-'  feuille Reglages (named range Zoom_TableStart).
-'  Repli sur AutoZoomFitWidth si l'onglet n'est pas configure.
+'  AUTO-ZOOM : adapte l'onglet actif a la largeur de la fenetre.
+'  Largeur = colonnes cibles (feuille Reglages, plage Zoom_TableStart),
+'  sinon plage utilisee, etendue aux tuiles/graphiques qui depassent.
+'  Ascenseur vertical seulement si le contenu depasse en hauteur.
+'  En plein ecran : ni quadrillage ni en-tetes (reglages propres a
+'  CHAQUE onglet, d'ou leur application a chaque activation).
+'  Appele par Workbook_SheetActivate et la bascule plein ecran.
 ' ============================================================
 Public Sub AutoZoomFitCols()
     On Error Resume Next
     Dim wb As Window: Set wb = Application.ActiveWindow
     If wb Is Nothing Then Exit Sub
+    If Not wb.Parent Is ThisWorkbook Then Exit Sub
+    If TypeName(ActiveSheet) <> "Worksheet" Then Exit Sub
     Dim ws As Worksheet: Set ws = ActiveSheet
-    If ws Is Nothing Then Exit Sub
 
-    Dim nCols As Long: nCols = ZoomColsForSheet(ws.Name)
-    If nCols = 0 Then
-        AutoZoomFitWidth
-        Exit Sub
+    If Application.DisplayFullScreen Then
+        wb.DisplayHeadings = False
+        wb.DisplayGridlines = False
+    Else
+        wb.DisplayHeadings = True
     End If
 
-    Dim totalW As Double: totalW = 0
-    Dim c As Long
-    For c = 1 To nCols
-        totalW = totalW + ws.Columns(c).Width
-    Next c
-    If totalW < 10 Then Exit Sub
+    Dim w As Double, h As Double
+    Dim nCols As Long: nCols = ZoomColsForSheet(ws.Name)
+    With ws.UsedRange
+        h = .Top + .Height
+        If nCols > 0 Then w = ws.Cells(1, nCols + 1).Left Else w = .Left + .Width
+    End With
+    Dim sh As Shape
+    For Each sh In ws.Shapes
+        If sh.Visible And sh.Type <> msoComment And Left$(sh.Name, 3) <> "sb_" Then
+            If sh.Left + sh.Width > w Then w = sh.Left + sh.Width
+            If sh.Top + sh.Height > h Then h = sh.Top + sh.Height
+        End If
+    Next sh
+    If w < 10 Or wb.UsableWidth < 100 Then Exit Sub
 
-    Dim winW As Double: winW = wb.Width - 18
-    If winW < 100 Then Exit Sub
-
-    Dim z As Long: z = CLng(winW / totalW * 100)
-    z = Application.Max(50, Application.Min(200, z))
+    ' 2 % de marge : Excel arrondit la largeur des colonnes au pixel.
+    Dim z As Long: z = Int(wb.UsableWidth / w * 98)
+    If z < 30 Then z = 30
+    If z > 200 Then z = 200
     wb.Zoom = z
-    On Error Resume Next
-    modSidebar.PoserSidebarSurFeuille ActiveSheet
-    On Error GoTo 0
+    wb.DisplayVerticalScrollBar = (h * z / 100 > wb.UsableHeight)
+    modSidebar.PoserSidebarSurFeuille ws
+    If ws.Name = "Accueil" Then modWorkbook.MajTuileReprendre
 End Sub
 
 Public Function ZoomColsForSheet(ByVal shName As String) As Long
