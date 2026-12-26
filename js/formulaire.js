@@ -10,8 +10,10 @@ import { syncStationSiNouvelle } from './stations.js';
 import { getMaxKmForVehicule, getAllRecords, updateLocalRecord } from './historique.js';
 import { setCurrentVehicule } from './vehicules.js';
 import { updateRentabilite } from './rentabilite.js';
+import { FUEL_PRICE_COL } from './statsParams.js';
+import { getStationPricesAt, applyHistPriceToForm } from './secteur.js';
 import { queuePlein, updateOfflineBadge } from './offline.js';
-import { getIdToken, isAuthed, authEnabled, promptLogin } from './auth.js';
+import { getIdToken, isAuthed, authEnabled, promptLogin, sessionExpiree } from './auth.js';
 
 /* ─── Client ID persistant (S7 rate limiting) ─── */
 function _getClientId() {
@@ -48,6 +50,7 @@ export function _newSyncId() {
 
 /** Sauvegarde l'état courant du formulaire dans localStorage. */
 export function saveDraft() {
+  if (_editRecord) return;   // une modification n'est pas un brouillon de nouveau plein
   try {
     const km     = document.getElementById('fKm')?.value     || '';
     const litres = document.getElementById('fLitres')?.value || '';
@@ -175,7 +178,7 @@ export function onStationChange() {
     document.getElementById('fAutre').value = '';
     setAutreStatus('', '');
   }
-  if (sel.value && !isManual) {
+  if (sel.value && !isManual && !state._edition) {
     state._stationPrices = {}; _buildTypeToggle({}); _updateHeaderBadges();
     evalRentabiliteE85();
     // P4 — prix À LA STATION choisie (coords mémorisées) plutôt qu'autour du GPS courant :
@@ -214,7 +217,7 @@ function _setEditUI(on) {
 }
 
 /** Sort du mode édition (remet l'UI en mode ajout). N'efface pas les champs. */
-function _endEdit() { _editRecord = null; _setEditUI(false); }
+function _endEdit() { _editRecord = null; state._edition = false; _setEditUI(false); }
 
 /** Date d'un enregistrement au format input `yyyy-mm-dd`. */
 function _isoInputDate(s) {
@@ -231,6 +234,9 @@ export function beginEditPlein(record) {
   if (!record) return;
   deverrouillerScan();   // W97 — les valeurs du plein édité priment sur un scan précédent
   _editRecord = record;
+  state._edition = true;   // avant le type et la station, qui déclenchent les prix automatiques
+  state._stationPrices = {};
+  hideCpSearch(); applyHistPriceToForm();   // efface la note de prix du formulaire précédent
 
   // Véhicule (source unique de vérité — met aussi à jour state.currentVehiculeNom
   // lu par submitForm), AVANT le type/station qui en dépendent.
@@ -276,9 +282,35 @@ export function cancelEditPlein() {
   showFeedback('info', 'Modification annulée', 'Le plein n\'a pas été modifié.');
 }
 
+/** Prix station d'un plein modifié : ceux d'origine, sauf si la station ou la date
+ *  change et qu'un relevé existe pour ce jour-là. {} = rien à réécrire. */
+async function _stationPricesEdition(rec, station, date) {
+  if (station === String(rec['Station essence'] || '') && date === _isoInputDate(rec.Date || rec.Horodatage)) return {};
+  const releves = await getStationPricesAt(station, date);
+  if (!Object.keys(releves).length) return {};
+  // Le serveur réécrit les 6 colonnes d'un coup : on complète avec les valeurs d'origine.
+  return Object.fromEntries(FUEL_KEYS.map(k => [k, releves[k] || rec[FUEL_PRICE_COL[k]] || '']));
+}
+
+/** Met le plein en file d'attente ; prévient si l'appareil ne peut pas le stocker. */
+function _mettreEnFile(payload, titre, msg) {
+  const res = queuePlein(payload);
+  if (!res) {
+    showFeedback('error', 'Plein non enregistré', 'Le stockage de cet appareil est plein. Notez les valeurs avant de quitter.');
+    return false;
+  }
+  showFeedback('info', titre, msg + (res.sansPhoto ? ' La photo du ticket n’a pas pu être conservée.' : ''));
+  resetForm();
+  updateOfflineBadge();
+  window.scrollTo({ top: 0, behavior: 'smooth' }); // W24
+  return true;
+}
+
 export async function submitForm() {
   // U7 — l'enregistrement d'un plein est réservé aux comptes connectés (si l'auth est active).
-  if (authEnabled() && !isAuthed()) {
+  // Session expirée : un NOUVEAU plein est gardé en file ; une modification exige la connexion.
+  const deconnecte = authEnabled() && !isAuthed();
+  if (deconnecte && (_editRecord || !sessionExpiree())) {
     showFeedback('info', '🔒 Connexion requise', 'Connectez-vous avec Google pour enregistrer vos pleins.');
     promptLogin();
     return;
@@ -336,8 +368,8 @@ export async function submitForm() {
   // `state._stationPrices` est vide et seul l'E85 de repli partait → les 5 autres
   // prix station manquaient côté Sheet/Excel. Correctif : recharger silencieusement
   // les 6 prix station à la soumission (sans effet de bord UI) avant de bâtir le payload.
-  let sp = state._stationPrices;
-  if (Object.keys(sp).length === 0) {
+  let sp = editRec ? await _stationPricesEdition(editRec, station, date) : state._stationPrices;
+  if (!editRec && Object.keys(sp).length === 0) {
     const lat = state._selectedLat || state.userLat;
     const lon = state._selectedLon || state.userLon;
     if (lat && lon) sp = await fetchStationPricesSilent(lat, lon);
@@ -347,7 +379,7 @@ export async function submitForm() {
     : {};
 
   // Garantir le prix E85 même pour les pleins non-E85 (ou station sans coords)
-  if (!stationPrices.E85) {
+  if (!editRec && !stationPrices.E85) {
     const lat = state._selectedLat || state.userLat;
     const lon = state._selectedLon || state.userLon;
     if (lat && lon) {
@@ -377,6 +409,7 @@ export async function submitForm() {
       'Station essence': station, 'Véhicule': vehicule,
       'Coût €': cout ? Number(cout) : '',
     };
+    Object.entries(stationPrices).forEach(([k, v]) => { patch[FUEL_PRICE_COL[k]] = v ? Number(v) : ''; });
     // Plein SANS sync_id : ligne purement locale (jamais synchronisée / doublon
     // fantôme) → le serveur ne la connaît pas, on met à jour le cache uniquement.
     if (!syncId) {
@@ -422,6 +455,17 @@ export async function submitForm() {
   // Envoi idempotent : sync_id fixé côté client avant l'envoi (cf. _newSyncId).
   payload.sync_id = _newSyncId();
 
+  // Session Google expirée : le plein attend sur l'appareil, il partira à la reconnexion.
+  if (deconnecte) {
+    const enLigne = navigator.onLine;
+    const ok = _mettreEnFile(payload, '🔐 Enregistré sur cet appareil', enLigne
+      ? `Session expirée : reconnectez-vous pour envoyer le plein de ${litres} L.`
+      : `Le plein de ${litres} L sera envoyé une fois en ligne et reconnecté à Google.`);
+    setSubmitState(false);
+    if (ok && enLigne) promptLogin();
+    return;
+  }
+
   /* ── Envoi réseau ────────────────────────────────────────────────────
    * Hors-ligne (NetworkError / TypeError) → file d'attente localStorage
    * (même payload, donc même sync_id, rejoué à l'identique)
@@ -450,15 +494,8 @@ export async function submitForm() {
   } catch (e) {
     /* Détection hors-ligne : NetworkError ou pas de connexion */
     if (!navigator.onLine || e instanceof TypeError) {
-      queuePlein(payload);
-      showFeedback(
-        'info',
-        '📵 Enregistré hors-ligne',
-        `Le plein de ${litres} L sera synchronisé au retour de la connexion.`
-      );
-      resetForm();
-      updateOfflineBadge();
-      window.scrollTo({ top: 0, behavior: 'smooth' }); // W24
+      _mettreEnFile(payload, '📵 Enregistré hors-ligne',
+        `Le plein de ${litres} L sera synchronisé au retour de la connexion.`);
     } else {
       showFeedback('error', 'Connexion impossible', 'Vérifiez votre accès internet.');
     }

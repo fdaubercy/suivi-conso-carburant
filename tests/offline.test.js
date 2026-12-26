@@ -6,12 +6,14 @@
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
-const A = vi.hoisted(() => ({ enabled: false, authed: true, promptLogin: null }));
+const A = vi.hoisted(() => ({ enabled: false, authed: true, promptLogin: null, email: null, expiree: null }));
 vi.mock('../js/ui.js', () => ({ showFeedback: vi.fn() }));
 vi.mock('../js/auth.js', () => ({
   authEnabled: () => A.enabled,
   isAuthed:    () => A.authed,
   getIdToken:  () => 'tok',
+  getUser:     () => (A.email ? { email: A.email } : null),
+  sessionExpiree: () => A.expiree,
   promptLogin: (...args) => A.promptLogin(...args),
 }));
 
@@ -25,7 +27,7 @@ const QUEUE_KEY = 'suivi_e85_offline_queue';
 beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
-  A.enabled = false; A.authed = true;
+  A.enabled = false; A.authed = true; A.email = null; A.expiree = null;
   A.promptLogin = vi.fn();
   document.body.innerHTML = '<span id="offlineBadge" hidden></span><div id="offlineRow"></div>';
 });
@@ -176,5 +178,37 @@ describe('initOffline — badge cliquable & visibilitychange', () => {
     document.dispatchEvent(new Event('visibilitychange'));
     await Promise.resolve(); await Promise.resolve();   // laisse la promesse fetch se résoudre
     expect(global.fetch).toHaveBeenCalled();
+  });
+});
+
+describe('file rattachée au compte et stockage saturé', () => {
+  it('n’envoie que les pleins du compte reconnecté', async () => {
+    A.enabled = true; A.expiree = 'moi@x.fr';
+    queuePlein({ a: 1 });
+    A.expiree = null; A.email = 'autre@x.fr';
+    global.fetch = vi.fn(() => Promise.resolve({ json: () => Promise.resolve({ success: true }) }));
+    await syncQueue({ manual: true });
+    expect(global.fetch).not.toHaveBeenCalled();
+    expect(showFeedback).toHaveBeenCalledWith('info', 'Pleins d’un autre compte', expect.stringContaining('moi@x.fr'));
+    A.email = 'moi@x.fr';
+    await syncQueue();
+    expect(getPendingCount()).toBe(0);
+  });
+
+  it('retire la photo si elle ne tient pas, puis renvoie null si rien ne tient', () => {
+    const set = vi.spyOn(window.Storage.prototype, 'setItem').mockImplementationOnce(() => { throw new Error('quota'); });
+    expect(queuePlein({ a: 1, ticketPhoto: 'xxx' })).toEqual({ sansPhoto: true });
+    expect(getQueue()[0].payload).toEqual({ a: 1 });
+    set.mockImplementation(() => { throw new Error('quota'); });
+    expect(queuePlein({ a: 2 })).toBeNull();
+    set.mockRestore();
+  });
+
+  it('retour du réseau, session expirée : propose la reconnexion', () => {
+    A.enabled = true; A.authed = false; A.expiree = 'moi@x.fr';
+    queuePlein({ a: 1 });
+    initOffline();
+    window.dispatchEvent(new Event('online'));
+    expect(A.promptLogin).toHaveBeenCalled();
   });
 });

@@ -4,6 +4,17 @@ Toutes les modifications notables de ce projet sont documentées ici.
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
+## [5.42.2.0] — 2026-12-26
+
+### Fixed
+- **Modification d'un plein : prix d'origine conservés (W108)** : en mode édition (`state._edition`), aucun prix automatique (station, position, historique) ne remplace le prix payé ni le montant exact, même si la recherche était déjà en cours. Les prix station, dont le SP98, ne sont plus réécrits avec ceux du jour. Si la date ou la station est corrigée, l'app prend les relevés de cette station à cette date (7 jours d'écart au plus, `getStationPricesAt`) ; sans relevé, elle garde les prix d'origine.
+- **Modification d'un plein** : elle n'est plus enregistrée comme brouillon, et « Dupliquer le dernier plein » quitte d'abord la modification en cours, que la copie écrasait.
+- **Session Google expirée (W109)** : un nouveau plein est gardé dans la file d'attente au lieu d'être refusé, hors ligne comme en ligne, puis envoyé à la reconnexion. Une modification et un appareil jamais connecté exigent toujours la connexion.
+- **Reconnexion après un démarrage hors ligne** : le module Google est rechargé au retour du réseau ; il fallait relancer l'app.
+
+### Changed
+- **File d'attente** : chaque plein est rattaché au compte qui l'a saisi et n'est envoyé que par ce compte. Si le stockage est saturé, le plein est gardé sans la photo du ticket ; s'il ne tient toujours pas, une erreur s'affiche et la saisie reste dans le formulaire.
+
 ## [5.42.1.2] — 2026-12-26
 
 ### Changed

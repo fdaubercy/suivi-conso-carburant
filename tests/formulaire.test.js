@@ -9,7 +9,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 const H = vi.hoisted(() => ({ records: [], maxKm: 0 }));
-const A = vi.hoisted(() => ({ enabled: false, authed: true }));
+const A = vi.hoisted(() => ({ enabled: false, authed: true, expiree: null }));
 
 vi.mock('../js/ui.js', () => ({
   setAutreStatus: vi.fn(), hideCpSearch: vi.fn(), setSubmitState: vi.fn(),
@@ -26,23 +26,29 @@ vi.mock('../js/stationsmap.js', () => ({ getStationCoords: vi.fn(() => null) }))
 vi.mock('../js/stations.js', () => ({ syncStationSiNouvelle: vi.fn(() => Promise.resolve()) }));
 vi.mock('../js/historique.js', () => ({
   getAllRecords: () => H.records, getMaxKmForVehicule: () => H.maxKm, chargerHistorique: vi.fn(),
+  updateLocalRecord: vi.fn(),
+}));
+vi.mock('../js/secteur.js', () => ({
+  getStationPricesAt: vi.fn(() => Promise.resolve({})), applyHistPriceToForm: vi.fn(),
 }));
 vi.mock('../js/rentabilite.js', () => ({ updateRentabilite: vi.fn() }));
-vi.mock('../js/offline.js', () => ({ queuePlein: vi.fn(), updateOfflineBadge: vi.fn() }));
+vi.mock('../js/offline.js', () => ({ queuePlein: vi.fn(() => ({ sansPhoto: false })), updateOfflineBadge: vi.fn() }));
 vi.mock('../js/auth.js', () => ({
   authEnabled: () => A.enabled, isAuthed: () => A.authed,
-  getIdToken: () => 'tok', promptLogin: vi.fn(),
+  getIdToken: () => 'tok', promptLogin: vi.fn(), sessionExpiree: () => A.expiree,
 }));
 
 import {
   _alertePhoto,
   saveDraft, restoreDraft, clearDraft, checkDuplicate, onKmInput,
-  _parseSpeechToNumber, submitForm, _newSyncId, beginEditPlein,
+  _parseSpeechToNumber, submitForm, _newSyncId, beginEditPlein, cancelEditPlein, onStationChange,
 } from '../js/formulaire.js';
 import { state } from '../js/state.js';
 import { DRAFT_KEY } from '../js/config.js';
 import { showFeedback, setSubmitState, deverrouillerScan } from '../js/ui.js';
-import { fetchStationPricesSilent } from '../js/prix.js';
+import { fetchStationPricesSilent, fetchPricesNearUser, fetchNearestE85Price } from '../js/prix.js';
+import { getStationPricesAt } from '../js/secteur.js';
+import { updateLocalRecord } from '../js/historique.js';
 import { queuePlein, updateOfflineBadge } from '../js/offline.js';
 import { syncStationSiNouvelle } from '../js/stations.js';
 import { promptLogin } from '../js/auth.js';
@@ -69,10 +75,10 @@ beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
   H.records = []; H.maxKm = 0;
-  A.enabled = false; A.authed = true;
+  A.enabled = false; A.authed = true; A.expiree = null;
   Object.assign(state, {
     currentType: 'E85', _stationPrices: {}, userLat: null, userLon: null,
-    currentVehiculeNom: '', _selectedLat: null, _selectedLon: null, _ticketPhoto: null,
+    currentVehiculeNom: '', _selectedLat: null, _selectedLon: null, _ticketPhoto: null, _edition: false,
   });
   window.scrollTo = vi.fn();
   global.confirm = vi.fn(() => true);
@@ -289,5 +295,97 @@ describe('W97 — verrou du scanner et mode édition', () => {
     deverrouillerScan.mockClear();
     try { beginEditPlein({ Type: 'SuperEthanol E85' }); } catch { /* DOM partiel du test */ }
     expect(deverrouillerScan).toHaveBeenCalled();
+  });
+});
+
+describe('Modification d’un plein — prix d’origine conservés', () => {
+  const PLEIN = {
+    sync_id: 'abc', Date: '2026-06-01 00:00:00', Type: 'SuperEthanol E85', 'Km compteur': 12000, 'Nb. Litres': 14.5,
+    'Prix €/L': 0.799, 'Coût €': 11.6, 'Station essence': 'Total - Lyon',
+    'E85 station (€/L)': 0.799, 'SP98 station (€/L)': 1.95, 'Gazole station (€/L)': 1.7,
+  };
+  const editer = async (modifier = () => {}) => {
+    H.records = [PLEIN];
+    window.HTMLElement.prototype.scrollIntoView = vi.fn();
+    document.body.insertAdjacentHTML('beforeend', '<div id="view-saisie"></div>');
+    document.getElementById('stationSel').add(new Option('Leclerc - Douai', 'Leclerc - Douai'));
+    document.getElementById('stationSel').addEventListener('change', onStationChange);
+    global.fetch = vi.fn(() => Promise.resolve({ json: () => Promise.resolve({ success: true }) }));
+    state._stationPrices = { E85: '0.899', SP98: '2.099' };   // prix du jour
+    state.userLat = 50.5; state.userLon = 2.6;
+    beginEditPlein(PLEIN);
+    modifier();
+    await submitForm();
+    return JSON.parse(global.fetch.mock.calls[0][1].body);
+  };
+
+  it('garde le prix payé, le coût exact et les prix station', async () => {
+    const envoye = await editer(() => fill('fKm', '12010'));
+    expect(envoye).toMatchObject({ action: 'updatePlein', sync_id: 'abc', km: '12010', prix: '0.799', cout: 11.6 });
+    expect(envoye.stationPrices).toEqual({});   // le serveur ne réécrit rien
+    [fetchPricesNearUser, fetchStationPricesSilent, fetchNearestE85Price, getStationPricesAt]
+      .forEach(f => expect(f).not.toHaveBeenCalled());
+    expect(state._edition).toBe(false);         // fin de l'édition
+  });
+
+  it('station corrigée : relevés de ce jour-là, complétés par les prix d’origine', async () => {
+    getStationPricesAt.mockResolvedValueOnce({ E85: 0.819, SP98: 1.99 });
+    const envoye = await editer(() => { document.getElementById('stationSel').value = 'Leclerc - Douai'; });
+    expect(getStationPricesAt).toHaveBeenCalledWith('Leclerc - Douai', '2026-06-01');
+    expect(envoye.prix).toBe('0.799');
+    expect(envoye.stationPrices).toEqual({ E85: 0.819, SP98: 1.99, SP95: '', E10: '', GAZOLE: 1.7, GPLC: '' });
+    expect(updateLocalRecord.mock.calls[0][1]).toMatchObject({ 'SP98 station (€/L)': 1.99, 'Gazole station (€/L)': 1.7 });
+  });
+
+  it('date corrigée sans relevé : les prix d’origine restent', async () => {
+    expect((await editer(() => fill('fDate', '2026-05-30'))).stationPrices).toEqual({});
+  });
+
+  it('une modification n’est pas enregistrée comme brouillon', () => {
+    window.HTMLElement.prototype.scrollIntoView = vi.fn();
+    beginEditPlein(PLEIN);
+    saveDraft();
+    expect(localStorage.getItem(DRAFT_KEY)).toBeNull();
+    cancelEditPlein();
+  });
+});
+
+describe('Session Google expirée', () => {
+  beforeEach(() => { A.enabled = true; A.authed = false; A.expiree = 'a@b.fr'; global.fetch = vi.fn(); });
+  const reseau = v => Object.defineProperty(navigator, 'onLine', { value: v, configurable: true });
+
+  it('hors ligne : le nouveau plein est mis en file, sans invite Google', async () => {
+    reseau(false);
+    fillValidPlein();
+    await submitForm();
+    reseau(true);
+    expect(queuePlein).toHaveBeenCalledWith(expect.objectContaining({ km: '12000', sync_id: expect.any(String) }));
+    expect(global.fetch).not.toHaveBeenCalled();
+    expect(promptLogin).not.toHaveBeenCalled();
+    expect(document.getElementById('fKm').value).toBe('');
+  });
+
+  it('en ligne : mis en file, puis invite à se reconnecter', async () => {
+    reseau(true);
+    fillValidPlein();
+    await submitForm();
+    expect(queuePlein).toHaveBeenCalledTimes(1);
+    expect(promptLogin).toHaveBeenCalled();
+  });
+
+  it('stockage plein : erreur affichée et saisie conservée', async () => {
+    queuePlein.mockReturnValueOnce(null);
+    fillValidPlein();
+    await submitForm();
+    expect(showFeedback).toHaveBeenLastCalledWith('error', 'Plein non enregistré', expect.any(String));
+    expect(document.getElementById('fKm').value).toBe('12000');
+  });
+
+  it('la modification d’un plein exige toujours la connexion', async () => {
+    window.HTMLElement.prototype.scrollIntoView = vi.fn();
+    beginEditPlein({ sync_id: 'x', Type: 'SuperEthanol E85' });
+    await submitForm();
+    expect(queuePlein).not.toHaveBeenCalled();
+    expect(promptLogin).toHaveBeenCalled();
   });
 });

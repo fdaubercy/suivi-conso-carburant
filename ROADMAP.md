@@ -20,6 +20,7 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 | W85 | **Icônes PWA raster PNG (192/512 + maskable)** — `public/manifest.json` ne référence que `icons/icon.svg` (`sizes:"any"`). Ajouter des PNG rasterisés 192×192 et 512×512 (dont une variante `purpose:"maskable"` avec zone de sécurité) générés depuis le SVG. | iOS (écran d'accueil/splash), anciens Android et le splash Windows privilégient un raster PNG dimensionné : meilleure qualité d'icône installée et d'écran de démarrage, moins de flou. | ~45 min |
 | W86 | **`screenshots` dans le manifest** — ajouter le tableau `screenshots` (captures mobile + `form_factor:"wide"` desktop) au manifest. | Chrome (Android + desktop) affiche ces captures dans l'invite d'installation → fiche d'install plus riche et plus incitative. | ~30 min |
 | W96 | **Liste des véhicules par compte sur un appareil partagé** — la liste locale (`suivi_e85_vehicules`) est propre à l'appareil : si deux comptes Google se succèdent sur le même appareil, la fusion W95 pousse les véhicules du 1er dans la clé `vehicules` du 2nd. Préfixer le stockage local par email (ou vider la liste à la déconnexion). | Évite le mélange de véhicules entre comptes (cas rare mais silencieux). | ~45 min |
+| W110 | **Prix station des pleins saisis hors ligne** — à l'envoi de la file, compléter les prix station absents avec les relevés de la station à la date du plein (`getStationPricesAt`). | Sans prix SP98, l'économie de ces pleins repose sur une moyenne. | ~45 min |
 
 > ℹ️ W83/W84/W87/W88 **livrés en v5.33.0.0** → « Idées déjà implémentées ». Reste W85/W86 (assets PWA).
 
@@ -130,6 +131,8 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 
 | Version | Idée |
 |---|---|
+| v5.42.2.0 | **Prix d'origine conservés à la modification d'un plein (W108)** — prix payé, montant et prix station ne sont plus remplacés par ceux du jour ; date ou station corrigée : relevés de cette date. |
+| v5.42.2.0 | **Saisie avec session Google expirée (W109)** — plein gardé en file, rattaché à son compte, envoyé à la reconnexion ; module Google rechargé au retour du réseau. |
 | v5.42.1.2 | **Affichage du classeur Excel (W107)** — zoom adapté à la largeur de chaque onglet, ascenseur vertical si besoin, plein écran sans quadrillage ni en-têtes, tuile « Reprendre » à jour, bouton « Synchroniser » visible. |
 | v5.42.1.1 | **Listes de stations et de véhicules protégées (W106)** — clé `SYNC_SECRET` ou compte connecté ; audit a11y réparé en CI (`ubuntu-24.04`). |
 | v5.42.1.1 | **Fin de la migration Power Query (W104)** — `PrixHistory` lit Apps Script ; requête `GS_Pleins` retirée du classeur, table alimentée par la seule synchro VBA. |
