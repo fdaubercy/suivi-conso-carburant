@@ -1,5 +1,5 @@
 /* ─── Gestion de la liste des stations (Google Sheets + historique) ─── */
-import { GS_SHEET_ID, GAS_URL, APP_TOKEN } from './config.js';
+import { GAS_URL, APP_TOKEN } from './config.js';
 
 let _gsStations      = [];   // stations curées (feuille « Stations » du GS, alimentée par Excel)
 let _historyStations = [];   // stations distinctes vues dans l'historique des pleins
@@ -40,15 +40,13 @@ function _renderStationOptions() {
 
 /** Charge la liste curée des stations depuis la feuille « Stations » du Google Sheet. */
 export async function chargerStations() {
-  const url = 'https://docs.google.com/spreadsheets/d/' + GS_SHEET_ID + '/gviz/tq?tqx=out:csv&sheet=Stations';
+  const url = GAS_URL + '?action=stations&token=' + encodeURIComponent(APP_TOKEN);
   try {
     const resp = await fetch(url);
     if (!resp.ok) throw new Error('HTTP ' + resp.status);
-    const csv = await resp.text();
-    _gsStations = csv.split('\n')
-      .map(l => l.trim().replace(/^"|"$/g, ''))
-      .slice(1)                                   // saute l'en-tête
-      .filter(s => s && s !== '__autre');
+    const { stations } = await resp.json();
+    if (!Array.isArray(stations)) throw new Error('réponse inattendue');
+    _gsStations = stations.filter(s => s && s !== '__autre');
   } catch (e) {
     console.warn('Chargement stations échoué :', e.message);
     _gsStations = ['Carrefour - Flers', 'E.Leclerc - Beuvry', 'Intermarché',

@@ -501,13 +501,13 @@ Actions `doPost` disponibles :
 | `addVehicule` | App web | Ajout d'un véhicule dans l'onglet `Vehicules` |
 | `removeVehicule` | App web | Suppression d'un véhicule |
 | `deletePlein` | App web | **S3** — suppression d'un plein : *soft-delete* (tombstone col R `Supprimé`), propagée aux autres clients via `deleted:[…]` |
-| `bulkDelete` | VBA Excel | **S3** — suppressions en lot Excel → GS (`ids[]` → tombstones) |
-| `bulkAdd` | VBA Excel | Import initial Excel → GS (dédupliqué par `sync_id`) |
-| `bulkUpdate` | VBA Excel | MAJ bidirectionnelle Excel → GS — **S5** : arbitrage par horodatage (`modifiedAt` vs col Q `Modifié_le`) |
+| `bulkDelete` | VBA Excel (clé `SYNC_SECRET`) | **S3** — suppressions en lot Excel → GS (`ids[]` → tombstones) |
+| `bulkAdd` | VBA Excel (clé `SYNC_SECRET`) | Import initial Excel → GS (dédupliqué par `sync_id`) |
+| `bulkUpdate` | VBA Excel (clé `SYNC_SECRET`) | MAJ bidirectionnelle Excel → GS — **S5** : arbitrage par horodatage (`modifiedAt` vs col Q `Modifié_le`) |
 | `scanTicket` | App web | Analyse IA du ticket via Gemini 2.0 Flash → JSON (date, km, litres, prix/L, total, type, station) ; moteur principal du scan, fallback Tesseract.js côté navigateur si indisponible |
 | `saveLastGeo` | App web | W38 — mémorise la dernière position connue (`LAST_GEO`) pour le scan 15 km du refresh ~7h |
 
-Actions `doGet` (données) : `export` (historique JSON, `?since=` ; renvoie `records` actifs **+ `deleted:[sync_id…]`** pour la suppression bidirectionnelle S3), `lowprice` (dernier prix E85 bas), `sectorPrices` (W38 — prix mini secteur par jour + meilleur prix du jour), `stats` (S12 — agrégats pré-calculés).
+Actions `doGet` (données) : `stations` (liste des stations, JSON), `prixHistory` (relevés de prix, CSV), `export` (historique JSON, `?since=` ; renvoie `records` actifs **+ `deleted:[sync_id…]`** pour la suppression bidirectionnelle S3), `lowprice` (dernier prix E85 bas), `sectorPrices` (W38 — prix mini secteur par jour + meilleur prix du jour), `stats` (S12 — agrégats pré-calculés).
 
 > 🔐 **S6 — Token** : si la **propriété de script** `APP_TOKEN` est définie (Apps Script → Paramètres → Propriétés du script), toutes les actions de données exigent le même token (`?token=` en GET, champ `token` en POST). À défaut, aucun contrôle (rétrocompatible). Coller la même valeur dans `js/config.js` (`APP_TOKEN`) **et** `vba/modSyncGS.bas`.
 
@@ -712,7 +712,7 @@ Module `Google Apps Script/RefreshPrix.gs` : un **trigger temporel quotidien** (
 
 #### Côté Excel — prix marché (X30/X31/X34)
 
-La requête Power Query **`PrixHistory`** (`powerquery/PrixHistory.m`) importe cet onglet `_PrixHistory` (gviz CSV `sheet=_PrixHistory`) dans une table locale `PrixHistory` (Station | Date | Type | Prix), **source de vérité des prix marché** côté classeur (accessible hors-ligne, rafraîchie à la demande). Elle alimente :
+La requête Power Query **`PrixHistory`** (`powerquery/PrixHistory.m`) importe cet onglet `_PrixHistory` (CSV Apps Script `?action=prixHistory`) dans une table locale `PrixHistory` (Station | Date | Type | Prix), **source de vérité des prix marché** côté classeur (accessible hors-ligne, rafraîchie à la demande). Elle alimente :
 - le **graphique `gPrice`** « Évolution du prix » — `modGraphiques.BuildAggregates` reconstruit le bloc prix (`_GraphData!G:J`) à partir de `PrixHistory` (prix le moins cher du jour par carburant), avec **repli automatique** sur les prix des pleins si la table est absente ;
 - la **feuille « Prix par Station »** — `modPrixStation.MAJ_PrixParStation` y écrit le **dernier prix marché** par couple Station × Carburant (`max(Date)`), plus une colonne « Maj le ».
 

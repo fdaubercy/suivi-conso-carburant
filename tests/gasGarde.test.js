@@ -295,3 +295,29 @@ describe('W9 — photo du ticket enregistrée dans Drive', () => {
     });
   });
 });
+
+describe('doPost — actions bulk* réservées à la clé SYNC_SECRET', () => {
+  const SECRET = 'sync_test_0123456789';
+  let g;
+  const post = body => g.json(g.ctx.doPost({ parameter: {}, postData: { contents: JSON.stringify({ token: 'pub', ...body }) } }));
+  beforeEach(() => {
+    g = makeGas();
+    const props = { APP_TOKEN: 'pub', SYNC_SECRET: SECRET };
+    g.ctx.PropertiesService = { getScriptProperties: () => ({ getProperty: k => props[k] || null }) };
+    ['handleBulkAdd', 'handleBulkUpdate', 'handleBulkDelete'].forEach(f => {
+      g.ctx[f] = () => g.ctx.jsonResponse({ passe: f });
+    });
+  });
+
+  it.each(['bulkAdd', 'bulkUpdate', 'bulkDelete'])('%s : refus sans clé ou avec une clé fausse, accès avec la bonne', action => {
+    expect(post({ action }).code).toBe(401);
+    expect(post({ action, syncSecret: SECRET.replace('9', '8') }).code).toBe(401);
+    expect(post({ action, syncSecret: SECRET }).passe).toMatch(/^handleBulk/);
+  });
+
+  it('action=stations : noms sans l’en-tête ni les vides', () => {
+    const sh = g.ss.insertSheet('Stations');
+    sh.data.push(['Station essence utilisée'], ['Total'], [''], ['Leclerc']);
+    expect(g.json(g.ctx.doGet({ parameter: { action: 'stations', token: 'pub' } })).stations).toEqual(['Total', 'Leclerc']);
+  });
+});

@@ -261,6 +261,14 @@ function doGet(e) {
     return handleSectorPrices(e);
   }
 
+  // Listes sans donnée personnelle, servies ici pour que le Sheet puisse rester privé.
+  if (e.parameter.action === 'stations') {
+    return handleStations();
+  }
+  if (e.parameter.action === 'prixHistory') {
+    return handlePrixHistory();
+  }
+
   // S12 — agrégats pré-calculés (mensuel, KPIs annuels, comparatif véhicules)
   //   ?action=stats[&veh=Nom][&year=2026] — réponse JSON compacte, cache 1 h.
   if (e.parameter.action === 'stats') {
@@ -487,16 +495,20 @@ function doPost(e) {
   }
 
   // ── S3 — suppression en lot depuis Excel (ids[]) → tombstones ──
+  // Actions groupées réservées à Excel : clé privée SYNC_SECRET obligatoire (APP_TOKEN est public).
   if (payload.action === 'bulkDelete') {
+    if (!_syncSecretOk_(e, payload)) return unauthorizedResponse_();
     return handleBulkDelete(ss, payload.ids || []);
   }
 
   if (payload.action === 'bulkAdd') {
+    if (!_syncSecretOk_(e, payload)) return unauthorizedResponse_();
     return handleBulkAdd(ss, payload.rows || []);
   }
 
   // ── v2.9.0.0 — Sync bidir. : MAJ de lignes existantes depuis Excel ──
   if (payload.action === 'bulkUpdate') {
+    if (!_syncSecretOk_(e, payload)) return unauthorizedResponse_();
     return handleBulkUpdate(ss, payload.rows || []);
   }
 
@@ -866,6 +878,26 @@ function handleDeleteAccount(ss, email) {
     deleted.pleins + ' pleins, ' + deleted.params + ' params, ' + deleted.push + ' push, ' +
     deleted.depenses + ' depenses.');
   return jsonResponse({ success: true, deleted: deleted });
+}
+
+// Stations curées (onglet Stations, sans l'en-tête) → { stations: [nom, …] }
+function handleStations() {
+  const sheet = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(STATIONS_SHEET);
+  const rows  = sheet ? sheet.getDataRange().getValues().slice(1) : [];
+  return jsonResponse({ stations: rows.map(r => String(r[0] || '').trim()).filter(Boolean) });
+}
+
+// Relevés de prix marché (_PrixHistory) en CSV « Station,Date,Type,Prix » pour Power Query.
+function handlePrixHistory() {
+  const ss    = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const sheet = ss.getSheetByName(PRIXHIST_SHEET);
+  const tz    = ss.getSpreadsheetTimeZone();
+  const rows  = sheet ? sheet.getDataRange().getValues() : [];
+  const csv   = rows.map(r => r.slice(0, 4).map(v => {
+    const s = (v instanceof Date) ? Utilities.formatDate(v, tz, 'yyyy-MM-dd') : String(v);
+    return '"' + s.replace(/"/g, '""') + '"';
+  }).join(',')).join('\n');
+  return ContentService.createTextOutput(csv).setMimeType(ContentService.MimeType.CSV);
 }
 
 // ─────────────────────────────────────────────────────────────

@@ -186,6 +186,10 @@ Public Function SyncParametres() As Long
                     If Not IsEmptyVal(cellV) Then
                         UpsertMirror ws, dRow, dVal, dTs, defs(i).cle, cellV, 0#
                     End If
+                ElseIf IsEmptyVal(cellV) And Not IsEmptyVal(dVal(defs(i).cle)) Then
+                    ' Cellule videe (reconstruction d'onglet) : on la restaure, on n'efface
+                    ' jamais la valeur partagee. Pour annuler un reglage : saisir 0.
+                    If Not defs(i).cellRO Then WriteCell defs(i).wsName, defs(i).cellAddr, dVal(defs(i).cle)
                 ElseIf Not SameVal(cellV, dVal(defs(i).cle)) Then
                     UpsertMirror ws, dRow, dVal, dTs, defs(i).cle, cellV, NowUtcMs()
                 End If

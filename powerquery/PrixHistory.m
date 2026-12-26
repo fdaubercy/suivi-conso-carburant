@@ -31,14 +31,12 @@
 //   • modGraphiques.BuildAggregates  → graphique gPrice (évolution du prix)
 //   • modPrixStation.MAJ_PrixParStation → feuille « Prix pr station »
 //
-//  Endpoint gviz (cible l'onglet par son NOM, comme powerquery/GS_Pleins.m).
+//  Endpoint Apps Script ?action=prixHistory (CSV) : le Google Sheet est privé.
+//  Accès « Anonyme » : prix de marché sans donnée personnelle, APP_TOKEN public.
 // ═════════════════════════════════════════════════════════════════════════
 let
-    SHEET_ID = "1uN170kt_n45sBRwqs2krTYfhapU3dMKjTguD-qSUqCE",
-
-    // gviz cible l'onglet par son nom (robuste, même si l'onglet est masqué).
-    URL = "https://docs.google.com/spreadsheets/d/" & SHEET_ID
-          & "/gviz/tq?tqx=out:csv&sheet=_PrixHistory",
+    URL = "https://script.google.com/macros/s/AKfycbwIyCfZVTpDOGBANtFcHECcCdbg4J4t377pKQjIJ0NJYFT9FMjZm5_6XOsyQAas8jeTyA/exec"
+          & "?action=prixHistory&token=e85_a7f3c9e21b8d4f60a5c3e8b7d12f6049",
 
     Source = Csv.Document(
         Web.Contents(URL),

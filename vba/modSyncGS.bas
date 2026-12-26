@@ -83,6 +83,12 @@ Public Function SyncSecretQS() As String
     If Len(s) > 0 Then SyncSecretQS = "&syncSecret=" & s Else SyncSecretQS = ""
 End Function
 
+' Fragment JSON ,"syncSecret":"..." des envois bulk* (vide si non configuree).
+Public Function SyncSecretJson() As String
+    Dim s As String: s = SyncSecret()
+    If Len(s) > 0 Then SyncSecretJson = ",""syncSecret"":""" & s & """" Else SyncSecretJson = ""
+End Function
+
 Public Sub PoserSyncSecret()
     Dim s As String
     s = InputBox("Colle la cle SYNC_SECRET (obtenue via genererSyncSecret() " & _
@@ -316,8 +322,8 @@ Public Sub SupprimerPleinExcel()
     If sid <> "" Then
         SetStatus "Suppression -> GS (sync_id " & Left(sid, 8) & ")..."
         Dim payload As String
-        payload = "{""action"":""bulkDelete"",""token"":""" & APP_TOKEN & _
-                  """,""ids"":[""" & JEsc(sid) & """]}"
+        payload = "{""action"":""bulkDelete"",""token"":""" & APP_TOKEN & """" & SyncSecretJson() & _
+                  ",""ids"":[""" & JEsc(sid) & """]}"
         Dim resp As String: resp = HttpPost(GAS_URL, payload)
         Dim okGs As Boolean
         okGs = (resp <> "" And InStr(1, LCase(resp), "error") = 0)
