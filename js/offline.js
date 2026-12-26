@@ -13,7 +13,7 @@
 
 import { GAS_URL, APP_TOKEN } from './config.js';
 import { showFeedback } from './ui.js';
-import { getIdToken, isAuthed, authEnabled, promptLogin } from './auth.js';
+import { getIdToken, isAuthed, authEnabled, promptLogin, getUser, sessionExpiree } from './auth.js';
 
 const QUEUE_KEY = 'suivi_e85_offline_queue';
 
@@ -32,11 +32,21 @@ export function getQueue() {
 
 export function getPendingCount() { return getQueue().length; }
 
+/** Ajoute un plein à la file, rattaché au compte de l'appareil (même session expirée).
+ *  Stockage saturé : nouvel essai sans la photo du ticket. Renvoie { sansPhoto }, ou
+ *  null si rien n'a pu être enregistré. */
 export function queuePlein(payload) {
   const queue = getQueue();
-  queue.push({ id: Date.now(), ts: new Date().toISOString(), payload });
-  localStorage.setItem(QUEUE_KEY, JSON.stringify(queue));
-  updateOfflineBadge();
+  const email = getUser()?.email || sessionExpiree() || '';
+  const { ticketPhoto, ...sansPhoto } = payload;
+  for (const p of ticketPhoto ? [payload, sansPhoto] : [payload]) {
+    try {
+      localStorage.setItem(QUEUE_KEY, JSON.stringify([...queue, { id: Date.now(), ts: new Date().toISOString(), email, payload: p }]));
+      updateOfflineBadge();
+      return { sansPhoto: p !== payload };
+    } catch { /* quota : essai suivant */ }
+  }
+  return null;
 }
 
 function clearFromQueue(id) {
@@ -71,11 +81,19 @@ export async function syncQueue({ manual = false } = {}) {
     return;
   }
 
+  // Un plein saisi par un autre compte attend la reconnexion de ce compte.
+  const email = getUser()?.email;
+  const aEnvoyer = queue.filter(e => !e.email || !email || e.email === email);
+  if (!aEnvoyer.length) {
+    if (manual) showFeedback('info', 'Pleins d’un autre compte', `Reconnectez-vous avec ${queue[0].email} pour les envoyer.`);
+    return;
+  }
+
   let synced = 0;
   let failed = 0;
   let offline = false;
 
-  for (const entry of queue) {
+  for (const entry of aEnvoyer) {
     try {
       const idToken = getIdToken();   // U7 — token FRAIS (celui mis en file peut avoir expiré)
       const json = await fetch(GAS_URL, {
@@ -169,7 +187,8 @@ export function initOffline() {
   window.addEventListener('online', () => {
     updateOfflineRow();
     showFeedback('info', '🌐 Connexion rétablie', 'Synchronisation des pleins en attente…');
-    syncQueue();
+    // Session expirée pendant la coupure : le dire et proposer la reconnexion.
+    syncQueue({ manual: getPendingCount() > 0 && authEnabled() && !isAuthed() });
   });
 
   /* Passage hors-ligne : afficher l'encart d'information */

@@ -202,6 +202,20 @@ export function resolveHistPrice(station, dateStr, fuel = 'E85') {
 }
 
 /**
+ * Prix relevés à `station` pour tous les carburants, à la date donnée ou au plus
+ * `maxJours` avant. Pas de repli secteur : un carburant sans relevé est absent.
+ */
+export async function getStationPricesAt(station, dateStr, maxJours = 7) {
+  await loadSectorPricesFor(HIST_FUELS);
+  const out = {};
+  HIST_FUELS.forEach(fuel => {
+    const r = resolveHistPrice(station, dateStr, fuel);
+    if (r?.scope === 'station' && (new Date(dateStr) - new Date(r.date)) / 86400000 <= maxJours) out[fuel] = r.prix;
+  });
+  return out;
+}
+
+/**
  * Quand une date passée est sélectionnée dans la saisie, remplace le prix live
  * par le prix historique (_PrixHistory) du carburant courant. Date du jour /
  * future → restaure le prix live si on l'avait écrasé. Idempotent et best-effort.
@@ -210,6 +224,11 @@ export async function applyHistPriceToForm() {
   const dateEl = document.getElementById('fDate');
   const fp     = document.getElementById('fPrix');
   if (!dateEl || !fp) return;
+  if (state._edition) {   // modification d'un plein : le prix payé ne bouge pas
+    state._histPriceApplied = false;
+    _setHistNote('', '');
+    return;
+  }
 
   const date  = dateEl.value;
   const today = _todayIso();
@@ -238,6 +257,7 @@ export async function applyHistPriceToForm() {
 
   // ── Date passée : prix historique de la station, repli secteur ────────────
   await loadSectorPrices(fuel);          // best-effort (cache 2 h)
+  if (state._edition) return;            // modification ouverte pendant le chargement
   const station = _selectedStationName();
   const res = resolveHistPrice(station, date, fuel);
 

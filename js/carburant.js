@@ -67,6 +67,8 @@ export function setType(type) {
 
   // Re-rendu des stats : conso/coût/100km sont filtrés par carburant courant
   if (typeof window.renderStats === 'function') window.renderStats();
+  if (state._edition) return;   // modification d'un plein : corriger le carburant garde le prix payé
+
   const fp = document.getElementById('fPrix'); fp.value = ''; fp.classList.remove('autofilled'); fp.placeholder = cfg.ph;
   computeTriplet('prix');
 

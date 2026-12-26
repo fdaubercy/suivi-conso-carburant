@@ -17,6 +17,7 @@
      authEnabled()  → l'auth est-elle configurée (vrai Client ID) ?
      isAuthed()     → un profil valide (non expiré) est-il en session ?
      getUser()      → { email, name, given_name, picture, sub, exp } | null
+     sessionExpiree() → email du compte dont la session a expiré, sinon null
      getIdToken()   → JWT courant si non expiré, sinon null
      initAuth()     → charge GIS, reconnexion auto (One-Tap), rend le bouton
      mountGsiButton(el, opts) → rend un bouton « Se connecter » officiel dans el
@@ -73,6 +74,14 @@ export function isAuthed() {
   return !!getUser();
 }
 
+/** Email du dernier compte connecté si sa session a expiré (null si aucune session
+ *  ou après une déconnexion volontaire, qui efface le profil). */
+export function sessionExpiree() {
+  if (isAuthed()) return null;
+  try { return JSON.parse(localStorage.getItem(AUTH_PROFILE_KEY))?.email || null; }
+  catch { return null; }
+}
+
 /** idToken courant si la session est valide, sinon null (ne JAMAIS deviner). */
 export function getIdToken() {
   if (!isAuthed()) return null;
@@ -113,6 +122,8 @@ function _profileFromJwt(jwt) {
 /* ─── Chargement du SDK GIS ───────────────────────────────────────────── */
 
 let _gisPromise = null;
+let _gisAbandon = null;    // interrompt le chargement en cours
+let _gisPret    = false;   // SDK chargé ET initialisé
 
 /** Résout window.google.accounts.id (charge le script si absent). */
 function ensureGis() {
@@ -122,6 +133,10 @@ function ensureGis() {
   if (_gisPromise) return _gisPromise;
 
   _gisPromise = new Promise((resolve, reject) => {
+    // Échec (démarrage hors ligne) : tout remettre à zéro pour qu'un nouvel essai recharge le script.
+    let iv = null;
+    const echec = (msg) => { clearInterval(iv); _gisPromise = null; script.remove(); reject(new Error(msg)); };
+    _gisAbandon = echec;
     const done = () => {
       if (window.google && window.google.accounts && window.google.accounts.id) {
         resolve(window.google.accounts.id);
@@ -140,12 +155,13 @@ function ensureGis() {
       document.head.appendChild(script);
     }
     if (done()) return;
-    script.addEventListener('load', () => { if (!done()) reject(new Error('GIS chargé mais API absente')); });
-    script.addEventListener('error', () => reject(new Error('Échec de chargement du SDK GIS')));
+    script.addEventListener('load', () => { if (!done()) echec('GIS chargé mais API absente'); });
+    script.addEventListener('error', () => echec('Échec de chargement du SDK GIS'));
     // Filet de sécurité : poll court si l'event load a déjà eu lieu.
     let tries = 0;
-    const iv = setInterval(() => {
-      if (done() || ++tries > 100) clearInterval(iv);   // ~10 s max
+    iv = setInterval(() => {
+      if (done()) clearInterval(iv);
+      else if (++tries > 100) echec('SDK GIS indisponible');   // ~10 s max
     }, 100);
   });
   return _gisPromise;
@@ -196,6 +212,7 @@ export function mountGsiButton(el, opts) {
 /** Déclenche l'invite One-Tap (best-effort ; silencieux si en cooldown). */
 export function promptLogin() {
   if (!authEnabled()) return;
+  if (!_gisPret) { initAuth(); return; }   // SDK absent (démarrage hors ligne) : initialise puis invite
   ensureGis().then((id) => id.prompt()).catch(() => { /* silencieux */ });
 }
 
@@ -257,9 +274,29 @@ export function renderAuthSlot() {
  * cache), puis — si l'auth est configurée — initialise GIS, tente une
  * reconnexion silencieuse (One-Tap) et rend le bouton si déconnecté.
  */
-export async function initAuth() {
+export function initAuth() {
+  if (!_initEnCours) _initEnCours = _init().finally(() => { _initEnCours = null; });
+  return _initEnCours;
+}
+let _initEnCours = null;
+
+let _ecouteReseau = false;
+
+async function _init() {
   renderAuthSlot();                       // état immédiat depuis le cache
   if (!authEnabled()) return;             // legacy : rien d'autre
+
+  // Démarrage hors ligne : le SDK n'a pas pu se charger, on réessaie au retour du réseau.
+  // Un chargement resté sans réponse (erreur passée avant notre écoute) est d'abord abandonné.
+  if (!_ecouteReseau) {
+    _ecouteReseau = true;
+    window.addEventListener('online', async () => {
+      if (_gisPret) return;
+      _gisAbandon?.('nouvel essai');
+      await _initEnCours;
+      initAuth();
+    });
+  }
 
   try {
     const id = await ensureGis();
@@ -270,6 +307,7 @@ export async function initAuth() {
       cancel_on_tap_outside: false,
       itp_support:           true,
     });
+    _gisPret = true;
     renderAuthSlot();                     // monte le bouton GIS si déconnecté
     if (!isAuthed()) id.prompt();         // One-Tap (compte du téléphone sur Android)
   } catch (e) {

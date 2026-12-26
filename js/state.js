@@ -11,5 +11,6 @@ export const state = {
   _mapStations:       [],   // stations affichées sur la carte
   _selectedLat:       null, // coordonnées de la station sélectionnée
   _selectedLon:       null,
+  _edition:           false, // plein existant en cours de modification : aucun prix automatique
   _ticketPhoto:       null, // base64 JPEG de la photo du ticket (W9)
 };
