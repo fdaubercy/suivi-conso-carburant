@@ -532,6 +532,7 @@ Public Sub SyncTableau2DepuisGS()
     Application.ScreenUpdating = True
     SetStatus "[Suivi Carburant] " & ChrW(10003) & " " & nGS & _
               " ligne(s) tirees de GS_Pleins (calculs Tableau2 preserves)."
+    modWorkbook.MajTuileReprendre
     Exit Sub
 done:
     On Error Resume Next

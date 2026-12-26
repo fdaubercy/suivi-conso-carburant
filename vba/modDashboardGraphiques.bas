@@ -157,7 +157,7 @@ Private Sub PrepareSheet(ws As Worksheet)
     On Error Resume Next
     ActiveWindow.DisplayGridlines = False
     ActiveWindow.DisplayHeadings = False
-    ActiveWindow.Zoom = 80
+    Affichage.AutoZoomFitCols
     On Error GoTo 0
 End Sub
 
