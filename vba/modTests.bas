@@ -16,6 +16,7 @@ Attribute VB_Name = "modTests"
 '    modPrixStation.FuelKeyP
 '    ModuleImportGS.ParseGoogleDate
 '    modHistorique.CoutPlein
+'    modConso.MesuresConso (cas partages avec l'app et le script Google)
 ' ============================================================
 Option Explicit
 
@@ -33,6 +34,7 @@ Public Function RunAllTests() As String
     Test_ParseGoogleDate
     Test_CoutPlein
     Test_ConsoL100
+    Test_Mesures
 
     Dim total As Long: total = mPass + mFail
     Dim summary As String
@@ -124,4 +126,63 @@ Private Sub Test_ConsoL100()
     ChkD "ConsoL100 40L/500km", modDashboardKPI.ConsoL100(40, 500), 8#
     ChkD "ConsoL100 45L/600km", modDashboardKPI.ConsoL100(45, 600), 7.5
     ChkD "ConsoL100 dist=0 -> 0", modDashboardKPI.ConsoL100(40, 0), 0#
+End Sub
+
+' W111 : memes cas que tests/fixtures/conso-cas.json (app et script Google).
+' Un plein = date;type;km;litres;partiel   une mesure = carburant;litres;km;conso
+Private Sub Test_Mesures()
+    ChkMesures "plein a plein simple", _
+        "2026-01-01;E85;1000;15;|2026-01-08;E85;1200;14;|2026-01-15;E85;1400;12;", _
+        "E85;14;200;7|E85;12;200;6"
+    ChkMesures "le plein partiel est compte dans la mesure suivante", _
+        "2026-01-01;E85;1000;15;|2026-01-08;E85;1200;5;Oui|2026-01-15;E85;1400;23;", _
+        "E85;28;400;7"
+    ChkMesures "partiel d'un autre carburant : mesure mixte, hors moyennes par carburant", _
+        "2026-01-01;E85;1000;15;|2026-01-08;Super 98;1200;5;Oui|2026-01-15;E85;1400;23;|2026-01-22;E85;1600;14;", _
+        "MIXTE;28;400;7|E85;14;200;7"
+    ChkMesures "la conso revient au carburant brule, pas au carburant ajoute", _
+        "2026-01-01;Super 98;1000;15;|2026-01-08;E85;1200;11;|2026-01-15;E85;1400;14;", _
+        "SP98;11;200;5.5|E85;14;200;7"
+    ChkMesures "moyenne ponderee par les km", _
+        "2026-01-01;E85;1000;15;|2026-01-08;E85;1100;10;|2026-01-15;E85;1400;18;", _
+        "E85;10;100;10|E85;18;300;6"
+    ChkMesures "plein sans kilometrage : ses litres restent comptes", _
+        "2026-01-01;E85;1000;15;|2026-01-08;E85;0;10;|2026-01-15;E85;1400;18;", _
+        "E85;28;400;7"
+    ChkMesures "compteur en arriere puis reprise", _
+        "2026-01-01;E85;5000;15;|2026-01-08;E85;100;14;|2026-01-15;E85;300;14;", _
+        "E85;14;200;7"
+    ChkMesures "mesure aberrante ecartee", _
+        "2026-01-01;E85;1000;15;|2026-01-02;E85;1005;40;|2026-01-15;E85;1205;14;", _
+        "E85;14;200;7"
+    ChkMesures "partiel avant le premier plein complet, et partiel final : aucune mesure", _
+        "2026-01-01;E85;900;5;Oui|2026-01-08;E85;1000;14;|2026-01-15;E85;1200;5;Oui", _
+        ""
+End Sub
+
+Private Sub ChkMesures(ByVal nm As String, ByVal pleins As String, ByVal attendu As String)
+    Dim l() As String: l = Split(pleins, "|")
+    Dim n As Long: n = UBound(l) + 1
+    Dim ve() As Variant, da() As Variant, ty() As Variant, k() As Variant
+    Dim li() As Variant, pa() As Variant, pr() As Variant
+    ReDim ve(1 To n, 1 To 1): ReDim da(1 To n, 1 To 1): ReDim ty(1 To n, 1 To 1)
+    ReDim k(1 To n, 1 To 1): ReDim li(1 To n, 1 To 1)
+    ReDim pa(1 To n, 1 To 1): ReDim pr(1 To n, 1 To 1)
+    Dim i As Long, c() As String
+    For i = 1 To n
+        c = Split(l(i - 1), ";")
+        ve(i, 1) = "Z900": ty(i, 1) = c(1): pa(i, 1) = c(4): pr(i, 1) = 1
+        k(i, 1) = Val(c(2)): li(i, 1) = Val(c(3))
+        da(i, 1) = DateSerial(CInt(Left$(c(0), 4)), CInt(Mid$(c(0), 6, 2)), CInt(Mid$(c(0), 9, 2)))
+    Next i
+    Dim m As Variant: m = modConso.MesuresConso(ve, da, ty, k, li, pa, pr)
+    Dim got As String
+    For i = 1 To n
+        If m(i, modConso.MC_CONSO) > 0 Then
+            If Len(got) > 0 Then got = got & "|"
+            got = got & m(i, modConso.MC_CARB) & ";" & m(i, modConso.MC_LITRES) & ";" & _
+                  m(i, modConso.MC_KM) & ";" & Trim$(Str$(Round(m(i, modConso.MC_CONSO), 6)))
+        End If
+    Next i
+    ChkS "Mesures " & nm, got, attendu
 End Sub

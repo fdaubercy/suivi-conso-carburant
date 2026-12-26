@@ -23,17 +23,17 @@ describe('computeVehicleComparison', () => {
   it('agrège conso/coût par véhicule et trie par coût/100 km croissant', () => {
     h.records = [
       plein('Moto', 1000, 10, 0.80),
-      plein('Moto', 1500, 10, 0.80),   // 500 km, 20 L (selon delta) -> conso élevée
+      plein('Moto', 1500, 10, 0.80),   // 500 km, 10 L
       plein('Auto', 2000, 30, 1.70),
       plein('Auto', 3000, 30, 1.70),   // 1000 km
     ];
     const res = computeVehicleComparison();
     expect(res.length).toBe(2);
-    // kmDelta Moto = 500, litres 20 -> conso 4 L/100 ; Auto kmDelta 1000, litres 60 -> 6 L/100
+    // Plein à plein : les litres du 1er plein ne comptent pas (10 L / 500 km, 30 L / 1000 km)
     const moto = res.find(r => r.veh === 'Moto');
     const auto = res.find(r => r.veh === 'Auto');
-    expect(moto.conso).toBeCloseTo(4, 3);
-    expect(auto.conso).toBeCloseTo(6, 3);
+    expect(moto.conso).toBeCloseTo(2, 3);
+    expect(auto.conso).toBeCloseTo(3, 3);
     expect(moto.nb).toBe(2);
   });
 

@@ -14,6 +14,14 @@ import { FUEL_PRICE_COL } from './statsParams.js';
 import { getStationPricesAt, applyHistPriceToForm } from './secteur.js';
 import { queuePlein, updateOfflineBadge } from './offline.js';
 import { getIdToken, isAuthed, authEnabled, promptLogin, sessionExpiree } from './auth.js';
+import { consoEstPartiel } from './conso.js';
+
+/* ─── W111 : case « plein partiel » (réservoir non rempli) ─── */
+const _partiel = () => !!document.getElementById('fPartiel')?.checked;
+export function setPartiel(v) {
+  const el = document.getElementById('fPartiel');
+  if (el) el.checked = !!v;
+}
 
 /* ─── Client ID persistant (S7 rate limiting) ─── */
 function _getClientId() {
@@ -64,6 +72,7 @@ export function saveDraft() {
       km, litres, prix, cout, autre,
       station: document.getElementById('stationSel')?.value || '',
       type:    state.currentType,
+      partiel: _partiel(),
     }));
   } catch { /* quota / private mode */ }
 }
@@ -81,6 +90,7 @@ export function restoreDraft() {
     if (d.litres) document.getElementById('fLitres').value = d.litres;
     if (d.prix)   document.getElementById('fPrix').value   = d.prix;
     if (d.cout)   document.getElementById('fCout').value   = d.cout;
+    setPartiel(d.partiel);
 
     if (d.autre) {
       document.getElementById('fAutre').value = d.autre;
@@ -269,6 +279,7 @@ export function beginEditPlein(record) {
   const fp = document.getElementById('fPrix');
   if (fp) { fp.value = Number(record['Prix €/L'] || 0) || ''; fp.classList.remove('autofilled'); }
   setVal('fCout',   record['Coût €'] ? Number(record['Coût €']) : '');
+  setPartiel(consoEstPartiel(record['Plein partiel']));
 
   _setEditUI(true);
   const form = document.getElementById('view-saisie');
@@ -391,6 +402,7 @@ export async function submitForm() {
   const payload = {
     date, type: FUEL_CONFIG[state.currentType].label,
     km, litres, prix, cout: cout ? Number(cout) : '', station, vehicule, stationPrices,
+    partiel: _partiel(),   // W111 : réservoir non rempli
     cid: _getClientId(),   // S7 — rate limiting côté GAS
     token: APP_TOKEN,      // S6 — token secret (souple)
     idToken: getIdToken(), // U7 — identité du compte (JWT vérifié côté GAS)
@@ -408,6 +420,7 @@ export async function submitForm() {
       'Nb. Litres': Number(litres), 'Prix €/L': Number(prix),
       'Station essence': station, 'Véhicule': vehicule,
       'Coût €': cout ? Number(cout) : '',
+      'Plein partiel': payload.partiel ? 'Oui' : '',
     };
     Object.entries(stationPrices).forEach(([k, v]) => { patch[FUEL_PRICE_COL[k]] = v ? Number(v) : ''; });
     // Plein SANS sync_id : ligne purement locale (jamais synchronisée / doublon
@@ -610,6 +623,7 @@ export function resetForm() {
   const n = new Date();
   document.getElementById('fDate').value = n.getFullYear() + '-' + String(n.getMonth()+1).padStart(2,'0') + '-' + String(n.getDate()).padStart(2,'0');
   ['fKm', 'fLitres', 'fCout', 'fAutre'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  setPartiel(false);
   const fp = document.getElementById('fPrix'); fp.value = ''; fp.placeholder = FUEL_CONFIG[state.currentType].ph; fp.classList.remove('autofilled');
   document.getElementById('stationSel').value = '';
   document.getElementById('nearbyList').style.display = 'none';

@@ -401,9 +401,25 @@ P2NX:
     Dim dist As Double: dist = 0
     If haveKm Then dist = kmMax - kmMin
     ds.km = dist
-    If dist > 0 Then
-        ds.conso = ConsoL100(ds.litres, dist)
-        ds.coutKm100 = ds.depense / dist * 100
+
+    ' Conso et cout aux 100 km : mesures "plein a plein" (modConso), par carburant brule.
+    Dim m As Variant: m = modConso.MesuresGS()
+    If IsArray(m) Then
+        Dim sL As Double, sK As Double, sCoutMes As Double
+        For i = 1 To UBound(m, 1)
+            If m(i, modConso.MC_CONSO) > 0 Then
+                If filtVeh And ciVeh > 0 Then
+                    If StrComp(Trim$(CStr(a(i, ciVeh))), veh, vbTextCompare) <> 0 Then GoTo MNX
+                End If
+                If filtFuel Then If Not FuelInSel(FuelKeyK(CStr(m(i, modConso.MC_CARB))), fuel) Then GoTo MNX
+                sL = sL + m(i, modConso.MC_LITRES)
+                sK = sK + m(i, modConso.MC_KM)
+                sCoutMes = sCoutMes + m(i, modConso.MC_COUT)
+            End If
+MNX:
+        Next i
+        ds.conso = ConsoL100(sL, sK)
+        If sK > 0 Then ds.coutKm100 = sCoutMes / sK * 100
     End If
     If nVeh > 0 Then ds.pctE85 = nE85 / nVeh
     If nPrix > 0 Then ds.prixMoyen = sumPrix / nPrix

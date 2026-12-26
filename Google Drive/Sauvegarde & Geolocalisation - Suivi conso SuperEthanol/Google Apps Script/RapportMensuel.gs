@@ -67,7 +67,7 @@ function envoyerRapportMensuel() {
   const ss    = SpreadsheetApp.openById(SPREADSHEET_ID);
   const sheet = getOrCreateSheet(ss);
   const tz    = ss.getSpreadsheetTimeZone();
-  const data  = sheet.getDataRange().getValues();
+  const data  = lignesProprietaire_(sheet.getDataRange().getValues());
   if (data.length <= 1) {
     Logger.log('Rapport mensuel : aucune donnee.');
     return;
@@ -124,11 +124,9 @@ function calculerStatsRapport(data, debut, fin, surconsoOverride) {
   };
   const cDate = idx('Date', 1);
   const cType = idx('Type', 2);
-  const cKm   = idx('Km compteur', 3);
   const cLit  = idx('Nb. Litres', 4);
   const cPrix = idx('Prix €/L', 5);
   const cSp98 = idx('SP98 station (€/L)', 9);
-  const cVeh  = idx('Véhicule', 7);
   const cSta  = idx('Station essence', 6);   // col G (repli si en-tete different)
 
   const toNum = v => {
@@ -145,7 +143,6 @@ function calculerStatsRapport(data, debut, fin, surconsoOverride) {
 
   let nbPleins = 0, totalCout = 0, totalLitres = 0;
   let nbE85 = 0, litresE85 = 0;
-  let kmMin = Infinity, kmMax = -Infinity;
   let coutE85 = 0, coutSp98Equiv = 0;
   const stationCount = {};   // frequence des stations sur le mois
   const detailPleins = [];  // {d, date, prix, type} pour le mini-graphe QuickChart
@@ -175,12 +172,11 @@ function calculerStatsRapport(data, debut, fin, surconsoOverride) {
   // l'historique (conso E85 / conso SP98 - 1) ; repli 20% en dernier recours.
   const surconso = (surconsoOverride > 0)
     ? surconsoOverride
-    : computeSurconsoDynamique(data, cDate, cType, cKm, cLit, cVeh);
+    : computeSurconsoDynamique(data);
 
   rows.forEach(r => {
     const lit  = toNum(r[cLit]);
     const prix = toNum(r[cPrix]);
-    const km   = toNum(r[cKm]);
     if (lit > 0 && prix > 0) {
       nbPleins++; totalCout += lit * prix; totalLitres += lit;
       const st = String(r[cSta] || '').trim();
@@ -191,8 +187,6 @@ function calculerStatsRapport(data, debut, fin, surconsoOverride) {
         detailPleins.push({ d: dObj, prix: prix, type: String(r[cType] || '') });
       }
     }
-    if (km > 0) { kmMin = Math.min(kmMin, km); kmMax = Math.max(kmMax, km); }
-
     if (isE85(r[cType]) && lit > 0 && prix > 0) {
       nbE85++;
       litresE85 += lit;
@@ -202,8 +196,11 @@ function calculerStatsRapport(data, debut, fin, surconsoOverride) {
     }
   });
 
-  const kmParcourus = (kmMax > kmMin) ? (kmMax - kmMin) : 0;
-  const consoMoy = kmParcourus > 0 ? (totalLitres / kmParcourus) * 100 : 0;
+  // Conso : mesures « plein à plein » fermées dans le mois (Conso.gs, même calcul que l'app)
+  const pleins = pleinsConsoDepuisSheet_(data);
+  const kmParcourus = consoKmPeriode(pleins, debut.getTime(), fin.getTime());
+  const consoMoy = consoTotaux(consoMesures(pleins)
+    .filter(m => m.t >= debut.getTime() && m.t < fin.getTime())).conso;
   const ecoBrute = coutSp98Equiv - coutE85;
 
   // Prix moyen E85 du mois (pondere = cout total E85 / litres E85).
@@ -241,43 +238,29 @@ function calculerStatsRapport(data, debut, fin, surconsoOverride) {
 }
 
 // ─────────────────────────────────────────────────────────────
-//  Surconsommation E85 dynamique — alignee sur l'app web :
-//  conso moyenne E85 / conso moyenne SP98 - 1, calculee sur les
-//  pleins CONSECUTIFS d'un MEME vehicule (tout l'historique).
-//  Repli RAPPORT_SURCONSO si pas de couple E85/SP98 exploitable.
+//  Lignes des mails : en-tete + pleins ACTIFS du proprietaire
+//  (ni pleins supprimes, ni pleins d'un autre compte).
 // ─────────────────────────────────────────────────────────────
-function computeSurconsoDynamique(data, cDate, cType, cKm, cLit, cVeh) {
-  const toNum = v => { const n = Number(String(v).replace(',', '.')); return isFinite(n) ? n : 0; };
-  const isE85 = t => /e85|ethanol/i.test(String(t));
-  const is98  = t => /98/.test(String(t));
-  const toDate = v => (v instanceof Date) ? v : new Date(String(v));
+function lignesProprietaire_(data) {
+  return data.filter((r, i) => i === 0 ||
+    (String(r[IDX_DELETED] || '').trim() === '' && _rowBelongsTo_(r[IDX_EMAIL], OWNER_EMAIL)));
+}
 
-  // Regroupe les pleins par vehicule (km > 0 requis pour calculer une conso).
-  const byVeh = {};
-  data.slice(1).forEach(r => {
-    const km = toNum(r[cKm]);
-    if (km <= 0) return;
-    const veh = String(r[cVeh] || '');
-    (byVeh[veh] || (byVeh[veh] = [])).push({ d: toDate(r[cDate]), km: km, lit: toNum(r[cLit]), type: r[cType] });
-  });
+// Lignes brutes de _ImportGS (en-tete compris) -> pleins du calcul de conso (Conso.gs).
+function pleinsConsoDepuisSheet_(data) {
+  const headers = data[0].map(String);
+  const col = nom => headers.indexOf(nom);
+  const cDate = col('Date'), cType = col('Type'), cKm = col('Km compteur'), cLit = col('Nb. Litres'),
+        cPrix = col('Prix €/L'), cVeh = col('Véhicule'), cCout = col('Coût €'), cPart = col('Plein partiel');
+  return data.slice(1).map((r, i) => ({
+    ref: i, veh: r[cVeh], date: r[cDate], type: r[cType], km: r[cKm], litres: r[cLit],
+    cout: consoNombre(r[cCout]) || consoNombre(r[cLit]) * consoNombre(r[cPrix]), partiel: r[cPart]
+  }));
+}
 
-  const consoE85 = [], consoS98 = [];
-  Object.keys(byVeh).forEach(veh => {
-    const rows = byVeh[veh].filter(x => !isNaN(x.d.getTime())).sort((a, b) => a.d - b.d);
-    for (let i = 1; i < rows.length; i++) {
-      const dk  = rows[i].km - rows[i - 1].km;
-      const lit = rows[i].lit;
-      if (dk <= 0 || lit <= 0) continue;
-      const conso = (lit / dk) * 100;                  // L/100 km du plein courant
-      if (isE85(rows[i].type)) consoE85.push(conso);
-      else if (is98(rows[i].type)) consoS98.push(conso);
-    }
-  });
-
-  if (!consoE85.length || !consoS98.length) return RAPPORT_SURCONSO;
-  const avg = a => a.reduce((s, v) => s + v, 0) / a.length;
-  const s = avg(consoE85) / avg(consoS98) - 1;
-  return (isFinite(s) && s > 0) ? s : RAPPORT_SURCONSO;
+// Surconsommation E85 dynamique (Conso.gs) ; repli RAPPORT_SURCONSO si non mesurable.
+function computeSurconsoDynamique(data) {
+  return consoSurconso(consoMesures(pleinsConsoDepuisSheet_(data))) || RAPPORT_SURCONSO;
 }
 
 // ─────────────────────────────────────────────────────────────

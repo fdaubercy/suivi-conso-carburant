@@ -35,6 +35,8 @@ Public Sub InstallerParametresRentabilite()
     modSyncDepenses.EnsureDepensesReady   ' W91c : table tblDepenses avant la formule SUMIFS de N11
     EnsureCostBlock ws          ' X68 : bloc cout + Names + COUT_TOTAL
     EnsureCarburantRefDropdown ws ' W89 : liste deroulante N12 (SP98/SP95/E10/GAZOLE)
+    modConso.EnsureColonnePartiel  ' W111 : colonne "Plein partiel" de GS_Pleins
+    EnsureConsoFormules ws      ' W111 : conso par plein et moyennes (modConso)
     EnsureSurconsoGuard ws      ' X70 : J8 borne + avertissement
     EnsureDieselRefParams ws    ' W89 : conso/vehicule diesel de reference (R13/R14/R15)
     EnsureEquivRefFormula ws    ' X67/W89 : colonne equiv (essence ECART_REF ou diesel)
@@ -101,20 +103,33 @@ Private Sub EnsureCostBlock(ws As Worksheet)
     ws.Range("A6").value = "Co" & ChrW(251) & "t du bo" & ChrW(238) & "tier (kit) (" & ChrW(8364) & ")"
 End Sub
 
+'--- W111 : conso par plein et moyennes, calculees par modConso ---------------
+Private Sub EnsureConsoFormules(ws As Worksheet)
+    Dim args As String: args = modConso.ARGS_GS
+    Dim ligne As String: ligne = "ROW()-ROW(Tableau2[#Headers])"
+    Dim lo As ListObject: Set lo = ws.ListObjects("Tableau2")
+    lo.ListColumns("Conso. (L/100km)").DataBodyRange.Formula2 = _
+        "=CONSO_PLEIN(" & ligne & "," & args & ")"
+    ' Cette colonne affichait des L/100 au lieu de centimes par km.
+    lo.ListColumns("Co" & ChrW(251) & "t c" & ChrW(8364) & "/km").DataBodyRange.Formula2 = _
+        "=COUT_KM_PLEIN(" & ligne & "," & args & ")"
+    ws.Range("B7").Formula2 = "=CONSO_MOYENNE(""SP98"",$B$3," & args & ")"
+    ws.Range("J6").Formula2 = "=CONSO_MOYENNE(""E85"",$B$3," & args & ")"
+    ws.Range("B8").Formula2 = "=IFERROR(100/B7,"""")"
+    ws.Range("J7").Formula2 = "=IFERROR(100/J6,"""")"
+End Sub
+
 '--- Task 6 (X70) : garde-fou surconso J8 + avertissement ---------------------
 Private Sub EnsureSurconsoGuard(ws As Worksheet)
-    Dim typ As String, veh As String, conso As String, selV As String, e85 As String, s98 As String
+    Dim typ As String, veh As String, selV As String, s98 As String
     Dim q As String: q = """"
     typ = "Tableau2[Type]"
     veh = "Tableau2[V" & ChrW(233) & "hicule]"
-    conso = "Tableau2[Conso. (L/100km)]"
     selV = "IF($B$3=""(tous)"",""*"",$B$3)"
-    e85 = """SuperEthanol E85"""
     s98 = """Super 98"""
-    ' surconso = conso E85 / conso S98 ref - 1, bornee a [0,15 ; 0,40] via MEDIAN.
+    ' surconso = conso E85 (J6) / conso S98 (B7) - 1, bornee a [0,15 ; 0,40] via MEDIAN.
     ws.Range("J8").Formula2 = _
-        "=IF(OR(B7="""",B7=0,COUNTIFS(" & typ & "," & e85 & "," & veh & "," & selV & ")=0),0.2," & _
-        "MEDIAN(0.15,AVERAGEIFS(" & conso & "," & typ & "," & e85 & "," & veh & "," & selV & ")/B7-1,0.4))"
+        "=IF(COUNT(B7,J6)<2,0.2,IF(J6<=B7,0.2,MEDIAN(0.15,J6/B7-1,0.4)))"
     ' Avertissement (L8) si moins de 4 pleins SP98 de reference pour ce vehicule.
     ws.Range("L8").Formula2 = _
         "=IF(COUNTIFS(" & typ & "," & s98 & "," & veh & "," & selV & ")<4," & _
@@ -155,15 +170,12 @@ Private Sub EnsureDieselRefParams(ws As Worksheet)
     EnsureName "VEHICULE_DIESEL_REF", "$R$14"
     EnsureName "CONSO_DIESEL_REF", "$R$15"
 
-    Dim conso As String: conso = "Tableau2[Conso. (L/100km)]"
-    Dim veh As String:   veh = "Tableau2[V" & ChrW(233) & "hicule]"
-    Dim typ As String:   typ = "Tableau2[Type]"
     Dim mesure As String
-    mesure = "AVERAGEIFS(" & conso & "," & veh & ",VEHICULE_DIESEL_REF," & typ & ",""*azole*"")"
+    mesure = "CONSO_MOYENNE(""GAZOLE"",VEHICULE_DIESEL_REF," & modConso.ARGS_GS & ")"
     Dim repli As String: repli = "IF(CONSO_DIESEL_MANUEL>0,CONSO_DIESEL_MANUEL,5.5)"
     ws.Range("R15").Formula2 = _
         "=IF(VEHICULE_DIESEL_REF=""""," & repli & _
-        ",IFERROR(IF(" & mesure & ">0," & mesure & "," & repli & ")," & repli & "))"
+        ",IF(ISNUMBER(" & mesure & ")," & mesure & "," & repli & "))"
 End Sub
 
 '--- Task 3 (X67/W89) : colonne "Cout Plein equiv." (essence ecart OU diesel) --

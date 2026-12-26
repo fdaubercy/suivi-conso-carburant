@@ -1,7 +1,7 @@
 VERSION 5.00
 Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} frmNouveauPlein 
-   Caption         =   "Saisissez les donn�es du nouveau plein"
-   ClientHeight    =   4590
+   Caption         =   "Saisissez les données du nouveau plein"
+   ClientHeight    =   5220
    ClientLeft      =   120
    ClientTop       =   465
    ClientWidth     =   13755
@@ -15,15 +15,16 @@ Attribute VB_PredeclaredId = True
 Attribute VB_Exposed = False
 Option Explicit
 
-' -- Flags anti-r�cursion ------------------------------------------
+' -- Flags anti-récursion ------------------------------------------
 Private bSkipChange  As Boolean
 Private bDateTouched As Boolean
+Private chkPartiel   As Object      ' W111 : case creee a l'ouverture (absente du .frx)
 
 ' ================================================================
 '  INITIALISATION
 ' ================================================================
 Private Sub UserForm_Initialize()
-    ' --- Date du jour par d�faut ---
+    ' --- Date du jour par défaut ---
     txtDate.Value = Format(Date, "dd/mm/yyyy")
     txtDate.MaxLength = 10
     bSkipChange = False
@@ -44,10 +45,19 @@ Private Sub UserForm_Initialize()
     ' --- Stations depuis tbl_stationEssence (Notes) ---
     Call ChargerStations
 
-    ' --- Co�t total initial ---
-    txtCoutTotal.Value = "-- �"
+    ' --- Coût total initial ---
+    txtCoutTotal.Value = "-- €"
     txtCoutTotal.Locked = True
     txtCoutTotal.BackColor = RGB(240, 240, 240)
+
+    ' --- Plein partiel (W111) : ligne ajoutee sous les champs ---
+    Set chkPartiel = Me.Controls.Add("Forms.CheckBox.1", "chkPartiel")
+    With chkPartiel
+        .Caption = "Plein partiel (r" & ChrW(233) & "servoir non rempli)"
+        .Left = 12: .Top = Me.InsideHeight: .Width = 260: .Height = 20
+        .BackColor = Me.BackColor
+    End With
+    Me.Height = Me.Height + 28
 End Sub
 
 ' ================================================================
@@ -84,7 +94,7 @@ PasDeTableau:
 End Sub
 
 ' ================================================================
-'  DATE � Auto-format jj/mm/aaaa
+'  DATE : Auto-format jj/mm/aaaa
 ' ================================================================
 Private Sub txtDate_Enter()
     If bDateTouched Then
@@ -99,7 +109,7 @@ Private Sub txtDate_Change()
 
     Dim raw As String
     raw = Replace(Replace(txtDate.Value, "/", ""), "-", "")
-    raw = Join(Filter(Split(raw, " "), True), "") ' supprime espaces
+    raw = Replace(raw, " ", "")   ' espaces
 
     Dim chiffres As String
     Dim i As Integer
@@ -124,16 +134,16 @@ Private Sub txtDate_Change()
 End Sub
 
 ' ================================================================
-'  CO�T TOTAL � mise � jour en temps r�el
+'  COÛT TOTAL : mise à jour en temps réel
 ' ================================================================
 Private Sub MajCoutTotal()
     If IsNumeric(Replace(txtLitres.Value, ",", ".")) And _
        IsNumeric(Replace(txtPrix.Value, ",", ".")) Then
         Dim cout As Double
         cout = ToDouble(txtLitres.Value) * ToDouble(txtPrix.Value)
-        txtCoutTotal.Value = Format(cout, "0.00") & " �"
+        txtCoutTotal.Value = Format(cout, "0.00") & " €"
     Else
-        txtCoutTotal.Value = "-- �"
+        txtCoutTotal.Value = "-- €"
     End If
 End Sub
 
@@ -198,7 +208,7 @@ Private Sub btnEnregistrer_Click()
     '    prix S98 du jour -> col J "SP98 station (EUR/L)".
     modSaisie.EnregistrerPlein vehVal, cmbType.Value, txtDate.Value, _
                                txtKm.Value, txtLitres.Value, txtPrix.Value, _
-                               stationVal, prixS98Str
+                               stationVal, prixS98Str, CBool(chkPartiel.Value)
 
     ' -- Gestion de la nouvelle station (comportement conserve) --
     If stationVal <> "" Then
@@ -213,7 +223,7 @@ Private Sub btnEnregistrer_Click()
 End Sub
 
 ' ================================================================
-'  HELPER : conversion d�cimale FR/EN
+'  HELPER : conversion décimale FR/EN
 ' ================================================================
 Private Function ToDouble(ByVal s As String) As Double
     ToDouble = CDbl(Replace(Trim(s), ",", "."))

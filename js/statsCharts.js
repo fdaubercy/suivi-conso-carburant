@@ -5,6 +5,8 @@
 import { CO2_E85_PER_L, CO2_THERMIQUE_PER_KM, CO2_ARBRE_PAR_AN } from './config.js';
 import { state } from './state.js';
 import { getAllRecords } from './historique.js';
+import { pleinsConso } from './refmodel.js';
+import { consoKmPeriode, consoMesures, consoTotaux } from './conso.js';
 import { MOIS_FR_LONG, matchType,
          getObjectifCo2, getBudgetMensuel, computeSurconso, getRefModelForStats,
          refPriceCol, refShortOf, currentMonthKey, monthKeyOf, monthLabelOf } from './statsParams.js';
@@ -416,17 +418,18 @@ export function buildMonthlyReport(monthKey) {
   if (!rows.length) return { monthKey, label: monthLabelOf(monthKey), nbPleins: 0 };
 
   let nbPleins = 0, totalCout = 0, totalLitres = 0, nbE85 = 0;
-  let kmMin = Infinity, kmMax = -Infinity;
   rows.forEach(r => {
     const lit  = Number(r['Nb. Litres']) || 0;
     const prix = Number(r['Prix €/L']) || 0;
-    const km   = Number(r['Km compteur']) || 0;
     if (lit > 0 && prix > 0) { nbPleins++; totalCout += lit * prix; totalLitres += lit; }
-    if (km > 0) { kmMin = Math.min(kmMin, km); kmMax = Math.max(kmMax, km); }
     if (matchType(r.Type, 'E85')) nbE85++;
   });
-  const kmParcourus = (kmMax > kmMin) ? (kmMax - kmMin) : 0;
-  const consoMoy = kmParcourus > 0 ? (totalLitres / kmParcourus) * 100 : 0;
+  // Conso : mesures « plein à plein » fermées dans le mois (js/conso.js).
+  const [an, mois] = monthKey.split('-').map(Number);
+  const debut = new Date(an, mois - 1, 1).getTime(), fin = new Date(an, mois, 1).getTime();
+  const pleins = pleinsConso(byVeh);
+  const kmParcourus = consoKmPeriode(pleins, debut, fin);
+  const consoMoy = consoTotaux(consoMesures(pleins).filter(m => m.t >= debut && m.t < fin)).conso;
 
   // Prix de référence de repli sur TOUT l'historique : pleins E85 avec prix réf.
   // relevé (colonne station) + prix payé des pleins du carburant de référence.

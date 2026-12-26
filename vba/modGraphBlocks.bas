@@ -197,66 +197,44 @@ Public Function BuildConsoBlock(gsT As ListObject, wsd As Worksheet, _
     BuildConsoBlock = 1: nVehCols = 0
     If gsT Is Nothing Then Exit Function
     If gsT.DataBodyRange Is Nothing Then Exit Function
-    Dim ciDate As Long, ciKm As Long, ciLit As Long, ciVeh As Long
-    ciDate = LCIdx(gsT, "Date"): ciKm = LCIdx(gsT, "Km")
-    ciLit = LCIdx(gsT, "Litres"): ciVeh = LCIdx(gsT, "Vehicule")
-    If ciDate = 0 Or ciKm = 0 Or ciLit = 0 Or ciVeh = 0 Then Exit Function
+    Dim ciDate As Long, ciVeh As Long
+    ciDate = LCIdx(gsT, "Date"): ciVeh = LCIdx(gsT, "Vehicule")
+    If ciDate = 0 Or ciVeh = 0 Then Exit Function
 
+    ' W111 : mesures "plein a plein" (modConso), pleins partiels compris
+    Dim m As Variant: m = modConso.MesuresGS()
+    If Not IsArray(m) Then Exit Function
     Dim g As Variant: g = gsT.DataBodyRange.value
     Dim filt As Boolean: filt = (Len(selVeh) > 0 And selVeh <> FILTER_ALL)
-    Dim vehData As Object: Set vehData = CreateObject("Scripting.Dictionary")
+    Dim consoSum As Object: Set consoSum = CreateObject("Scripting.Dictionary")
+    Dim consoCnt As Object: Set consoCnt = CreateObject("Scripting.Dictionary")
+    Dim dateSet As Object: Set dateSet = CreateObject("Scripting.Dictionary")
+    Dim totL As Object: Set totL = CreateObject("Scripting.Dictionary")
+    Dim totK As Object: Set totK = CreateObject("Scripting.Dictionary")
     Dim i As Long
-    For i = 1 To UBound(g, 1)
+    For i = 1 To UBound(m, 1)
+        If m(i, modConso.MC_CONSO) <= 0 Then GoTo NX
         If Not IsDate(g(i, ciDate)) Then GoTo NX
         Dim v As String: v = Trim$(CStr(g(i, ciVeh)))
         If Len(v) = 0 Then GoTo NX
         If filt Then If Not InCsvSel(v, selVeh) Then GoTo NX
-        Dim km As Double: km = NumOr0(g(i, ciKm))
-        Dim li As Double: li = NumOr0(g(i, ciLit))
-        If km <= 0 Or li <= 0 Then GoTo NX
-        If Not vehData.Exists(v) Then vehData.Add v, New Collection
-        vehData(v).Add Array(CDate(g(i, ciDate)), km, li)
+        If mPerDeb > 0 Then If CDbl(CDate(g(i, ciDate))) < mPerDeb Then GoTo NX
+        If mPerFin > 0 Then If CDbl(CDate(g(i, ciDate))) > mPerFin Then GoTo NX
+        Dim dk As String: dk = Format(CDate(g(i, ciDate)), "yyyy-mm-dd")
+        Dim ky As String: ky = dk & "|" & v
+        consoSum(ky) = NumDict(consoSum, ky) + m(i, modConso.MC_CONSO)
+        consoCnt(ky) = NumDict(consoCnt, ky) + 1
+        totL(v) = NumDict(totL, v) + m(i, modConso.MC_LITRES)
+        totK(v) = NumDict(totK, v) + m(i, modConso.MC_KM)
+        If Not dateSet.Exists(dk) Then dateSet(dk) = 1
 NX:
     Next i
-    If vehData.count = 0 Then Exit Function
+    If totK.count = 0 Then Exit Function
 
-    Dim consoSum As Object: Set consoSum = CreateObject("Scripting.Dictionary")
-    Dim consoCnt As Object: Set consoCnt = CreateObject("Scripting.Dictionary")
-    Dim dateSet As Object: Set dateSet = CreateObject("Scripting.Dictionary")
     Dim vehOrder() As String, nv As Long: nv = 0
-    ReDim vehOrder(0 To vehData.count - 1)
+    ReDim vehOrder(0 To totK.count - 1)
     Dim vk As Variant
-    For Each vk In vehData.keys
-        Dim col As Collection: Set col = vehData(vk)
-        Dim arr() As Variant: ReDim arr(1 To col.count)
-        Dim j As Long
-        For j = 1 To col.count: arr(j) = col(j): Next j
-        Dim a1 As Long, b1 As Long          ' tri par km croissant
-        For a1 = 1 To UBound(arr) - 1
-            For b1 = a1 + 1 To UBound(arr)
-                If arr(b1)(1) < arr(a1)(1) Then
-                    Dim tmp As Variant: tmp = arr(a1): arr(a1) = arr(b1): arr(b1) = tmp
-                End If
-            Next b1
-        Next a1
-        For j = 2 To UBound(arr)
-            Dim dist As Double: dist = arr(j)(1) - arr(j - 1)(1)
-            If dist > 0 Then
-                Dim cons As Double: cons = arr(j)(2) / dist * 100
-                If cons > 0 And cons < 60 Then          ' garde-fou aberrations
-                    If mPerDeb > 0 Then If CDbl(arr(j)(0)) < mPerDeb Then GoTo SkipJ
-                    If mPerFin > 0 Then If CDbl(arr(j)(0)) > mPerFin Then GoTo SkipJ
-                    Dim dk As String: dk = Format(arr(j)(0), "yyyy-mm-dd")
-                    Dim ky As String: ky = dk & "|" & CStr(vk)
-                    consoSum(ky) = NumDict(consoSum, ky) + cons
-                    consoCnt(ky) = NumDict(consoCnt, ky) + 1
-                    If Not dateSet.Exists(dk) Then dateSet(dk) = 1
-                End If
-            End If
-SkipJ:
-        Next j
-        vehOrder(nv) = CStr(vk): nv = nv + 1
-    Next vk
+    For Each vk In totK.keys: vehOrder(nv) = CStr(vk): nv = nv + 1: Next vk
     If dateSet.count = 0 Then Exit Function
     ReDim Preserve vehOrder(0 To nv - 1): TriStr vehOrder
     nVehCols = nv
@@ -286,17 +264,13 @@ SkipJ:
     ' Moyenne de la courbe par vehicule : colonne constante -> ligne horizontale
     ' (stylee en pointilles par modDashboardGraphiques.StyleMoyennes)
     For c = 0 To nVehCols - 1
-        Dim sM As Double, nM As Long: sM = 0: nM = 0
-        For r = 0 To UBound(dates)
-            If Not IsEmpty(wsd.Cells(r + 2, COL0 + 1 + c).value) Then
-                sM = sM + wsd.Cells(r + 2, COL0 + 1 + c).value: nM = nM + 1
-            End If
-        Next r
-        If nM > 0 Then
+        Dim moy As Double: moy = 0          ' ponderee par les km
+        If totK(vehOrder(c)) > 0 Then moy = totL(vehOrder(c)) / totK(vehOrder(c)) * 100
+        If moy > 0 Then
             wsd.Cells(1, COL0 + 1 + nVehCols + c).value = "Moyenne " & vehOrder(c) & " " & ChrW(8212) & " " & _
-                Format(sM / nM, "0.0") & " L/100"
+                Format(moy, "0.0") & " L/100"
             wsd.Range(wsd.Cells(2, COL0 + 1 + nVehCols + c), wsd.Cells(UBound(dates) + 2, COL0 + 1 + nVehCols + c)).value = _
-                Round(sM / nM, 2)
+                Round(moy, 2)
         End If
     Next c
     nVehCols = 2 * nVehCols
@@ -310,48 +284,36 @@ Public Function BuildVehiculesBlock(gsT As ListObject, wsd As Worksheet) As Long
     If gsT Is Nothing Then Exit Function
     If gsT.DataBodyRange Is Nothing Then Exit Function
 
-    Dim ciDate As Long, ciKm As Long, ciLit As Long, ciPrix As Long, ciVeh As Long
-    ciKm = LCIdx(gsT, "Km")
-    ciLit = LCIdx(gsT, "Litres")
-    ciPrix = LCIdx(gsT, "PrixL")
-    ciVeh = LCIdx(gsT, "Vehicule")
-    If ciVeh = 0 Or ciKm = 0 Then Exit Function
+    Dim ciVeh As Long: ciVeh = LCIdx(gsT, "Vehicule")
+    If ciVeh = 0 Then Exit Function
 
+    ' W111 : mesures "plein a plein" (modConso)
+    Dim m As Variant: m = modConso.MesuresGS()
+    If Not IsArray(m) Then Exit Function
     Dim g As Variant: g = gsT.DataBodyRange.value
-    Dim litres As Object, cout As Object, kmMin As Object, kmMax As Object
+    Dim litres As Object, cout As Object, kms As Object
     Set litres = CreateObject("Scripting.Dictionary")
     Set cout = CreateObject("Scripting.Dictionary")
-    Set kmMin = CreateObject("Scripting.Dictionary")
-    Set kmMax = CreateObject("Scripting.Dictionary")
+    Set kms = CreateObject("Scripting.Dictionary")
 
     Dim i As Long
-    For i = 1 To UBound(g, 1)
-        Dim v As String: v = Trim(CStr(g(i, ciVeh)))
-        If v = "" Then GoTo NX
-        Dim km As Double: km = NumOr0(g(i, ciKm))
-        Dim li As Double: li = NumOr0(g(i, ciLit))
-        Dim pr As Double: pr = NumOr0(g(i, ciPrix))
-        litres(v) = NumDict(litres, v) + li
-        cout(v) = NumDict(cout, v) + li * pr
-        If km > 0 Then
-            If Not kmMin.Exists(v) Then kmMin(v) = km Else If km < kmMin(v) Then kmMin(v) = km
-            If Not kmMax.Exists(v) Then kmMax(v) = km Else If km > kmMax(v) Then kmMax(v) = km
+    For i = 1 To UBound(m, 1)
+        Dim v As String: v = Trim$(CStr(g(i, ciVeh)))
+        If v <> "" And m(i, modConso.MC_CONSO) > 0 Then
+            litres(v) = NumDict(litres, v) + m(i, modConso.MC_LITRES)
+            cout(v) = NumDict(cout, v) + m(i, modConso.MC_COUT)
+            kms(v) = NumDict(kms, v) + m(i, modConso.MC_KM)
         End If
-NX:
     Next i
 
     Dim rw As Long: rw = 1
     Dim kv As Variant
-    For Each kv In litres.keys
+    For Each kv In kms.keys
         Dim veh As String: veh = CStr(kv)
-        Dim dist As Double: dist = 0
-        If kmMax.Exists(veh) And kmMin.Exists(veh) Then dist = kmMax(veh) - kmMin(veh)
-        If dist > 0 Then
-            rw = rw + 1
-            wsd.Cells(rw, 15).value = veh                                   ' O
-            wsd.Cells(rw, 16).value = Round(litres(veh) / dist * 100, 2)    ' P conso
-            wsd.Cells(rw, 17).value = Round(cout(veh) / dist * 100, 2)      ' Q cout
-        End If
+        rw = rw + 1
+        wsd.Cells(rw, 15).value = veh                                      ' O
+        wsd.Cells(rw, 16).value = Round(litres(veh) / kms(veh) * 100, 2)   ' P conso
+        wsd.Cells(rw, 17).value = Round(cout(veh) / kms(veh) * 100, 2)     ' Q cout
     Next kv
     BuildVehiculesBlock = rw
 End Function

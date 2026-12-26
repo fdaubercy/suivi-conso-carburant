@@ -13,6 +13,8 @@
 
 > ⚠️ **W91b (app v5.33.6.0)** : nouveaux endpoints `?action=getDepenses` (GET) et `action=setDepenses` (POST) pour les **dépenses d'entretien par véhicule** (onglet `Depenses`, créé automatiquement au 1ᵉ appel). Synchro **par ligne**, last-write-wins sur `id` (tombstone `supprime`). Actifs **qu'après un redéploiement** (*Nouvelle version*). Tant que ce n'est pas fait, l'app stocke les dépenses en local uniquement (aucune erreur visible, pas de synchro). `handleDeleteAccount` (RGPD) purge aussi les dépenses du compte.
 
+> ⚠️ **W111 (app v5.43.0.0)** : nouvelle colonne U « Plein partiel » (`Oui` ou vide, en-tête créé automatiquement) et nouveau fichier `Conso.gs`, généré par `npm run sync:conso`. **Redéployer le script avant de publier l'app** : l'ancienne version ignore la case sans le signaler.
+
 ---
 
 ## Configuration requise
@@ -57,6 +59,7 @@ Extensions → Apps Script → Paramètres du projet → Propriétés de script
 | 13  | M      | Gazole station (€/L)  | Nombre     |
 | 14  | N      | GPLc station (€/L)    | Nombre     |
 | 15  | O      | sync_id               | UUID       |
+| 21  | U      | Plein partiel         | `Oui` ou vide |
 
 ---
 

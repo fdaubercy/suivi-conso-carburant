@@ -41,7 +41,8 @@ function construireDashboard(emailArg) {
   var idx = function (n) { return headers.indexOf(n); };
   var iDate = idx('Date'), iType = idx('Type'), iKm = idx('Km compteur'),
       iLit = idx('Nb. Litres'), iPrix = idx('Prix €/L'),
-      iCout = idx('Coût €'), iSupp = idx('Supprimé'), iEmail = idx('Email');
+      iCout = idx('Coût €'), iSupp = idx('Supprimé'), iEmail = idx('Email'),
+      iVeh = idx('Véhicule'), iPartiel = idx('Plein partiel');
 
   // Normalisation (exclut soft-delete + filtre le compte propriétaire — G4/U7)
   var recs = [];
@@ -57,10 +58,13 @@ function construireDashboard(emailArg) {
     recs.push({
       date: d,
       fuel: statsFuelKey_(iType >= 0 ? row[iType] : ''),
+      veh: iVeh >= 0 ? String(row[iVeh] || '') : '',
+      partiel: iPartiel >= 0 ? row[iPartiel] : '',
       km: Number(iKm >= 0 ? row[iKm] : 0) || 0,
       litres: lit,
       prix: prix,
-      cost: cout
+      cost: cout,
+      cout: cout
     });
   }
   if (!recs.length) return { ok: false, error: 'Aucun plein daté exploitable pour ' + email };
@@ -80,7 +84,7 @@ function construireDashboard(emailArg) {
   });
   order.sort();
 
-  // Conso L/100 km par mois (méthode full-to-full : Δkm entre pleins consécutifs)
+  // Conso L/100 km par mois (mesures « plein à plein », Conso.gs)
   var consoMonth = dashConsoParMois_(recs);
 
   // Prix moyen par carburant (€/L) sur tous les pleins du compte
@@ -213,25 +217,15 @@ function construireDashboard(emailArg) {
   };
 }
 
-// Conso L/100 km moyenne par mois (full-to-full : Δkm entre pleins consécutifs
-// > 0, rattachée au mois du plein d'arrivée). { 'YYYY-MM': litres/dist*100 }.
+// Conso L/100 km par mois, rattachée au mois du plein complet qui ferme la mesure.
 function dashConsoParMois_(recs) {
-  var sorted = recs.filter(function (r) { return r.km > 0; })
-    .sort(function (a, b) { return a.date.getTime() - b.date.getTime(); });
-  var acc = {};   // monthKey -> { lit, dist }
-  for (var i = 1; i < sorted.length; i++) {
-    var dk  = sorted[i].km - sorted[i - 1].km;
-    var lit = sorted[i].litres;
-    if (dk <= 0 || lit <= 0) continue;
-    var k = statsMonthKey_(sorted[i].date);
-    if (!acc[k]) acc[k] = { lit: 0, dist: 0 };
-    acc[k].lit += lit; acc[k].dist += dk;
-  }
-  var out = {};
-  Object.keys(acc).forEach(function (k) {
-    if (acc[k].dist > 0) out[k] = acc[k].lit / acc[k].dist * 100;
+  var parMois = {};
+  consoMesures(statsPleinsConso_(recs)).forEach(function (m) {
+    var k = statsMonthKey_(new Date(m.t));
+    (parMois[k] || (parMois[k] = [])).push(m);
   });
-  return out;
+  Object.keys(parMois).forEach(function (k) { parMois[k] = consoTotaux(parMois[k]).conso; });
+  return parMois;
 }
 
 // Prix moyen (€/L) par carburant, dans l'ordre de première apparition.

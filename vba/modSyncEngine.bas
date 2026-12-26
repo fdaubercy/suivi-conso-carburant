@@ -234,6 +234,7 @@ Public Function ImportGSToExcel(ws As Worksheet, gsRecs() As String, _
 
     If ws.ListObjects.count > 0 Then Set tbl = ws.ListObjects(1)
     ForceFormatDates
+    Dim cp As Long: cp = ColPartielFeuille(ws)   ' W111 : colonne "Plein partiel"
 
     ' v2.9 : carte sid -> numero de ligne pour les MAJ
     Dim localRowMap As Object
@@ -273,6 +274,7 @@ Public Function ImportGSToExcel(ws As Worksheet, gsRecs() As String, _
             rng(14).value = ToNum(JsonGet(rec, k("GPLc station ({E}/L)")))
             rng(15).value = sid
             rng(16).value = JsonGet(rec, "Photo ticket")   ' P - URL photo importee de GS
+            If cp > 0 Then ws.Cells(rng.row, cp).value = JsonGet(rec, modConso.COL_PARTIEL_NOM)
             ' Col 17 (Modifie_local) laissee vide : nouvelle ligne, propre
 
             localIds(sid) = True
@@ -327,6 +329,12 @@ NextRec:
     ImportGSToExcel = added
 End Function
 
+' Colonne de feuille de "Plein partiel" (0 si la table ou la colonne manque).
+' La table GS_Pleins commence en colonne A : index de table = colonne de feuille.
+Private Function ColPartielFeuille(ws As Worksheet) As Long
+    If ws.ListObjects.count > 0 Then ColPartielFeuille = modConso.ColPartiel(ws.ListObjects(1))
+End Function
+
 Private Function RowMatchesGS(ws As Worksheet, r As Long, rec As String) As Boolean
     On Error GoTo NoMatch
 
@@ -355,6 +363,13 @@ Private Function RowMatchesGS(ws As Worksheet, r As Long, rec As String) As Bool
     If IsNumeric(Replace(gLitStr, ".", ",")) Then gLit = CDbl(Replace(gLitStr, ".", ","))
     If Abs(lLit - gLit) > 0.01 Then GoTo NoMatch
 
+    ' Plein partiel (W111)
+    Dim cp As Long: cp = ColPartielFeuille(ws)
+    If cp > 0 Then
+        If modConso.EstPartiel(ws.Cells(r, cp).value) <> _
+           modConso.EstPartiel(JsonGet(rec, modConso.COL_PARTIEL_NOM)) Then GoTo NoMatch
+    End If
+
     RowMatchesGS = True
     Exit Function
 
@@ -380,6 +395,8 @@ Private Sub UpdateRowFromGS(ws As Worksheet, r As Long, rec As String)
     ws.Cells(r, 13).value = ToNum(JsonGet(rec, k("Gazole station ({E}/L)")))
     ws.Cells(r, 14).value = ToNum(JsonGet(rec, k("GPLc station ({E}/L)")))
     ws.Cells(r, COL_PHOTO).value = JsonGet(rec, "Photo ticket")
+    Dim cp As Long: cp = ColPartielFeuille(ws)
+    If cp > 0 Then ws.Cells(r, cp).value = JsonGet(rec, modConso.COL_PARTIEL_NOM)
     On Error GoTo 0
     Application.EnableEvents = True
 End Sub
