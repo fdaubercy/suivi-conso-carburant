@@ -3,7 +3,7 @@
    Couvre la bascule souple (placeholder = auth inactive) et la validité de
    session basée sur l'expiration du profil. */
 import { describe, it, expect, beforeEach } from 'vitest';
-import { authEnabled, isAuthed, getUser, getIdToken } from '../js/auth.js';
+import { authEnabled, isAuthed, getUser, getIdToken, sessionExpiree, signOut } from '../js/auth.js';
 import { AUTH_TOKEN_KEY, AUTH_PROFILE_KEY, GOOGLE_CLIENT_ID } from '../js/config.js';
 
 const future = () => Math.floor(Date.now() / 1000) + 3600;
@@ -49,5 +49,22 @@ describe('auth — validité de session (expiration du profil)', () => {
   it('ignore un profil sans email', () => {
     localStorage.setItem(AUTH_PROFILE_KEY, JSON.stringify({ exp: future() }));
     expect(getUser()).toBeNull();
+  });
+});
+
+describe('sessionExpiree', () => {
+  const profil = exp => localStorage.setItem(AUTH_PROFILE_KEY, JSON.stringify({ email: 'a@b.fr', exp }));
+  beforeEach(() => localStorage.clear());
+
+  it('renvoie l’email seulement quand la session a expiré', () => {
+    expect(sessionExpiree()).toBeNull();
+    profil(future()); expect(sessionExpiree()).toBeNull();
+    profil(past());   expect(sessionExpiree()).toBe('a@b.fr');
+  });
+
+  it('null après une déconnexion volontaire', () => {
+    profil(past());
+    signOut();
+    expect(sessionExpiree()).toBeNull();
   });
 });

@@ -248,6 +248,7 @@ function initStaticHandlers() {
 
   // Historique
   document.querySelector('[data-action="dupliquerDernier"]')?.addEventListener('click', () => {
+    cancelEditPlein();   // sinon la copie écraserait le plein en cours de modification
     dupliquerDernier();
     navigate('saisie');   // le formulaire pré-rempli est dans la vue Saisie
   });
@@ -280,7 +281,7 @@ function initStaticHandlers() {
     }
     const sc = e.target.closest('[data-shortcut]');
     if (!sc) return;
-    if (sc.dataset.shortcut === 'dernier') dupliquerDernier();
+    if (sc.dataset.shortcut === 'dernier') { cancelEditPlein(); dupliquerDernier(); }
     navigate('saisie');
   });
 

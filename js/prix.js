@@ -51,6 +51,7 @@ import { updateRentabilite } from './rentabilite.js';
 
 /** Parse tous les prix d'un résultat API, met à jour l'état et l'UI. */
 export function applyPricesResult(data) {
+  if (state._edition) return;   // modification d'un plein : le prix payé ne bouge pas
   const r = data.results[0];
   state._stationPrices = {};
   FUEL_KEYS.forEach(k => {
@@ -96,6 +97,7 @@ export function applyPricesResult(data) {
 /** Cherche les prix autour de (lat, lon) par cercles croissants (500 m → 2 km → 5 km).
  *  Les résultats sont mis en cache par (lat, lon, rayon) pendant 5 minutes. */
 export async function fetchPricesAtCoords(lat, lon, fallbackToUser = false) {
+  if (state._edition) return;
   setS98Status('spin', 'Recherche des prix…'); hideCpSearch();
   for (const r of [500, 2000, 5000]) {
     try {
@@ -112,6 +114,7 @@ export async function fetchPricesAtCoords(lat, lon, fallbackToUser = false) {
       if (data.results?.length) { _cset(lat, lon, r, data); applyPricesResult(data); return; }
     } catch(e) { setS98Status('err', 'Erreur API (' + e.message + ') — saisie manuelle.'); return; }
   }
+  if (state._edition) return;   // modification ouverte pendant la recherche
   if (fallbackToUser && state.userLat && state.userLon && haversine(lat, lon, state.userLat, state.userLon) > 100) {
     await fetchPricesAtCoords(state.userLat, state.userLon, false);
   } else {
@@ -126,6 +129,7 @@ export async function fetchPricesAtCoords(lat, lon, fallbackToUser = false) {
 
 /** Cherche les prix à la position GPS courante. */
 export async function fetchPricesNearUser() {
+  if (state._edition) return;
   if (state.userLat && state.userLon) {
     await fetchPricesAtCoords(state.userLat, state.userLon, false);
   } else {
