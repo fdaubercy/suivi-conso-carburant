@@ -448,6 +448,7 @@ suivi-conso-carburant/
 │   │                                #   → refresh auto à l'ouverture (anti-rebond 15 s)
 │   ├── modConso.bas                 # W111 calcul de conso (transcription de js/conso.js) +
 │   │                                #   fonctions CONSO_PLEIN / COUT_KM_PLEIN / CONSO_MOYENNE
+│   ├── modCouverture.bas            # W116 bilan de la conversion et frais couverts (pendant de js/couverture.js)
 │   ├── modFeatures.bas              # X4 MFC « Prix €/L » + X14 « Suivi (auto) » +
 │   │                                #   Tableau2 vue dérivée + VerifierInstallation
 │   ├── modSaisie.bas                # Moteur saisie (ValiderSaisie/EstDoublon/EnregistrerPlein

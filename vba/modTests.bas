@@ -17,6 +17,7 @@ Attribute VB_Name = "modTests"
 '    ModuleImportGS.ParseGoogleDate
 '    modHistorique.CoutPlein
 '    modConso.MesuresConso (cas partages avec l'app et le script Google)
+'    modDashboardKPI.VehInSel / DansPeriode, modCouverture (W116)
 ' ============================================================
 Option Explicit
 
@@ -35,6 +36,9 @@ Public Function RunAllTests() As String
     Test_CoutPlein
     Test_ConsoL100
     Test_Mesures
+    Test_Selection
+    Test_Amorti
+    Test_Couverture
 
     Dim total As Long: total = mPass + mFail
     Dim summary As String
@@ -185,4 +189,62 @@ Private Sub ChkMesures(ByVal nm As String, ByVal pleins As String, ByVal attendu
         End If
     Next i
     ChkS "Mesures " & nm, got, attendu
+End Sub
+
+' ---------- W116 ----------
+Private Sub Test_Selection()
+    ChkB "VehInSel tous", modDashboardKPI.VehInSel("Z900", "(tous)"), True
+    ChkB "VehInSel liste", modDashboardKPI.VehInSel("Z900", "Clio, Z900"), True
+    ChkB "VehInSel autre", modDashboardKPI.VehInSel("Z900", "Clio"), False
+    ChkB "DansPeriode non bornee", modDashboardKPI.DansPeriode(100, 0, 0), True
+    ChkB "DansPeriode bornes incluses", modDashboardKPI.DansPeriode(100, 100, 100.5), True
+    ChkB "DansPeriode avant", modDashboardKPI.DansPeriode(99, 100, 0), False
+    ChkB "DansPeriode apres", modDashboardKPI.DansPeriode(101, 0, 100), False
+End Sub
+
+' Trois pleins E85 a 10 EUR d'economie (lignes dans le desordre), un SP98 au milieu.
+Private Sub Test_Amorti()
+    ChkS "Amorti au 2e plein", AmortiCas("date", "Z900", 20), CStr(CDbl(DateSerial(2026, 1, 15)))
+    ChkS "Amorti km", AmortiCas("km", "Z900", 20), "1200"
+    ChkS "Amorti cout nul : 1er plein", AmortiCas("km", "Z900", 0), "1000"
+    ChkS "Amorti pas encore", AmortiCas("date", "Z900", 31), ""
+    ChkS "Amorti autre vehicule", AmortiCas("date", "Clio", 0), ""
+End Sub
+
+Private Function AmortiCas(ByVal quoi As String, ByVal vehicule As String, ByVal coutTotal As Double) As String
+    Dim t(1 To 4, 1 To 1) As Variant, v(1 To 4, 1 To 1) As Variant, d(1 To 4, 1 To 1) As Variant
+    Dim k(1 To 4, 1 To 1) As Variant, e(1 To 4, 1 To 1) As Variant, c(1 To 4, 1 To 1) As Variant
+    Dim i As Long
+    For i = 1 To 4
+        t(i, 1) = "SuperEthanol E85": v(i, 1) = "Z900": e(i, 1) = 25: c(i, 1) = 15
+    Next i
+    d(1, 1) = DateSerial(2026, 1, 1): k(1, 1) = 1000
+    d(2, 1) = DateSerial(2026, 1, 22): k(2, 1) = 1400
+    d(3, 1) = DateSerial(2026, 1, 15): k(3, 1) = 1200
+    d(4, 1) = DateSerial(2026, 1, 8): k(4, 1) = 1100
+    t(4, 1) = "Super 98": e(4, 1) = ""
+    AmortiCas = CStr(modCouverture.AMORTI_LE(quoi, t, v, d, k, e, c, vehicule, coutTotal))
+End Function
+
+' Memes regles que tests/couverture.test.js.
+Private Sub Test_Couverture()
+    Dim b As BilanE85
+    b.brute = 400: b.conversion = 500: b.courant = 300
+    modCouverture.CompleterBilan b, 100, 10
+    ChkD "Couverture frais", b.frais, 800
+    ChkD "Couverture pct", b.pct, 0.5
+    ChkD "Couverture solde", b.solde, -400
+    ChkD "Bilan reste a amortir", b.reste, 100
+    ChkD "Rythme economie", b.ecoMois, 40
+    ChkD "Rythme depenses", b.courantMois, 10
+
+    Dim n As BilanE85
+    n.brute = -50: n.conversion = 500
+    modCouverture.CompleterBilan n, 0, 1
+    ChkD "Economie negative : 0 %", n.pct, 0
+    ChkD "Economie negative : reste", n.reste, 550
+    ChkB "Recul insuffisant : pas de rythme", n.aRythme, False
+
+    ChkB "Categorie Entretien E85", modCouverture.EstDepenseE85("Entretien E85"), True
+    ChkB "Categorie Entretien", modCouverture.EstDepenseE85("Entretien"), False
 End Sub

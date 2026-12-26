@@ -21,6 +21,14 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 | W86 | **`screenshots` dans le manifest** — ajouter le tableau `screenshots` (captures mobile + `form_factor:"wide"` desktop) au manifest. | Chrome (Android + desktop) affiche ces captures dans l'invite d'installation → fiche d'install plus riche et plus incitative. | ~30 min |
 | W112 | **Remettre en service `tests/e2e.spec.js`** — les 5 scénarios échouent sans rapport avec le code testé : ils attendent le formulaire dès l'ouverture (l'app s'ouvre sur l'accueil) et une version « v2 ». Absents de la CI. | Le parcours de saisie complet n'est vérifié par aucun test automatique. | ~1 h |
 | W110 | **Prix station des pleins saisis hors ligne** — à l'envoi de la file, compléter les prix station absents avec les relevés de la station à la date du plein (`getStationPricesAt`). | Sans prix SP98, l'économie de ces pleins repose sur une moyenne. | ~45 min |
+| W117 | **Prix d'équilibre de l'E85** — jusqu'à quel prix au litre l'E85 reste rentable, d'après la surconso mesurée. | Décision immédiate à la pompe. | à chiffrer |
+| W118 | **Détour rentable ou non** — gain d'une station moins chère, coût du trajet déduit. | Évite les détours qui coûtent plus qu'ils ne rapportent. | à chiffrer |
+| W119 | **Indice de confiance** sur les chiffres (nombre de pleins SP98, prix manquants). | Dit quand un résultat est fragile. | à chiffrer |
+| W120 | **Alerte de dérive de la conso.** | Repère tôt un souci mécanique ou de pression des pneus. | à chiffrer |
+| W121 | **Comparaison été / hiver.** | La conso à l'E85 monte par temps froid. | à chiffrer |
+| W122 | **Autonomie et mélange estimé dans le réservoir.** | Utile après un plein SP98 sur un reste d'E85. | à chiffrer |
+| W123 | **Rappels d'entretien au kilométrage.** | S'appuie sur les dépenses déjà saisies. | à chiffrer |
+| W124 | **Simulateur de date de rentabilité.** | Montre l'effet d'un prix ou d'un rythme différent. | à chiffrer |
 
 > ℹ️ W83/W84/W87/W88 **livrés en v5.33.0.0** → « Idées déjà implémentées ». Reste W85/W86 (assets PWA).
 
@@ -131,6 +139,7 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 
 | Version | Idée |
 |---|---|
+| v5.46.0.0 | **Tableau de bord Excel fiabilisé (W116)** — cartes « Bilan de la conversion » et « Frais du véhicule couverts » (`modCouverture`), filtre Période appliqué aux cartes, CO₂ par année, date réelle d'amortissement, graphiques refaits quand un résultat change. |
 | v5.45.0.0 | **Frais du véhicule couverts (W115)** — `js/couverture.js` : économie E85 cumulée face à la conversion et aux dépenses courantes (hors carburant), avec les deux rythmes mensuels depuis le 1er plein E85. |
 | v5.44.0.0 | **Fiche véhicule, dépenses E85 ou courantes, données par compte (W113, W114, W96)** — `js/fiche.js` : carburant, réservoir, conversion et date ; seules les dépenses « Kit » et « Entretien E85 » pèsent sur l'économie nette (app et `modRentabilite`) ; `js/comptes.js` range les données de l'appareil par compte Google. |
 | v5.43.0.0 | **Plein partiel et calcul de conso unique (W111)** — case « Plein partiel » (app, Sheet, Excel) ; une seule règle plein à plein dans `js/conso.js`, `Conso.gs` (généré) et `modConso.bas`, avec les mêmes cas de test. |

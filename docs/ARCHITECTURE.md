@@ -47,6 +47,7 @@ Un classeur **Excel `.xlsm`** se synchronise de façon bidirectionnelle avec le 
 
 ## Synchronisation bidirectionnelle Excel ↔ GAS
 - Conso (W111) : toute évolution de `js/conso.js` se reporte dans `vba/modConso.bas` ; cas communs dans `tests/fixtures/conso-cas.json` et `modTests.Test_Mesures`.
+- Frais couverts (W115/W116) : `js/couverture.js` et `vba/modCouverture.bas` suivent la même règle ; cas repris dans `modTests.Test_Couverture`. Côté Excel, économie et coût sont lus dans `Suivi Carburant` (B11, N11, J11), jamais recalculés.
 - Dépenses (W114) : `DEPENSE_CAT_E85` (`js/config.js`) et `CATEGORIES_E85` (`modSyncDepenses`) doivent rester identiques.
 - « Plein partiel » : col U de `_ImportGS`, colonne cherchée **par son nom** dans `GS_Pleins`.
 - Déduplication : `sync_id` (UUID, col O de `_ImportGS`).
