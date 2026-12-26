@@ -39,6 +39,8 @@ Public Function RunAllTests() As String
     Test_Selection
     Test_Amorti
     Test_Couverture
+    Test_Courbe
+    Test_Durees
 
     Dim total As Long: total = mPass + mFail
     Dim summary As String
@@ -247,4 +249,65 @@ Private Sub Test_Couverture()
 
     ChkB "Categorie Entretien E85", modCouverture.EstDepenseE85("Entretien E85"), True
     ChkB "Categorie Entretien", modCouverture.EstDepenseE85("Entretien"), False
+End Sub
+
+' W125 : courbe monotone (passe par les releves, ne depasse jamais).
+Private Sub Test_Courbe()
+    Dim x(1 To 5) As Double, y(1 To 5) As Double, m() As Double
+    x(1) = 0: x(2) = 2: x(3) = 3: x(4) = 7: x(5) = 10
+    y(1) = 5: y(2) = 9: y(3) = 9: y(4) = 6: y(5) = 20
+    modTableauPro.PentesMonotones x, y, 5, m
+    Dim i As Long, q As Double, v As Double, ok As Boolean, sage As Boolean
+    ok = True: sage = True
+    For i = 1 To 5
+        If Abs(modTableauPro.EvalCourbe(x, y, m, 5, x(i), True) - y(i)) > 0.000001 Then ok = False
+    Next i
+    For i = 1 To 4
+        For q = 0.1 To 0.95 Step 0.1
+            v = modTableauPro.EvalCourbe(x, y, m, 5, x(i) + q * (x(i + 1) - x(i)), True)
+            If v < Application.Min(y(i), y(i + 1)) - 0.000001 Or v > Application.Max(y(i), y(i + 1)) + 0.000001 Then sage = False
+        Next q
+    Next i
+    ChkB "Courbe : passe par les releves", ok, True
+    ChkB "Courbe : ne depasse jamais", sage, True
+    ChkD "Courbe brute : droite", modTableauPro.EvalCourbe(x, y, m, 5, 1, False), 7
+    ChkD "Un seul releve", modTableauPro.EvalCourbe(x, y, m, 1, 4, True), 5
+End Sub
+
+' W125 : durees, regroupements, axes et date de couverture des frais.
+Private Sub Test_Durees()
+    Dim d1 As Double, d2 As Double, a As Double, z As Double
+    a = CDbl(DateSerial(2026, 1, 10)): z = CDbl(DateSerial(2026, 12, 26))
+    modTableauPro.BornesDuree "3", a, z, d1, d2
+    ChkDate "Duree 3 mois : debut", CDate(d1), DateSerial(2026, 9, 26)
+    ChkDate "Duree 3 mois : fin", CDate(d2), DateSerial(2026, 12, 26)
+    modTableauPro.BornesDuree "12", a, z, d1, d2
+    ChkDate "Duree 12 mois : pas avant le 1er plein", CDate(d1), DateSerial(2026, 1, 10)
+    modTableauPro.BornesDuree "0", a, z, d1, d2
+    ChkDate "Duree Tout", CDate(d1), DateSerial(2026, 1, 10)
+
+    ChkDate "Semaine : lundi", CDate(modTableauPro.DebutGroupe(z, "S")), DateSerial(2026, 12, 21)
+    ChkDate "Mois : le 1er", CDate(modTableauPro.DebutGroupe(z, "M")), DateSerial(2026, 12, 1)
+    ChkDate "Annee : 1er janvier", CDate(modTableauPro.DebutGroupe(z, "A")), DateSerial(2026, 1, 1)
+
+    Dim p1 As Double, p2 As Double
+    ChkB "Periode precedente : couverte", modTableauPro.CalculerPeriodes("3", a, z, 0, 0, d1, d2, p1, p2), True
+    ChkDate "Periode precedente : debut", CDate(p1), DateSerial(2026, 6, 25)
+    ChkDate "Periode precedente : fin", CDate(p2), DateSerial(2026, 9, 25)
+    ChkB "Periode precedente : absente", modTableauPro.CalculerPeriodes("6", a, z, 0, 0, d1, d2, p1, p2), False
+    modTableauPro.CalculerPeriodes "X", a, z, a + 100, a + 109, d1, d2, p1, p2
+    ChkD "Periode libre : meme longueur", p2 - p1, 9
+
+    modTableauPro.BornesAxe 0.717, 0.849, 0.05, d1, d2
+    ChkD "Axe prix bas", d1, 0.7
+    ChkD "Axe prix haut", d2, 0.9
+
+    Dim b As BilanE85
+    b.brute = 600: b.conversion = 500: b.courant = 300
+    modCouverture.CompleterBilan b, 100, 6
+    ChkD "Couverture : 200 / (100 - 16,67) mois", modCouverture.MoisCouverture(b), 2.4
+    b.courantMois = 120
+    ChkD "Couverture : jamais a ce rythme", modCouverture.MoisCouverture(b), -1
+    b.solde = 10
+    ChkD "Couverture : deja faite", modCouverture.MoisCouverture(b), 0
 End Sub

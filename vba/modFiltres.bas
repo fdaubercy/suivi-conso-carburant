@@ -88,6 +88,9 @@ Public Sub ApplyFiltersFromControls()
     wsd.Range("B5").value = SlicerCsv("Vehicule")
     wsd.Range("B6").value = SlicerCsv("Carburant")
     WritePeriodFromTimeline wsd          ' X39 P4 : Chronologie -> PERIODE_DEB/FIN (B9/B10)
+    Dim dMin As Double, dMax As Double
+    If PleinsDateSpan(dMin, dMax) Then _
+        modTableauPro.SuivreChronologie wsd.Range("B9").value, wsd.Range("B10").value, dMin, dMax
     Application.EnableEvents = evt
     ScheduleRebuild                      ' X43 : un SEUL rebuild, coalesce (debounce)
 done:
@@ -143,6 +146,7 @@ Public Sub DebouncedRebuild()
     If scope = 3 Then
         Application.StatusBar = "Mise a jour des objectifs..."
         RefreshObjectifs
+        Application.Run "MAJ_Dashboard_Graphiques"
     Else
         Application.Run "CreerGraphiquesWeb", True    ' rebuild data + graphiques (silencieux)
         Application.Run "MAJ_Dashboard_Graphiques"    ' restyle + layout + KPI + panneaux + boutons
@@ -390,6 +394,18 @@ Private Sub CalerPeriodeParDefaut()
     If Not PleinsDateSpan(dMin, dMax) Then Exit Sub ' aucune date -> reessai plus tard
     dMin = Int(dMin): dMax = Int(dMax)             ' JOURS PLEINS : SetFilterDateRange ignore (no-op) une borne a heure (ex. 02:00)
 
+    ' W125 : une periode choisie par l'utilisateur est conservee d'une session a l'autre
+    Dim code As String: code = modTableauPro.LireReglage("PERIODE", "0")
+    If code <> "0" Then
+        g_PeriodDefaultDone = True
+        If code <> "X" Then
+            Dim d1 As Double, d2 As Double
+            modTableauPro.BornesDuree code, dMin, dMax, d1, d2
+            PoserPeriode d1, d2
+        End If
+        Exit Sub
+    End If
+
     Dim wsd As Worksheet: Set wsd = SheetByName(WS_DASH)
     ' l'etat sauvegarde borne-t-il la periode (plus etroite que la plage complete) ?
     Dim narrowed As Boolean
@@ -417,6 +433,48 @@ Private Sub CalerPeriodeParDefaut()
 restore:
     Application.EnableEvents = evt
     On Error GoTo 0
+End Sub
+
+' W125 : premiere et derniere date de plein, pour les commandes de periode.
+Public Function EtendueDates(ByRef dMin As Double, ByRef dMax As Double) As Boolean
+    EtendueDates = PleinsDateSpan(dMin, dMax)
+End Function
+
+' W125 : periode choisie par les boutons -> cellules d'etat, chronologie, rebuild.
+Public Sub AppliquerPeriode(ByVal d1 As Double, ByVal d2 As Double)
+    PoserPeriode d1, d2
+    CancelPendingRebuild
+    ActualiserVue
+End Sub
+
+' W125 : les 5 graphiques principaux lisent des series completes ; seuls ceux de la
+'  partie Details demandent le recalcul lourd, fait s'ils sont affiches et perimes.
+Public Sub ActualiserVue()
+    If modTableauPro.DetailsOuverts() Then
+        If ClassifyFilterDelta(ReadLastSignature(), ComputeRebuildSignature()) <> 0 Then DebouncedRebuild: Exit Sub
+    End If
+    modDashboardGraphiques.MAJ_Dashboard_Graphiques
+End Sub
+
+Private Sub PoserPeriode(ByVal d1 As Double, ByVal d2 As Double)
+    Dim wsd As Worksheet: Set wsd = SheetByName(WS_DASH)
+    If wsd Is Nothing Then Exit Sub
+    Dim dMin As Double, dMax As Double
+    If Not PleinsDateSpan(dMin, dMax) Then Exit Sub
+    dMin = Int(dMin): dMax = Int(dMax)
+    Dim evt As Boolean: evt = Application.EnableEvents
+    Application.EnableEvents = False
+    On Error Resume Next      ' chronologie absente : les cellules suffisent
+    ThisWorkbook.SlicerCaches(TL_CACHE).TimelineState.SetFilterDateRange _
+        CDate(Application.Max(d1, dMin)), CDate(Application.Max(dMin, Application.Min(d2, dMax)))
+    On Error GoTo 0
+    If d1 <= dMin And d2 >= dMax Then
+        wsd.Range("B9:B10").ClearContents
+    Else
+        wsd.Range("B9").value = CDate(d1)
+        wsd.Range("B10").value = CDate(d2)
+    End If
+    Application.EnableEvents = evt
 End Sub
 
 ' X39 : min/max des dates de pleins. Priorite tFilterSrc (donnees REELLES du timeline,
@@ -671,7 +729,7 @@ End Sub
 ' X39 dispo C : chronologie en bleu (style natif bleu ; repli silencieux).
 Private Sub StyleTimelineBlue()
     On Error Resume Next
-    ThisWorkbook.SlicerCaches(TL_CACHE).Slicers(1).Style = TL_STYLE
+    ThisWorkbook.SlicerCaches(TL_CACHE).Slicers(1).Style = modTableauPro.StyleChronologie(TL_STYLE)
     On Error GoTo 0
 End Sub
 
@@ -706,8 +764,8 @@ Public Sub PlaceSlicers(ws As Worksheet, ByVal topY As Single, ByVal leftX As Si
     If hF > hU Then hU = hF
     ' X39 dispo C : (re)applique le style BLEU charte a CHAQUE MAJ (les segments
     '  existants conservaient sinon l'ancien style orange cree a l'origine).
-    StyleSlicerCache "Vehicule", SLC_STYLE
-    StyleSlicerCache "Carburant", SLC_STYLE
+    StyleSlicerCache "Vehicule", modTableauPro.StyleSegment(SLC_STYLE)
+    StyleSlicerCache "Carburant", modTableauPro.StyleSegment(SLC_STYLE)
     Dim sh As Shape
     Set sh = ws.Shapes(SLC_VEH)
     If Not sh Is Nothing Then ApplySlicerBox sh, leftX, topY, wEach, hU

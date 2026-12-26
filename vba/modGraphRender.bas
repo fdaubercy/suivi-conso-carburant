@@ -473,6 +473,7 @@ Public Sub DeleteChartByName(ws As Worksheet, key As String)
     Next co
 End Sub
 
+' gp_* et dash_* : poses par modTableauPro / modDashboardGraphiques (W125).
 Public Sub PurgeUnknown(ws As Worksheet)
     Const OK_CHARTS As String = "|gPrice|gCost|gConso|gVeh|gBudget|gCo2|gGauge|gBudgetYear|" & _
         "gKitCumul|gCoutKm|gKitProj|gEcoDate|gScatterE85|"
@@ -480,7 +481,7 @@ Public Sub PurgeUnknown(ws As Worksheet)
         "kpiCard1|kpiCard2|kpiCard3|kpiCard4|kpiCard5|"
     Dim i As Long
     For i = ws.ChartObjects.count To 1 Step -1
-        If InStr(OK_CHARTS, "|" & ws.ChartObjects(i).name & "|") = 0 Then ws.ChartObjects(i).Delete
+        If InStr(OK_CHARTS, "|" & ws.ChartObjects(i).name & "|") = 0 And Left$(ws.ChartObjects(i).name, 3) <> "gp_" Then ws.ChartObjects(i).Delete
     Next i
     Dim sh As Shape
     For i = ws.Shapes.count To 1 Step -1
@@ -488,7 +489,7 @@ Public Sub PurgeUnknown(ws As Worksheet)
         ' AutoShapes (bandeau, cartes, boutons de repli) ET images (boutons PNG)
         ' X39 : ne JAMAIS toucher la sidebar (sb_*) ni le panneau carburant (fup_*) ?
         '       cycle de vie propre (modSidebar / modFuelPanel), sinon nav cassee au rebuild.
-        If Left$(sh.name, 3) <> "sb_" And Left$(sh.name, 4) <> "fup_" Then
+        If Left$(sh.name, 3) <> "sb_" And Left$(sh.name, 4) <> "fup_" And Left$(sh.name, 5) <> "dash_" Then
             If sh.Type = msoAutoShape Or sh.Type = msoPicture Then
                 If InStr(OK_SHAPES, "|" & sh.name & "|") = 0 Then sh.Delete
             End If

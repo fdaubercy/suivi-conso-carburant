@@ -4,6 +4,19 @@ Toutes les modifications notables de ce projet sont documentées ici.
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
+## [5.47.0.0] — 2026-12-26
+
+### Added
+- **Nouveau tableau de bord Excel (W125)** : cinq cartes, cinq graphiques aux courbes lissées (économie E85, consommation, prix, dépense, CO₂) et un bilan de la conversion à côté de la grande courbe. Les autres graphiques et les deux bandeaux de chiffres passent dans une partie « Détails » repliable (`modTableauPro`).
+- **Périodes réglables** : boutons 1, 3, 6, 12 mois, Tout ou dates libres pour tout le tableau, et une durée propre à chaque graphique (« Auto » suit le tableau).
+- **Regroupement** de la consommation et de la dépense par plein, semaine, mois ou année.
+- **Écart avec la période précédente** de même longueur sur les cartes ; sans période choisie, les 3 derniers mois face aux 3 précédents.
+- **Prévision** de la date où l'économie E85 aura couvert tous les frais, aux rythmes mensuels actuels, tracée en pointillés.
+- **Mode clair ou sombre** et courbes lissées ou brutes. Tous ces réglages sont enregistrés avec le classeur (noms masqués `DASH_*`).
+
+### Changed
+- **Changer la période ne relance plus tous les calculs** quand la partie « Détails » est repliée : les graphiques principaux lisent des séries complètes (`_DashData`).
+
 ## [5.46.0.0] — 2026-12-26
 
 ### Added
