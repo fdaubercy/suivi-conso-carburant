@@ -148,7 +148,7 @@ Public Sub CreerGraphiquesWeb(Optional silent As Boolean = False)
     EnsurePeriodNames wsG
     mPerDeb = 0: mPerFin = 0
     If IsDate(wsG.Range(CELL_PERDEB).value) Then mPerDeb = CDbl(CDate(wsG.Range(CELL_PERDEB).value))
-    If IsDate(wsG.Range(CELL_PERFIN).value) Then mPerFin = CDbl(CDate(wsG.Range(CELL_PERFIN).value))
+    If IsDate(wsG.Range(CELL_PERFIN).value) Then mPerFin = Int(CDbl(CDate(wsG.Range(CELL_PERFIN).value))) + 0.99999   ' jour de fin inclus
 
     ' -- Calcul des agregats -> _GraphData --
     SetStatusG "Graphiques : calcul des agregats..."
@@ -265,6 +265,7 @@ Public Sub CreerGraphiquesWeb(Optional silent As Boolean = False)
     ' X21 : horodatage derniere generation
     On Error Resume Next
     wsG.Range(CELL_HORODATAGE).value = now
+    modFiltres.MarquerGraphiquesAJour   ' W116
     On Error GoTo 0
     SetStatusG "Graphiques : " & ChrW(10003) & " recrees (" & Format(now, "hh:mm:ss") & ")."
     Exit Sub

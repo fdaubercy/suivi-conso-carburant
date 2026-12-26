@@ -41,6 +41,8 @@ Public Type DashStats
     conso       As Double   ' L/100 km (filtre veh+fuel)
     coutKm100   As Double   ' EUR/100 km (filtre veh+fuel)
     co2         As Double   ' kg CO2 evite (lignes E85)
+    co2Annee    As Double   ' kg CO2 evite sur l'annee du bilan (hors filtre Periode)
+    annee       As Long     ' annee du bilan CO2
     nbPleins    As Long     ' nb pleins du perimetre (hors plein de reference)
     km          As Double   ' distance kmMax - kmMin
     litres      As Double   ' litres cumules (hors plein de reference)
@@ -102,6 +104,23 @@ Public Function FuelInSel(ByVal fk As String, ByVal sel As String) As Boolean
             FuelInSel = True: Exit Function
         End If
     Next i
+End Function
+
+' W116 : vehicule dans la selection ("(tous)", un nom, ou une liste "A,B").
+Public Function VehInSel(ByVal v As String, ByVal sel As String) As Boolean
+    If Len(Trim$(sel)) = 0 Or sel = KPI_TOUS Then VehInSel = True: Exit Function
+    Dim parts() As String: parts = Split(sel, ",")
+    Dim i As Long
+    For i = 0 To UBound(parts)
+        If StrComp(Trim$(parts(i)), Trim$(v), vbTextCompare) = 0 Then VehInSel = True: Exit Function
+    Next i
+End Function
+
+' W116 : jour (serial entier) dans la periode ; borne a 0 = non bornee.
+Public Function DansPeriode(ByVal jour As Double, ByVal perDeb As Double, ByVal perFin As Double) As Boolean
+    If perDeb > 0 And jour < Int(perDeb) Then Exit Function
+    If perFin > 0 And jour > Int(perFin) Then Exit Function
+    DansPeriode = True
 End Function
 
 ' Consommation L/100 km (methode full-to-full du dashboard). distKm <= 0 -> 0.
@@ -275,8 +294,13 @@ Private Function ConsoE85Ref(ByVal sc As Double) As Double
     On Error GoTo 0
 End Function
 
+' W116 : perDeb / perFin = filtre Periode (serial du jour ; 0 = non borne).
+'  anneeSel = annee du bilan CO2 (0 = annee du dernier plein du vehicule).
 Public Sub ComputeDashboardStats(ByVal veh As String, ByVal fuel As String, _
-                                 ByRef ds As DashStats)
+                                 ByRef ds As DashStats, _
+                                 Optional ByVal perDeb As Double = 0, _
+                                 Optional ByVal perFin As Double = 0, _
+                                 Optional ByVal anneeSel As Long = 0)
     Dim zeroDs As DashStats: ds = zeroDs
     On Error GoTo EH
 
@@ -294,7 +318,6 @@ Public Sub ComputeDashboardStats(ByVal veh As String, ByVal fuel As String, _
     ciStation = ColIdx(lo, "Station essence")
     If ciKm = 0 Or ciLit = 0 Then Exit Sub
 
-    Dim filtVeh As Boolean: filtVeh = (Len(veh) > 0 And veh <> KPI_TOUS)
     Dim filtFuel As Boolean: filtFuel = (Len(fuel) > 0 And fuel <> KPI_TOUS)
     Dim sc As Double: sc = surconso()
 
@@ -315,92 +338,93 @@ Public Sub ComputeDashboardStats(ByVal veh As String, ByVal fuel As String, _
     Dim a As Variant: a = lo.DataBodyRange.value
     Dim i As Long
 
-    ' --- p�rim�tre VEHICULE (pour %E85, prix moyen, date dernier plein, station) ---
+    ' --- perimetre VEHICULE (%E85, prix moyen, dernier plein, station, CO2 annuel) ---
     Dim nVeh As Long, nE85 As Long
     Dim sumPrix As Double, nPrix As Long
     Dim dLast As Date: dLast = DateSerial(1900, 1, 1)
     Dim stationCnt As Object: Set stationCnt = CreateObject("Scripting.Dictionary")
     stationCnt.CompareMode = vbTextCompare
+    Dim co2An As Object: Set co2An = CreateObject("Scripting.Dictionary")
 
-    ' --- p�rim�tre VEHICULE+FUEL (full-to-full pour conso/cout/eco/co2) ---
-    Dim kmMin As Double, kmMax As Double, haveKm As Boolean: haveKm = False
+    ' --- perimetre VEHICULE+CARBURANT : bornes km de chaque vehicule ---
+    ' Plein de reference = dernier plein AVANT la periode ; a defaut, le premier
+    ' de la periode, dont les litres ont servi avant et ne sont pas comptes.
+    Dim kmAvant As Object: Set kmAvant = CreateObject("Scripting.Dictionary")
+    Dim kmMin As Object: Set kmMin = CreateObject("Scripting.Dictionary")
+    Dim kmMax As Object: Set kmMax = CreateObject("Scripting.Dictionary")
 
-    ' PASSE 1 : kmMin/kmMax (filtre veh+fuel) + agr�gats veh-scope
-    For i = 1 To UBound(a, 1)
-        Dim fkA As String: fkA = ""
-        If ciType > 0 Then fkA = FuelKeyK(CStr(a(i, ciType)))
-
-        ' -- p�rim�tre v�hicule (filtre veh seulement) --
-        Dim okVeh As Boolean: okVeh = True
-        If filtVeh And ciVeh > 0 Then okVeh = (StrComp(Trim$(CStr(a(i, ciVeh))), veh, vbTextCompare) = 0)
-        If okVeh Then
-            nVeh = nVeh + 1
-            If fkA = "E85" Then nE85 = nE85 + 1
-            ' prix moyen : carburant filtr�, sinon E85 par d�faut
-            If FuelInSel(fkA, IIf(filtFuel, fuel, "E85")) Then
-                Dim pp As Double: pp = Nz(a(i, ciPrix))
-                If pp > 0 Then sumPrix = sumPrix + pp: nPrix = nPrix + 1
-            End If
-            If ciDate > 0 Then
-                If IsDate(a(i, ciDate)) Then If CDate(a(i, ciDate)) > dLast Then dLast = CDate(a(i, ciDate))
-            End If
-            If ciStation > 0 Then
-                Dim stv As String: stv = Trim$(CStr(a(i, ciStation)))
-                If Len(stv) > 0 Then stationCnt(stv) = stationCnt(stv) + 1
-            End If
-        End If
-
-        ' -- p�rim�tre v�hicule+carburant (km) --
-        If filtVeh And ciVeh > 0 Then
-            If StrComp(Trim$(CStr(a(i, ciVeh))), veh, vbTextCompare) <> 0 Then GoTo P1NX
-        End If
-        If filtFuel Then If Not FuelInSel(fkA, fuel) Then GoTo P1NX
-        Dim km0 As Double: km0 = Nz(a(i, ciKm))
-        If km0 > 0 Then
-            If Not haveKm Then
-                kmMin = km0: kmMax = km0: haveKm = True
-            Else
-                If km0 < kmMin Then kmMin = km0
-                If km0 > kmMax Then kmMax = km0
-            End If
-        End If
-P1NX:
-    Next i
-
-    ' PASSE 2 : cumuls litres/cout/eco/co2/nbPleins (exclut le plein de r�f�rence)
-    If haveKm Then
+    Dim v As String, fk As String, jour As Double, dansPer As Boolean
+    Dim km As Double, li As Double, co2 As Double, anMax As Long
+    Dim passe As Long
+    For passe = 1 To 2
         For i = 1 To UBound(a, 1)
-            If filtVeh And ciVeh > 0 Then
-                If StrComp(Trim$(CStr(a(i, ciVeh))), veh, vbTextCompare) <> 0 Then GoTo P2NX
-            End If
-            Dim fk As String: fk = ""
+            v = "": fk = "": jour = 0
+            If ciVeh > 0 Then v = Trim$(CStr(a(i, ciVeh)))
+            If Not VehInSel(v, veh) Then GoTo NX
             If ciType > 0 Then fk = FuelKeyK(CStr(a(i, ciType)))
-            If filtFuel Then If Not FuelInSel(fk, fuel) Then GoTo P2NX
+            If ciDate > 0 Then If IsDate(a(i, ciDate)) Then jour = Int(CDbl(CDate(a(i, ciDate))))
+            dansPer = DansPeriode(jour, perDeb, perFin)
+            km = Nz(a(i, ciKm)): li = Nz(a(i, ciLit))
+            co2 = 0
+            If fk = "E85" Then co2 = li * ratioConso * co2RefPerL - li * CO2_E85_PER_L
 
-            Dim km As Double: km = Nz(a(i, ciKm))
-            Dim li As Double: li = Nz(a(i, ciLit))
-            Dim pr As Double: pr = Nz(a(i, ciPrix))
-
-            If km = kmMin Then GoTo P2NX     ' exclut le plein de r�f�rence (full-to-full)
-
-            ds.litres = ds.litres + li
-            ' W73 : cout reel (col 20) si saisi, sinon litres * prix
-            Dim ctD As Double: ctD = 0
-            If UBound(a, 2) >= 20 Then If IsNumeric(a(i, 20)) Then ctD = CDbl(a(i, 20))
-            ds.depense = ds.depense + IIf(ctD > 0, ctD, li * pr)
-            ds.nbPleins = ds.nbPleins + 1
-
-            If fk = "E85" And li > 0 Then
-                Dim refEq As Double: refEq = li * ratioConso
-                ds.co2 = ds.co2 + (refEq * co2RefPerL) - (li * CO2_E85_PER_L)
+            If passe = 1 Then
+                If jour > 0 Then
+                    co2An(CLng(Year(jour))) = co2An(CLng(Year(jour))) + co2
+                    If Year(jour) > anMax Then anMax = Year(jour)
+                End If
+                If dansPer Then
+                    nVeh = nVeh + 1
+                    If fk = "E85" Then nE85 = nE85 + 1
+                    ' prix moyen : carburant filtre, sinon E85 par defaut
+                    If FuelInSel(fk, IIf(filtFuel, fuel, "E85")) And ciPrix > 0 Then
+                        If Nz(a(i, ciPrix)) > 0 Then sumPrix = sumPrix + Nz(a(i, ciPrix)): nPrix = nPrix + 1
+                    End If
+                    If jour > CDbl(dLast) Then dLast = CDate(jour)
+                    If ciStation > 0 Then
+                        Dim stv As String: stv = Trim$(CStr(a(i, ciStation)))
+                        If Len(stv) > 0 Then stationCnt(stv) = stationCnt(stv) + 1
+                    End If
+                End If
             End If
-P2NX:
-        Next i
-    End If
 
-    Dim dist As Double: dist = 0
-    If haveKm Then dist = kmMax - kmMin
-    ds.km = dist
+            If filtFuel Then If Not FuelInSel(fk, fuel) Then GoTo NX
+            If passe = 1 Then
+                If km > 0 Then
+                    If dansPer Then
+                        If Not kmMin.Exists(v) Then kmMin(v) = km: kmMax(v) = km
+                        If km < kmMin(v) Then kmMin(v) = km
+                        If km > kmMax(v) Then kmMax(v) = km
+                    ElseIf perDeb > 0 And jour > 0 And jour < perDeb Then
+                        If km > kmAvant(v) Then kmAvant(v) = km
+                    End If
+                End If
+            ElseIf dansPer Then
+                ds.co2 = ds.co2 + co2
+                If kmMin.Exists(v) And Not kmAvant.Exists(v) Then If km = kmMin(v) Then GoTo NX
+                ds.litres = ds.litres + li
+                ' W73 : cout reel (col 20) si saisi, sinon litres * prix
+                Dim ctD As Double: ctD = 0
+                If UBound(a, 2) >= 20 Then If IsNumeric(a(i, 20)) Then ctD = CDbl(a(i, 20))
+                If ctD <= 0 And ciPrix > 0 Then ctD = li * Nz(a(i, ciPrix))
+                ds.depense = ds.depense + ctD
+                ds.nbPleins = ds.nbPleins + 1
+            End If
+NX:
+        Next i
+    Next passe
+
+    Dim kv As Variant
+    For Each kv In kmMax.keys
+        If kmAvant.Exists(kv) Then
+            If kmMax(kv) > kmAvant(kv) Then ds.km = ds.km + kmMax(kv) - kmAvant(kv)
+        Else
+            ds.km = ds.km + kmMax(kv) - kmMin(kv)
+        End If
+    Next kv
+
+    ds.annee = IIf(anneeSel > 0, anneeSel, anMax)
+    If co2An.Exists(ds.annee) Then ds.co2Annee = co2An(ds.annee)
 
     ' Conso et cout aux 100 km : mesures "plein a plein" (modConso), par carburant brule.
     Dim m As Variant: m = modConso.MesuresGS()
@@ -408,8 +432,11 @@ P2NX:
         Dim sL As Double, sK As Double, sCoutMes As Double
         For i = 1 To UBound(m, 1)
             If m(i, modConso.MC_CONSO) > 0 Then
-                If filtVeh And ciVeh > 0 Then
-                    If StrComp(Trim$(CStr(a(i, ciVeh))), veh, vbTextCompare) <> 0 Then GoTo MNX
+                If ciVeh > 0 Then If Not VehInSel(CStr(a(i, ciVeh)), veh) Then GoTo MNX
+                If ciDate > 0 Then
+                    jour = 0
+                    If IsDate(a(i, ciDate)) Then jour = Int(CDbl(CDate(a(i, ciDate))))
+                    If Not DansPeriode(jour, perDeb, perFin) Then GoTo MNX
                 End If
                 If filtFuel Then If Not FuelInSel(FuelKeyK(CStr(m(i, modConso.MC_CARB))), fuel) Then GoTo MNX
                 sL = sL + m(i, modConso.MC_LITRES)

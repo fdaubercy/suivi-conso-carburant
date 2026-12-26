@@ -286,6 +286,7 @@ Public Function BuildVehiculesBlock(gsT As ListObject, wsd As Worksheet) As Long
 
     Dim ciVeh As Long: ciVeh = LCIdx(gsT, "Vehicule")
     If ciVeh = 0 Then Exit Function
+    Dim ciDate As Long: ciDate = LCIdx(gsT, "Date")
 
     ' W111 : mesures "plein a plein" (modConso)
     Dim m As Variant: m = modConso.MesuresGS()
@@ -299,7 +300,10 @@ Public Function BuildVehiculesBlock(gsT As ListObject, wsd As Worksheet) As Long
     Dim i As Long
     For i = 1 To UBound(m, 1)
         Dim v As String: v = Trim$(CStr(g(i, ciVeh)))
-        If v <> "" And m(i, modConso.MC_CONSO) > 0 Then
+        Dim dansPer As Boolean: dansPer = True
+        If ciDate > 0 Then If IsDate(g(i, ciDate)) Then _
+            dansPer = modDashboardKPI.DansPeriode(Int(CDbl(CDate(g(i, ciDate)))), mPerDeb, mPerFin)
+        If v <> "" And dansPer And m(i, modConso.MC_CONSO) > 0 Then
             litres(v) = NumDict(litres, v) + m(i, modConso.MC_LITRES)
             cout(v) = NumDict(cout, v) + m(i, modConso.MC_COUT)
             kms(v) = NumDict(kms, v) + m(i, modConso.MC_KM)

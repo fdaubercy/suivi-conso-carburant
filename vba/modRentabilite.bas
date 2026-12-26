@@ -48,6 +48,7 @@ Public Sub InstallerParametresRentabilite()
     EnsureEquivRefFormula ws    ' X67/W89 : colonne equiv (essence ECART_REF ou diesel)
     EnsureCoutTotalWiring ws    ' X68 : B12 / J13 sur COUT_TOTAL
     EnsureProjection ws         ' X69 : J11/J12 mediane + marge
+    EnsureAnalyse ws            ' W116 : bloc "ANALYSE & RENTABILITE" sous la table
 
     If wasProtected Then ReprotectSuivi ws
     ThisWorkbook.Save
@@ -240,6 +241,12 @@ Private Sub EnsureProjection(ws As Worksheet)
     e85 = """SuperEthanol E85"""
     boolSel = "(" & typ & "=" & e85 & ")*((" & veh & "=$B$3)+($B$3=""(tous)"")>0)"
 
+    ' W116 : EUR/km depuis le plein qui precede le 1er plein E85 du vehicule analyse
+    Dim premier As String, prec As String
+    premier = "MINIFS(" & km & "," & typ & "," & e85 & "," & veh & "," & selV & ")"
+    prec = "MAXIFS(" & km & "," & km & ",""<""&" & premier & "," & veh & "," & selV & ")"
+    ws.Range("B13").Formula2 = "=IFERROR(IF(" & NbPleinsE85() & "=0,""-"",B11/(R5-IF(" & prec & ">0," & prec & "," & premier & "))),""-"")"
+
     ' Cellules auxiliaires (zone libre Q/R lignes 3-12) + labels en Q
     SetLabel ws, 3, 17, "aux projection", True
     SetLabel ws, 4, 17, "taux moyen", False:   ws.Range("R4").Formula2 = "=B13"
@@ -265,12 +272,65 @@ Private Sub EnsureProjection(ws As Worksheet)
     EnsureName "DATE_A", "$R$12"
     EnsureName "DATE_B", "$S$12"
 
-    ' J11 = mediane des deux dates ; J12 = mediane des deux km cibles ; marge en L11
-    ws.Range("J11").Formula2 = "=IFERROR(IF(B12=0,LAST_DATE,(DATE_A+DATE_B)/2),""En attente de plus de pleins"")"
-    ws.Range("J12").Formula2 = "=IFERROR(IF(B12=0,KM_ACTUEL,KM_ACTUEL+((B12/TAUX_MOYEN)+(B12/TAUX_RECENT))/2),""En attente d'un plein E85"")"
+    ' J11 = mediane des deux dates ; J12 = mediane des deux km cibles ; marge en L11.
+    ' W116 : une fois amorti, date et km du plein qui a couvert le cout (et non du
+    ' dernier plein) ; sans plein E85, un texte (et non 00/01/1900).
+    Dim argsAmorti As String
+    argsAmorti = "," & typ & "," & veh & "," & dt & "," & km & ",Tableau2[" & NomColEquiv(ws) & "]," & _
+                 "Tableau2[Co" & ChrW(251) & "t Plein (" & eu & ")],$B$3,COUT_TOTAL)"
+    ws.Range("J11").Formula2 = "=IFERROR(IF(" & NbPleinsE85() & "=0,""Aucun plein E85"",IF(B12=0,AMORTI_LE(""date""" & argsAmorti & ",(DATE_A+DATE_B)/2)),""En attente de plus de pleins"")"
+    ws.Range("J12").Formula2 = "=IFERROR(IF(" & NbPleinsE85() & "=0,""Aucun plein E85"",IF(B12=0,AMORTI_LE(""km""" & argsAmorti & ",KM_ACTUEL+((B12/TAUX_MOYEN)+(B12/TAUX_RECENT))/2)),""En attente d'un plein E85"")"
     ws.Range("L11").Formula2 = "=IF(B12=0," & q & q & "," & q & ChrW(177) & " " & q & "&ROUND(ABS(DATE_A-DATE_B)/2,0)&" & q & " j" & q & ")"
-    ws.Range("K11").value = ChrW(8592) & " M" & ChrW(233) & "diane rythme moyen/r" & ChrW(233) & "cent"
+    ws.Range("K11").Formula2 = "=IF(NOT(ISNUMBER(J11)),"""",IF(B12=0,""" & ChrW(8592) & " Plein qui a fini d'amortir la conversion"",""" & _
+        ChrW(8592) & " M" & ChrW(233) & "diane rythme moyen/r" & ChrW(233) & "cent""))"
+    ws.Range("K12").Formula2 = "=IF(NOT(ISNUMBER(J12)),"""",IF(B12=0,""" & ChrW(8592) & " Compteur " & ChrW(224) & " cette date"",""" & _
+        ChrW(8592) & " Affichage compteur pr" & ChrW(233) & "vu selon le rythme moyen""))"
 End Sub
+
+'--- W116 : bloc "ANALYSE & RENTABILITE" sous la table -------------------------
+' Meme vehicule (B3), meme cout (COUT_TOTAL) et memes conso que le haut de la
+' feuille. Lignes reperees par leur libelle : elles descendent avec la table.
+Private Sub EnsureAnalyse(ws As Worksheet)
+    Dim v As String, coutP As String
+    v = "Tableau2[V" & ChrW(233) & "hicule],IF($B$3=""(tous)"",""*"",$B$3)"
+    coutP = "Tableau2[Co" & ChrW(251) & "t Plein (" & ChrW(8364) & ")]"
+    PoserAnalyse ws, 1, "Nb. pleins avec 'SuperEthanol", "=" & NbPleinsE85()
+    PoserAnalyse ws, 1, "Nb. pleins avec 'Super 98", "=COUNTIFS(Tableau2[Type],""Super 98""," & v & ")"
+    PoserAnalyse ws, 1, "Distance totale", "=KM_ACTUEL-MINIFS(Tableau2[Km compteur]," & v & ")"
+    PoserAnalyse ws, 1, "/ semaine", "=RYTHME_KMJ*7"
+    PoserAnalyse ws, 1, "/ mois", "=RYTHME_KMJ*30.4375"
+    PoserAnalyse ws, 1, "Litres E85", "=SUMIFS(Tableau2[Nb. Litres],Tableau2[Type],""SuperEthanol E85""," & v & ")"
+    PoserAnalyse ws, 1, "t total E85", "=SUMIFS(" & coutP & ",Tableau2[Type],""SuperEthanol E85""," & v & ")"
+    PoserAnalyse ws, 1, "moy. E85", "=J6"
+    PoserAnalyse ws, 1, "moy. S98", "=B7"
+    PoserAnalyse ws, 7, "quiv. total", "=SUMIFS(Tableau2[" & NomColEquiv(ws) & "],Tableau2[Type],""SuperEthanol E85""," & v & ")"
+    PoserAnalyse ws, 7, "conomie brute", "=IF(" & NbPleinsE85() & "=0,"""",B11)"
+    PoserAnalyse ws, 7, "conomie nette", "=IF(" & NbPleinsE85() & "=0,"""",B11-COUT_TOTAL)"
+    PoserAnalyse ws, 7, "du kit amorti", "=J13"
+    PoserAnalyse ws, 7, "/ 100km", "=IFERROR(B13*100,"""")"
+    PoserAnalyse ws, 7, "Distance restante", "=IFERROR(IF(" & NbPleinsE85() & "=0,"""",ROUNDUP(B12/TAUX_MOYEN,0)),"""")"
+End Sub
+
+' Pose la formule a droite du libelle (B pour la colonne A, J pour la colonne G).
+Private Sub PoserAnalyse(ws As Worksheet, ByVal col As Long, ByVal libelle As String, ByVal f As String)
+    Dim r0 As Long, r As Long
+    With ws.ListObjects("Tableau2").Range
+        r0 = .Row + .Rows.count
+    End With
+    For r = r0 To r0 + 15
+        If InStr(1, CStr(ws.Cells(r, col).Value), libelle, vbTextCompare) > 0 Then
+            ws.Cells(r, IIf(col = 1, 2, 10)).Formula2 = f
+            Exit Sub
+        End If
+    Next r
+End Sub
+
+Private Function NomColEquiv(ws As Worksheet) As String
+    Dim lc As ListColumn
+    For Each lc In ws.ListObjects("Tableau2").ListColumns
+        If InStr(1, lc.name, "quiv", vbTextCompare) > 0 Then NomColEquiv = lc.name: Exit Function
+    Next lc
+End Function
 
 '--- Helpers ----------------------------------------------------------------
 Private Function SheetSuivi() As Worksheet

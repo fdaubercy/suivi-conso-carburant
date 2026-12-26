@@ -340,7 +340,14 @@ Private Function BuildHeaderAndKPIs(ws As Worksheet) As Single
     selVeh = CStr(ws.Range(CELL_SEL_VEH).value)
     selFuel = CStr(ws.Range(CELL_SEL_FUEL).value)
     Dim ds As DashStats
-    modDashboardKPI.ComputeDashboardStats selVeh, selFuel, ds
+    ' W116 : filtre Periode (B9/B10) et annee du bilan (B4) appliques aux cartes
+    Dim perDeb As Double, perFin As Double, anneeSel As Long
+    If IsDate(ws.Range("B9").value) Then perDeb = Int(CDbl(CDate(ws.Range("B9").value)))
+    If IsDate(ws.Range("B10").value) Then perFin = Int(CDbl(CDate(ws.Range("B10").value)))
+    If IsNumeric(ws.Range("B4").value) Then If ws.Range("B4").value >= 2000 Then anneeSel = CLng(ws.Range("B4").value)
+    modDashboardKPI.ComputeDashboardStats selVeh, selFuel, ds, perDeb, perFin, anneeSel
+    Dim b As BilanE85
+    modCouverture.LireBilan b
 
     Dim vConso As Double, vCoutKm As Double, vCo2 As Double
     Dim vPleins As Double, vKm As Double, vLitres As Double, vPctE85 As Double
@@ -387,19 +394,29 @@ Private Function BuildHeaderAndKPIs(ws As Worksheet) As Single
                Format(vCoutKm * 100, "0.00") & " €", sScope
     x = x + cardW + gap
     ' RENTABILITÉ KIT E85 (X47) : reprend les indicateurs de « Suivi Carburant »
-    '  (éco cumulée B11, coût kit B6, progression J13) — filtrés par véhicule via #4.
-    Dim ecoCumul As Double, kitCost As Double, progKit As Double
-    ReadKitStats ecoCumul, kitCost, progKit
+    '  (éco cumulée B11, coût total de conversion N11) : cumul depuis la conversion,
+    '  donc indépendant du filtre Période.
+    Dim progKit As Double
+    If b.aE85 Then progKit = 1
+    If b.aE85 And b.conversion > 0 Then progKit = Application.Max(0, Application.Min(1, b.brute / b.conversion))
     AddKpiCardKit ws, x, kpiTop, cardW, kpiH, cGreen, "RENTABILITÉ KIT E85", _
-                  ecoCumul, kitCost, progKit, SelLabel(selVeh, "tous véhicules")
+                  b.brute, b.conversion, progKit, SelLabel(b.vehicule, "tous véhicules")
     x = x + cardW + gap
     AddKpiCard ws, x, kpiTop, cardW, kpiH, cAmber, "CO2 ÉVITÉ", _
-               Format(vCo2, "0") & " kg", "vs essence · objectif " & Format(vObjCo2, "0") & " kg"
+               Format(vCo2, "0") & " kg", "vs réf. · objectif " & ds.annee & " : " & Format(ds.co2Annee, "0") & " / " & Format(vObjCo2, "0") & " kg"
+
+    ' -- W116 : bilan de la conversion + frais du véhicule couverts --
+    Dim k2Top As Single: k2Top = kpiTop + kpiH + gap
+    Dim k2H As Single: k2H = 92
+    Dim w2 As Single: w2 = (WTOT - gap) / 2
+    AddBilanCard ws, L0, k2Top, w2, k2H, b
+    AddCouvertureCard ws, L0 + w2 + gap, k2Top, w2, k2H, b
 
     ' -- Bandeau méta (ligne 1 : volumétrie) --
-    Dim metaTop As Single: metaTop = kpiTop + kpiH + gap
+    Dim metaTop As Single: metaTop = k2Top + k2H + gap
     Dim metaTxt As String
-    metaTxt = "Pleins : " & Format(vPleins, "0") & "      ·      " & _
+    metaTxt = "Période : " & LibellePeriode(perDeb, perFin) & "      ·      " & _
+              "Pleins : " & Format(vPleins, "0") & "      ·      " & _
               "Distance : " & Format(vKm, "# ##0") & " km      ·      " & _
               "Carburant : " & Format(vLitres, "#0.0") & " L      ·      " & _
               "% pleins E85 : " & Format(vPctE85, "0 %")
@@ -673,7 +690,7 @@ Private Sub AddKpiCard(ws As Worksheet, x As Single, y As Single, w As Single, h
 
     ' Valeur
     Dim val As Shape
-    Set val = ws.Shapes.AddTextbox(msoTextOrientationHorizontal, x + 15, y + 26, w - 24, 30)
+    Set val = ws.Shapes.AddTextbox(msoTextOrientationHorizontal, x + 15, y + 22, w - 24, 34)
     val.name = "dash_kpivalue"
     SetText val, value, FONT_UI, 24, True, accent, msoAlignLeft
 
@@ -684,21 +701,108 @@ Private Sub AddKpiCard(ws As Worksheet, x As Single, y As Single, w As Single, h
     SetText un, unit, FONT_UI, 9, False, cMuted, msoAlignLeft
 End Sub
 
-' Lit les indicateurs de rentabilite du kit depuis « Suivi Carburant » (X47).
-'  B11 = economie cumulee (EUR) ; B6 = cout du kit (EUR) ; J13 = progression (0..1).
-'  Source unique = la feuille (formules) -> coherent et sans le bug surconso VBA ;
-'  devient filtre par vehicule une fois « Suivi Carburant » rendu reactif (X48).
-Private Sub ReadKitStats(ByRef ecoCumul As Double, ByRef kitCost As Double, ByRef prog As Double)
-    ecoCumul = 0: kitCost = 0: prog = 0
-    On Error Resume Next
-    Dim wsC As Worksheet: Set wsC = ThisWorkbook.Worksheets("Suivi Carburant")
-    If wsC Is Nothing Then Exit Sub
-    If IsNumeric(wsC.Range("B11").value) Then ecoCumul = CDbl(wsC.Range("B11").value)
-    If IsNumeric(wsC.Range("B6").value) Then kitCost = CDbl(wsC.Range("B6").value)
-    If IsNumeric(wsC.Range("J13").value) Then prog = CDbl(wsC.Range("J13").value)
-    If prog < 0 Then prog = 0
-    If prog > 1 Then prog = 1
-    On Error GoTo 0
+' Libellé de la période filtrée (0 = borne absente).
+Private Function LibellePeriode(ByVal d1 As Double, ByVal d2 As Double) As String
+    If d1 = 0 And d2 = 0 Then LibellePeriode = "tous les pleins": Exit Function
+    LibellePeriode = IIf(d1 > 0, "du " & Format(CDate(d1), "dd/mm/yyyy") & " ", "") & _
+                     IIf(d2 > 0, "au " & Format(CDate(d2), "dd/mm/yyyy"), "")
+End Function
+
+Private Function Eur(ByVal v As Double) As String
+    Eur = Format(v, "#,##0") & " " & ChrW(8364)
+End Function
+
+'---- W116 : fond, barre d'accent et titre d'une carte large ----------------
+Private Sub AddCadre(ws As Worksheet, x As Single, y As Single, w As Single, h As Single, _
+                     accent As Long, titre As String)
+    Dim card As Shape
+    Set card = ws.Shapes.AddShape(msoShapeRoundedRectangle, x, y, w, h)
+    card.name = "dash_kpi"
+    StyleRect card, cWhite, cBorder, 5
+    Dim bar As Shape
+    Set bar = ws.Shapes.AddShape(msoShapeRectangle, x + 2, y + 6, 4, h - 12)
+    bar.name = "dash_kpibar"
+    StyleRect bar, accent, -1, 0
+    AddTexte ws, "dash_kpilabel", x + 16, y + 10, w - 24, 14, titre, 9, True, cMuted
+End Sub
+
+Private Sub AddTexte(ws As Worksheet, nom As String, x As Single, y As Single, w As Single, h As Single, _
+                     txt As String, taille As Single, gras As Boolean, couleur As Long)
+    Dim t As Shape
+    Set t = ws.Shapes.AddTextbox(msoTextOrientationHorizontal, x, y, w, h)
+    t.name = nom
+    SetText t, txt, FONT_UI, taille, gras, couleur, msoAlignLeft
+End Sub
+
+'---- W116 : économie brute / nette / reste à amortir / date ----------------
+Private Sub AddBilanCard(ws As Worksheet, x As Single, y As Single, w As Single, h As Single, _
+                         ByRef b As BilanE85)
+    AddCadre ws, x, y, w, h, cGreen, "BILAN DE LA CONVERSION E85"
+    If Not b.aE85 Then
+        AddTexte ws, "dash_kpivalue", x + 16, y + 34, w - 24, 20, "Aucun plein E85 pour ce véhicule", 13, True, cMuted
+        Exit Sub
+    End If
+    Dim titres As Variant, v As Variant, c As Variant
+    titres = Array("Économie brute", "Économie nette", "Reste à amortir", _
+                IIf(b.reste > 0, "Amorti vers le", "Amorti le"))
+    v = Array(Eur(b.brute), Eur(b.net), Eur(b.reste), _
+              IIf(b.aDate, Format(b.dateAmorti, "dd/mm/yyyy"), "à venir"))
+    c = Array(cGreen, IIf(b.net < 0, cRed, cGreen), IIf(b.reste > 0, cAmber, cGreen), cBlueDark)
+    Dim i As Long, cw As Single: cw = (w - 24) / 4
+    For i = 0 To 3
+        AddTexte ws, "dash_kpiunit", x + 16 + i * cw, y + 29, cw - 4, 13, CStr(titres(i)), 9, False, cMuted
+        AddTexte ws, "dash_kpivalue", x + 16 + i * cw, y + 42, cw - 4, 24, CStr(v(i)), 16, True, CLng(c(i))
+    Next i
+    AddTexte ws, "dash_kpiunit", x + 16, y + h - 20, w - 24, 13, _
+        "Nette = brute moins " & Eur(b.conversion) & " de conversion · cumul depuis le premier plein E85, hors filtre Période", _
+        8, False, cMuted
+End Sub
+
+'---- W116 : économie E85 face à la conversion et aux dépenses courantes ----
+Private Sub AddCouvertureCard(ws As Worksheet, x As Single, y As Single, w As Single, h As Single, _
+                              ByRef b As BilanE85)
+    Dim couvert As Boolean: couvert = (b.solde >= 0)
+    Dim accent As Long: accent = IIf(couvert, cGreen, cAmber)
+    AddCadre ws, x, y, w, h, accent, "FRAIS DU VÉHICULE COUVERTS PAR L'ÉCONOMIE E85"
+    If Not b.aE85 Or b.frais <= 0 Then
+        AddTexte ws, "dash_kpivalue", x + 16, y + 34, w - 24, 20, "Rien à comparer pour ce véhicule", 13, True, cMuted
+        Exit Sub
+    End If
+
+    ' Arrondi inférieur : jamais « 100 % » tant que tout n'est pas couvert.
+    Dim pct As Long: pct = Int(b.pct * 100)
+    AddTexte ws, "dash_kpivalue", x + 16, y + 24, w * 0.42, 22, Eur(b.brute) & " / " & Eur(b.frais), 16, True, accent
+    AddTexte ws, "dash_kpiunit", x + 16 + w * 0.42, y + 30, w * 0.58 - 24, 14, _
+        pct & " % · " & IIf(couvert, Eur(b.solde) & " d'avance", "reste " & Eur(-b.solde) & " à couvrir"), 10, True, cText
+
+    Dim barW As Single: barW = w - 32
+    Dim trk As Shape
+    Set trk = ws.Shapes.AddShape(msoShapeRoundedRectangle, x + 16, y + 48, barW, 8)
+    trk.name = "dash_kpitrack"
+    StyleRect trk, cGrid, -1, 2
+    Dim fillW As Single: fillW = barW * Application.Min(1, b.pct)
+    If fillW >= 2 Then
+        Dim fl As Shape
+        Set fl = ws.Shapes.AddShape(msoShapeRoundedRectangle, x + 16, y + 48, fillW, 8)
+        fl.name = "dash_kpifill"
+        StyleRect fl, accent, -1, 2
+    End If
+
+    Dim detail As String
+    If b.courant > 0 Then
+        detail = "Conversion " & Eur(b.conversion) & " + dépenses courantes " & Eur(b.courant) & ", hors carburant"
+    Else
+        detail = "Aucune dépense courante enregistrée : seule la conversion est comptée"
+    End If
+    AddTexte ws, "dash_kpiunit", x + 16, y + 60, w - 24, 13, detail, 8, False, cMuted
+
+    If b.aRythme And b.courant > 0 Then
+        Dim verdict As String
+        If Not couvert Then verdict = IIf(b.ecoMois > b.courantMois, "L'écart se réduit : ", "L'économie ne rattrape pas les frais : ")
+        AddTexte ws, "dash_kpiunit", x + 16, y + h - 20, w - 24, 13, _
+            verdict & "économie " & Eur(b.ecoMois) & "/mois, dépenses courantes " & Eur(b.courantMois) & "/mois depuis le premier plein E85", _
+            8, False, cMuted
+    End If
 End Sub
 
 '---- Carte KPI « Rentabilite kit » : eco cumulee / cout kit + barre de progression
