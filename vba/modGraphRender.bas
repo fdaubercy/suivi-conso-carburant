@@ -95,14 +95,10 @@ End Sub
 
 Public Sub AddCo2GaugeChart(ws As Worksheet, key As String, wsd As Worksheet, co2Obj As Double, _
                              L As Double, T As Double, w As Double, h As Double)
-    ' Realise = dernier cumul (col D, derniere ligne mensuelle)
-    Dim realise As Double: realise = 0
-    Dim lr As Long: lr = wsd.Cells(wsd.rows.count, 4).End(xlUp).row
-    If lr >= 2 Then If IsNumeric(wsd.Cells(lr, 4).value) Then realise = CDbl(wsd.Cells(lr, 4).value)
-
-    ' Zone technique pour la jauge (col Z/AA)
-    wsd.Range("Z1").value = "CO2 annuel": wsd.Range("AA1").value = "kg"
-    wsd.Range("Z2").value = "Realise": wsd.Range("AA2").value = Round(realise, 0)
+    ' Zone technique pour la jauge (col Z/AA). Z1 (annee) et AA2 (realise de
+    ' l'annee) sont ecrits par modGraphData.BuildAggregates.
+    wsd.Range("AA1").value = "kg"
+    wsd.Range("Z2").value = "Realise"
     wsd.Range("Z3").value = "Objectif": wsd.Range("AA3").value = Round(co2Obj, 0)
 
     Dim co As ChartObject
@@ -111,7 +107,7 @@ Public Sub AddCo2GaugeChart(ws As Worksheet, key As String, wsd As Worksheet, co
         .ChartType = xlBarClustered
         .SetSourceData Source:=wsd.Range("Z1:AA3"), PlotBy:=xlColumns
         .HasTitle = True
-        .ChartTitle.text = "Objectif CO2 annuel (kg evites)"
+        .ChartTitle.text = "Objectif CO2 annuel (kg evites" & Replace(CStr(wsd.Range("Z1").value), "CO2", " en") & ")"
         .ChartTitle.Font.Size = 11: .ChartTitle.Font.bold = True
         On Error Resume Next
         .SeriesCollection(1).Points(1).Format.fill.ForeColor.RGB = C_E85

@@ -91,7 +91,7 @@ Public Sub BuildAggregates(t2 As ListObject, gsT As ListObject, wsd As Worksheet
     ciNum = LCIdx(t2, "N" & ChrW(176))                                       ' "N?"
     ciCkm = LCIdx(t2, "Co" & ChrW(251) & "t c" & ChrW(8364) & "/km")          ' "Co?t c?/km"
     ciEcoCum = LCIdx(t2, ChrW(201) & "conomie cumul" & ChrW(233) & "e (" & ChrW(8364) & ")") ' "?conomie cumul?e (?)"
-    Dim ciVehT2 As Long: ciVehT2 = LCIdx(t2, "Vehicule")   ' X36 : filtre v?hicule
+    Dim ciVehT2 As Long: ciVehT2 = LCIdx(t2, "V" & ChrW(233) & "hicule")   ' X36 : filtre v?hicule
 
     Dim moisCost As Object, moisCO2 As Object, stationCnt As Object
     Set moisCost = CreateObject("Scripting.Dictionary")
@@ -130,14 +130,19 @@ Public Sub BuildAggregates(t2 As ListObject, gsT As ListObject, wsd As Worksheet
     For i = 1 To n
         If Not IsDate(a(i, ciDate)) Then GoTo NextRow
         Dim d As Date: d = CDate(a(i, ciDate))
-        If mPerDeb > 0 Then If CDbl(d) < mPerDeb Then GoTo NextRow
-        If mPerFin > 0 Then If CDbl(d) > mPerFin Then GoTo NextRow
         Dim fk As String: fk = FuelKey(CStr(a(i, ciType)))
 
         ' X36 : filtre v?hicule + carburant (graphiques r?actifs aux s?lecteurs B5/B6)
         If filtVeh And ciVehT2 > 0 Then
-            If StrComp(Trim$(CStr(a(i, ciVehT2))), selVeh, vbTextCompare) <> 0 Then GoTo NextRow
+            If Not modDashboardKPI.VehInSel(CStr(a(i, ciVehT2)), selVeh) Then GoTo NextRow
         End If
+        Dim mKey As String: mKey = Format(d, "yyyy-mm")
+        ' W116 : CO2 de TOUS les mois du vehicule (objectif annuel, hors filtre Periode)
+        If fk = "E85" Then
+            Dim co2 As Double: co2 = NumOr0(a(i, ciLitres)) * (ratioCO2 * co2RefPerL - CO2_E85_PER_L)
+            moisCO2(mKey) = NumDict(moisCO2, mKey) + co2
+        End If
+        If Not modDashboardKPI.DansPeriode(Int(CDbl(d)), mPerDeb, mPerFin) Then GoTo NextRow
         If filtFuel Then
             If Not modDashboardKPI.FuelInSel(fk, selFuel) Then GoTo NextRow
         End If
@@ -146,14 +151,9 @@ Public Sub BuildAggregates(t2 As ListObject, gsT As ListObject, wsd As Worksheet
         Dim prix As Double: prix = NumOr0(a(i, ciPrix))
         Dim cout As Double: cout = NumOr0(a(i, ciCout))
         Dim conso As Double: conso = NumOr0(a(i, ciConso))
-        Dim mKey As String: mKey = Format(d, "yyyy-mm")
 
-        ' -- mensuel cout + CO2 --
+        ' -- mensuel cout --
         moisCost(mKey) = NumDict(moisCost, mKey) + cout
-        If fk = "E85" And litres > 0 Then
-            Dim co2 As Double: co2 = litres * ratioCO2 * co2RefPerL - litres * CO2_E85_PER_L
-            moisCO2(mKey) = NumDict(moisCO2, mKey) + co2
-        End If
         If Not moisOrder.Exists(mKey) Then moisOrder(mKey) = 1
 
         ' X39 : conso deplacee vers BuildConsoBlock (par vehicule, depuis GS_Pleins)
@@ -232,7 +232,6 @@ NextRow:
         Dim kk As Variant: k = 0
         For Each kk In moisOrder.keys: keys(k) = CStr(kk): k = k + 1: Next kk
         TriStr keys
-        Dim cumCO2 As Double: cumCO2 = 0
         Dim cibleMois As Double: cibleMois = co2Obj / 12
         For k = 0 To UBound(keys)
             rw = rw + 1
@@ -240,9 +239,9 @@ NextRow:
             wsd.Cells(rw, 2).value = Round(NumDict(moisCost, keys(k)), 2)
             Dim cm As Double: cm = NumDict(moisCO2, keys(k))
             wsd.Cells(rw, 3).value = Round(cm, 1)
-            cumCO2 = cumCO2 + cm
-            wsd.Cells(rw, 4).value = Round(cumCO2, 1)
-            wsd.Cells(rw, 5).value = Round(cibleMois * (k + 1), 1)
+            ' W116 : cumul et objectif repartent de zero chaque 1er janvier (comme l'app)
+            wsd.Cells(rw, 4).value = Round(CumulAnnee(moisCO2, keys(k)), 1)
+            wsd.Cells(rw, 5).value = Round(cibleMois * CLng(Mid$(keys(k), 6, 2)), 1)
         Next k
 
         ' -- bloc budget 6 derniers mois --
@@ -257,6 +256,10 @@ NextRow:
     End If
     rMonth = rw
     rBudg = rb
+
+    ' W116 : jauge CO2 annuelle = annee cible seule
+    wsd.Range("Z1").value = "CO2 " & anneeCible
+    wsd.Range("AA2").value = Round(CumulAnnee(moisCO2, anneeCible & "-12"), 0)
 
     ' ---- Comparaison vehicules (GS_Pleins) ----
     rVeh = BuildVehiculesBlock(gsT, wsd)
@@ -282,6 +285,15 @@ NextRow:
     wsd.Columns(1).NumberFormat = "mm/yyyy"
     wsd.Columns(19).NumberFormat = "mm/yyyy"
 End Sub
+
+
+' Somme des mois de l'annee de "yyyy-mm", jusqu'a ce mois compris.
+Private Function CumulAnnee(d As Object, ByVal mois As String) As Double
+    Dim k As Variant
+    For Each k In d.keys
+        If Left$(k, 4) = Left$(mois, 4) And CStr(k) <= mois Then CumulAnnee = CumulAnnee + d(k)
+    Next k
+End Function
 
 
 ' Vraie date (1er du mois) a partir d'une cle de tri "yyyy-mm".
@@ -310,6 +322,10 @@ Public Function KitCost(wsC As Worksheet) As Double
     On Error Resume Next
     If IsNumeric(wsC.Range("B6").value) Then
         If wsC.Range("B6").value > 0 Then v = CDbl(wsC.Range("B6").value)
+    End If
+    ' W116 : cout TOTAL de conversion (N11), comme la carte et la progression J13
+    If IsNumeric(wsC.Range("N11").value) Then
+        If wsC.Range("N11").value > 0 Then v = CDbl(wsC.Range("N11").value)
     End If
     On Error GoTo 0
     KitCost = v

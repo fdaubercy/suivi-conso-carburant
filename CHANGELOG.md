@@ -4,6 +4,22 @@ Toutes les modifications notables de ce projet sont documentées ici.
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
+## [5.46.0.0] — 2026-12-26
+
+### Added
+- **Bilan de la conversion et frais couverts dans Excel (W116)** : le « Tableau de bord » gagne deux cartes. La première donne l'économie brute, l'économie nette, le reste à amortir et la date d'amortissement. La seconde reprend « Frais du véhicule couverts » de l'app (W115) : économie E85 face à la conversion et aux dépenses courantes, hors carburant, avec les deux rythmes mensuels (`modCouverture`).
+
+### Changed
+- **CO₂ annuel (Excel)** : cumul et objectif repartent de zéro au 1er janvier, comme dans l'app ; la jauge ne compte que l'année du bilan. La carte affiche le CO₂ de la période, puis l'année face à l'objectif.
+- **« ANALYSE & RENTABILITÉ »** sous la table des pleins : même véhicule, même coût de conversion et mêmes consommations que le haut de la feuille.
+
+### Fixed
+- **Filtre Période (Excel)** appliqué aux cartes et à la comparaison des véhicules. Le bilan de la conversion reste un cumul depuis le premier plein E85.
+- **Date de rentabilité (J11, J12)** : une fois la conversion amortie, date et compteur du plein qui l'a couverte, et non du dernier plein. Un véhicule sans plein E85 affiche « Aucun plein E85 » au lieu de « 00/01/1900 ».
+- **Coût du kit** : carte et courbes utilisent le coût total de conversion (N11), comme la progression.
+- **Courbes périmées** : cocher « Plein partiel », corriger un plein ou changer un coût ne relançait pas les graphiques. Ils sont refaits à l'ouverture de l'onglet si un résultat a changé.
+- **Filtre véhicule** ignoré par les graphiques tirés de « Suivi Carburant » (nom de colonne sans accent).
+
 ## [5.45.0.0] — 2026-12-26
 
 ### Added

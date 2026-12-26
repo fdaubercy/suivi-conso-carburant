@@ -171,10 +171,26 @@ Private Function ComputeRebuildSignature() As String
     If wsd Is Nothing Then Exit Function
     ComputeRebuildSignature = _
         CStr(wsd.Range("B5").value) & vbTab & CStr(wsd.Range("B6").value) & vbTab & _
-        CStr(wsd.Range("B9").value) & vbTab & CStr(wsd.Range("B10").value) & vbTab & _
+        PeriodeSignature(wsd) & vbTab & _
         CStr(wsd.Range("B2").value) & vbTab & CStr(wsd.Range("B3").value) & vbTab & _
         CStr(wsd.Range("B4").value) & vbTab & SourceFingerprint()
 End Function
+
+' W116 : bornes de la periode, vides si elles couvrent tous les pleins (meme
+'  resultat que "non borne" : pas de rebuild pour rien a la 1re activation).
+Private Function PeriodeSignature(wsd As Worksheet) As String
+    Dim d1 As Variant, d2 As Variant, dMin As Double, dMax As Double
+    d1 = wsd.Range("B9").value: d2 = wsd.Range("B10").value
+    PeriodeSignature = CStr(d1) & vbTab & CStr(d2)
+    If Not IsDate(d1) Or Not IsDate(d2) Then Exit Function
+    If Not PleinsDateSpan(dMin, dMax) Then Exit Function
+    If Int(CDbl(CDate(d1))) <= Int(dMin) And Int(CDbl(CDate(d2))) >= Int(dMax) Then PeriodeSignature = vbTab
+End Function
+
+' W116 : appele en fin de CreerGraphiquesWeb, quelle qu'en soit l'origine.
+Public Sub MarquerGraphiquesAJour()
+    WriteLastSignature ComputeRebuildSignature()
+End Sub
 
 ' Empreinte legere des donnees source : nb lignes + max(Date)/max(Km) de Tableau2
 '  + nb lignes de GS_Pleins. Un import de pleins la change -> rebuild force (pas
@@ -189,6 +205,12 @@ Private Function SourceFingerprint() As String
     Set lo = Nothing: Set ws = SheetByName(GS_SHEET)
     If Not ws Is Nothing Then Set lo = ws.ListObjects(1)
     If Not lo Is Nothing Then s = s & "|GS:" & RowsOf(lo)
+    ' W116 : resultats qui changent sans nouveau plein (plein partiel coche, prix
+    '  ou litres corriges, cout du kit, surconso, depense)
+    Set ws = SheetByName(WS_CARB)
+    If Not ws Is Nothing Then s = s & "|R:" & Format(ws.Range("B11").value, "0.00") & "/" & _
+        Format(ws.Range("N11").value, "0.00") & "/" & Format(ws.Range("J6").value, "0.000") & "/" & _
+        Format(ws.Range("B7").value, "0.000") & "/" & Format(ws.Range("J8").value, "0.0000")
     On Error GoTo 0
     SourceFingerprint = s
 End Function
@@ -267,7 +289,8 @@ Public Sub RefreshObjectifs()
     Dim lastMonth As Long: lastMonth = wsd.Cells(wsd.Rows.count, 1).End(xlUp).Row
     Dim r As Long
     For r = 2 To lastMonth
-        wsd.Cells(r, 5).value = Round(cibleMois * (r - 1), 1)
+        If IsDate(wsd.Cells(r, 1).value) Then _
+            wsd.Cells(r, 5).value = Round(cibleMois * Month(wsd.Cells(r, 1).value), 1)
     Next r
 
     ' Objectif budget (col U) : budget sur les lignes budget existantes (col S)
@@ -282,6 +305,7 @@ Public Sub RefreshObjectifs()
 
     ' Jauge budget annuel (AD3 = objectif x 12)
     wsd.Range("AD3").value = Round(budget * 12, 0)
+    wsd.Range("AA3").value = Round(co2Obj, 0)   ' W116 : jauge CO2
 End Sub
 
 ' X43c-opt : "budget renseigne" = valeur non vide et non nulle. Un franchissement
@@ -349,6 +373,13 @@ End Sub
 '  bornait la periode (sinon plage complete = memes graphiques, rien a refaire).
 '  Drapeau pose seulement apres calage reussi -> reessai si la chronologie absente.
 Public Sub ApplyDefaultPeriodOnce()
+    CalerPeriodeParDefaut
+    ' W116 : graphiques refaits a l'activation de l'onglet si une donnee a change
+    '  depuis leur derniere generation (sans effet s'ils sont a jour).
+    If modGraphiques.GraphAutoActif() Then DebouncedRebuild
+End Sub
+
+Private Sub CalerPeriodeParDefaut()
     If g_PeriodDefaultDone Then Exit Sub
     Dim sc As SlicerCache
     On Error Resume Next
