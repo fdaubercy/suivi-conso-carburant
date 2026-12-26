@@ -20,7 +20,7 @@
    Rendu UI : js/depensesUI.js.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { DEPENSES_KEY, CONV_BY_VEH_KEY, DEPENSE_CATEGORIES,
+import { DEPENSES_KEY, CONV_BY_VEH_KEY, DEPENSE_CATEGORIES, DEPENSE_CAT_E85,
          KIT_PRIX_KEY, COUT_POSE_KEY, COUT_CARTEGRISE_KEY,
          SURCOUT_ASSURANCE_KEY, AIDE_DEDUITE_KEY, DEFAULT_KIT_PRIX,
          GAS_URL, APP_TOKEN } from './config.js';
@@ -46,6 +46,16 @@ function _saveConvMap(m) {
 }
 function _vehKey(veh) { return veh || '__global__'; }
 function _isValidNum(v) { const n = Number(v); return v !== '' && v != null && isFinite(n) && n >= 0; }
+
+/** Entrée brute d'un véhicule : coûts de conversion + fiche (js/fiche.js). */
+export function getConvBucket(veh) { return { ...(_convMap()[_vehKey(veh)] || {}) }; }
+/** Remplace l'entrée d'un véhicule (vide = supprimée). */
+export function setConvBucket(veh, bucket) {
+  const m = _convMap();
+  const k = _vehKey(veh);
+  if (Object.keys(bucket).length) m[k] = bucket; else delete m[k];
+  _saveConvMap(m);
+}
 
 /** Override par véhicule d'un poste, ou null si absent. */
 function _override(field, veh) {
@@ -86,16 +96,13 @@ export function convInputValue(field, veh = state.currentVehiculeNom) {
  */
 export function setConvField(field, veh, value) {
   if (!CONV_BY_FIELD[field]) return;
-  const m = _convMap();
-  const k = _vehKey(veh);
-  const bucket = m[k] || {};
+  const bucket = getConvBucket(veh);
   if (value === '' || value == null || !isFinite(Number(value)) || Number(value) < 0) {
     delete bucket[field];
   } else {
     bucket[field] = Number(value);
   }
-  if (Object.keys(bucket).length) m[k] = bucket; else delete m[k];
-  _saveConvMap(m);
+  setConvBucket(veh, bucket);
 }
 
 /* ─── Dates : normalisation en date LOCALE yyyy-mm-dd ─── */
@@ -162,9 +169,26 @@ export function getDepenses(veh = state.currentVehiculeNom) {
     .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
 }
 
-/** Total € des dépenses actives d'un véhicule. */
-export function getDepensesTotal(veh = state.currentVehiculeNom) {
-  return getDepenses(veh).reduce((s, d) => s + (Number(d.montant) || 0), 0);
+/** Dépense due à la conversion E85 (déduite de l'économie), sinon entretien courant. */
+export const estDepenseE85 = d => DEPENSE_CAT_E85.includes(d?.categorie);
+
+/** Total € des dépenses actives d'un véhicule ; nature : 'e85' | 'courant' | toutes. */
+export function getDepensesTotal(veh = state.currentVehiculeNom, nature) {
+  return getDepenses(veh)
+    .filter(d => !nature || estDepenseE85(d) === (nature === 'e85'))
+    .reduce((s, d) => s + (Number(d.montant) || 0), 0);
+}
+
+/** Change la catégorie d'une dépense. Renvoie l'item, ou null si rien à faire. */
+export function setDepenseCategorie(id, categorie) {
+  if (!DEPENSE_CATEGORIES.includes(categorie)) return null;
+  const a = _list();
+  const it = a.find(d => d.id === id);
+  if (!it || it.categorie === categorie) return null;
+  it.categorie = categorie;
+  it.modifie_le = _nextTs(it);
+  _saveList(a);
+  return it;
 }
 
 /** Ajoute une dépense (renvoie l'objet créé). */

@@ -19,7 +19,6 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 |---|---|---|---|
 | W85 | **Icônes PWA raster PNG (192/512 + maskable)** — `public/manifest.json` ne référence que `icons/icon.svg` (`sizes:"any"`). Ajouter des PNG rasterisés 192×192 et 512×512 (dont une variante `purpose:"maskable"` avec zone de sécurité) générés depuis le SVG. | iOS (écran d'accueil/splash), anciens Android et le splash Windows privilégient un raster PNG dimensionné : meilleure qualité d'icône installée et d'écran de démarrage, moins de flou. | ~45 min |
 | W86 | **`screenshots` dans le manifest** — ajouter le tableau `screenshots` (captures mobile + `form_factor:"wide"` desktop) au manifest. | Chrome (Android + desktop) affiche ces captures dans l'invite d'installation → fiche d'install plus riche et plus incitative. | ~30 min |
-| W96 | **Liste des véhicules par compte sur un appareil partagé** — la liste locale (`suivi_e85_vehicules`) est propre à l'appareil : si deux comptes Google se succèdent sur le même appareil, la fusion W95 pousse les véhicules du 1er dans la clé `vehicules` du 2nd. Préfixer le stockage local par email (ou vider la liste à la déconnexion). | Évite le mélange de véhicules entre comptes (cas rare mais silencieux). | ~45 min |
 | W112 | **Remettre en service `tests/e2e.spec.js`** — les 5 scénarios échouent sans rapport avec le code testé : ils attendent le formulaire dès l'ouverture (l'app s'ouvre sur l'accueil) et une version « v2 ». Absents de la CI. | Le parcours de saisie complet n'est vérifié par aucun test automatique. | ~1 h |
 | W110 | **Prix station des pleins saisis hors ligne** — à l'envoi de la file, compléter les prix station absents avec les relevés de la station à la date du plein (`getStationPricesAt`). | Sans prix SP98, l'économie de ces pleins repose sur une moyenne. | ~45 min |
 
@@ -132,6 +131,7 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 
 | Version | Idée |
 |---|---|
+| v5.44.0.0 | **Fiche véhicule, dépenses E85 ou courantes, données par compte (W113, W114, W96)** — `js/fiche.js` : carburant, réservoir, conversion et date ; seules les dépenses « Kit » et « Entretien E85 » pèsent sur l'économie nette (app et `modRentabilite`) ; `js/comptes.js` range les données de l'appareil par compte Google. |
 | v5.43.0.0 | **Plein partiel et calcul de conso unique (W111)** — case « Plein partiel » (app, Sheet, Excel) ; une seule règle plein à plein dans `js/conso.js`, `Conso.gs` (généré) et `modConso.bas`, avec les mêmes cas de test. |
 | v5.42.2.0 | **Prix d'origine conservés à la modification d'un plein (W108)** — prix payé, montant et prix station ne sont plus remplacés par ceux du jour ; date ou station corrigée : relevés de cette date. |
 | v5.42.2.0 | **Saisie avec session Google expirée (W109)** — plein gardé en file, rattaché à son compte, envoyé à la reconnexion ; module Google rechargé au retour du réseau. |

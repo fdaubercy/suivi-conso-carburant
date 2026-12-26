@@ -1,5 +1,5 @@
 /* ─── Configuration globale ─── */
-export const APP_VERSION       = '5.43.0.0';
+export const APP_VERSION       = '5.44.0.0';
 export const GAS_URL           = 'https://script.google.com/macros/s/AKfycbwIyCfZVTpDOGBANtFcHECcCdbg4J4t377pKQjIJ0NJYFT9FMjZm5_6XOsyQAas8jeTyA/exec';
 
 // ─── U7 — Authentification « Se connecter avec Google » (Google Identity Services) ───
@@ -64,6 +64,9 @@ export const DRAFT_KEY         = 'suivi_e85_draft';
 export const CLIENT_ID_KEY     = 'suivi_e85_client_id';
 export const AUTH_TOKEN_KEY    = 'suivi_e85_auth_token';    // U7 — idToken Google (JWT) courant
 export const AUTH_PROFILE_KEY  = 'suivi_e85_auth_profile';  // U7 — profil connecté {email,name,picture,exp,sub}
+// W96 — compte dont les données sont en place, et rangement de celles des autres (js/comptes.js)
+export const COMPTE_ACTIF_KEY  = 'suivi_e85_compte_actif';
+export const COMPTE_PREFIX     = 'suivi_e85_compte:';
 export const KIT_PRIX_KEY      = 'suivi_e85_kit_prix';
 export const SECTOR_CACHE_KEY  = 'suivi_e85_sector_cache';  // W38 — prix secteur quotidien (cache)
 export const STATS_CACHE_KEY   = 'suivi_e85_stats_cache';   // S12/W59 — agrégats serveur (cache TTL 1 h)
@@ -97,7 +100,10 @@ export const PROJ_NB_RECENTS_KEY   = 'suivi_e85_proj_nb_recents';
 //     (override par véhicule ; repli sur les clés globales legacy COUT_*_KEY ci-dessus).
 export const DEPENSES_KEY          = 'suivi_e85_depenses';
 export const CONV_BY_VEH_KEY       = 'suivi_e85_conversion_veh';
-export const DEPENSE_CATEGORIES    = ['Entretien', 'Réparation', 'Kit', 'Autre'];
+// W114 — la catégorie dit si la dépense vient de la conversion E85 (déduite de l'économie)
+// ou de l'entretien courant (affichée à part). Même liste dans modRentabilite (Excel).
+export const DEPENSE_CAT_E85       = ['Kit', 'Entretien E85'];
+export const DEPENSE_CATEGORIES    = ['Entretien', 'Réparation', 'Autre', ...DEPENSE_CAT_E85];
 export const DEFAULT_ECART_REF        = 0;      // €/L retranché au prix SP98 (0 = comparer au SP98)
 export const DEFAULT_CARBURANT_REF    = 'SP98'; // libellé informatif de la référence
 export const DEFAULT_PROJ_NB_RECENTS  = 6;      // N derniers pleins E85 pour le taux récent

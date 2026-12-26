@@ -207,7 +207,8 @@
   <div class="row2">
     <div class="field">
       <label for="fLitres">Litres</label>
-      <input type="number" id="fLitres" step="0.01" placeholder="14.90" inputmode="decimal">
+      <input type="number" id="fLitres" step="0.01" placeholder="14.90" inputmode="decimal" aria-describedby="litresWarn">
+      <div class="km-warn" id="litresWarn" role="status"></div>
     </div>
     <div class="field">
       <label id="prixLabel" for="fPrix">Prix E85 (€/L)</label>
@@ -457,10 +458,77 @@
   <div id="notifFuelRows"></div>
 </div>
 
+<!-- ─── Fiche du véhicule (W113) ─── -->
+<div class="card collapsible" data-collapse="fiche">
+  <p class="section-title">🚗 Fiche du véhicule</p>
+  <div class="param-group">
+    <p class="notif-label" style="margin:0 0 2px">Véhicule : <span id="ficheVehLabel" class="depenses-veh"></span></p>
+    <div class="seuil-row">
+      <label for="ficheCarburant" class="notif-label">Carburant d'origine</label>
+      <select id="ficheCarburant" class="seuil-input fiche-sel"><option value="">Non renseigné</option></select>
+    </div>
+    <div class="seuil-row">
+      <label for="ficheReservoir" class="notif-label">Réservoir</label>
+      <div style="display:flex;align-items:center;gap:6px">
+        <input type="number" id="ficheReservoir" class="seuil-input" aria-label="Contenance du réservoir en litres"
+               step="0.1" min="0" placeholder="50" inputmode="decimal">
+        <span class="seuil-unit">L</span>
+      </div>
+    </div>
+    <div class="seuil-row">
+      <label for="ficheConversion" class="notif-label">Conversion E85</label>
+      <select id="ficheConversion" class="seuil-input fiche-sel">
+        <option value="">Automatique</option>
+        <option value="oui">Converti</option>
+        <option value="non">Non converti</option>
+      </select>
+    </div>
+    <div class="seuil-row" id="ficheDateRow">
+      <label for="ficheDateConversion" class="notif-label">Date de conversion</label>
+      <input type="date" id="ficheDateConversion" class="seuil-input fiche-sel">
+    </div>
+    <p class="notif-sub" style="margin-top:4px">« Automatique » : le véhicule est considéré converti s'il a un plein d'E85 ou un coût de conversion. Le carburant est proposé à la saisie, et des litres supérieurs au réservoir sont signalés.</p>
+  </div>
+</div>
+
+<!-- ─── Dépenses du véhicule (W91, W114) ─── -->
+<div class="card collapsible" data-collapse="depenses">
+  <p class="section-title">🧾 Dépenses du véhicule</p>
+  <div class="param-group">
+    <div class="depenses-block">
+      <p class="notif-label" style="margin:0 0 2px">Véhicule : <span id="depensesVehLabel" class="depenses-veh"></span></p>
+      <div id="depenseAdd" class="depense-add">
+        <input type="text" id="depIntitule" class="seuil-input" placeholder="Intitulé (ex. vidange)" aria-label="Intitulé de la dépense" maxlength="60">
+        <div class="depense-add-row">
+          <input type="number" id="depMontant" class="seuil-input" placeholder="0 €" aria-label="Montant en euros" step="0.01" min="0" inputmode="decimal">
+          <input type="date" id="depDate" class="seuil-input" aria-label="Date de la dépense">
+          <select id="depCategorie" class="seuil-input" aria-label="Catégorie de la dépense"></select>
+          <button type="button" id="depAddBtn" class="submit-btn depense-add-btn">Ajouter</button>
+        </div>
+      </div>
+      <ul id="depensesList" class="depenses-list"></ul>
+      <div class="depenses-total-row">Conversion E85 : <strong id="depensesTotalE85">0 €</strong></div>
+      <div class="depenses-total-row depenses-total-row--suite">Entretien courant : <strong id="depensesTotalCourant">0 €</strong></div>
+      <div class="depenses-total-row depenses-total-row--suite">Total : <strong id="depensesTotal">0 €</strong></div>
+      <div id="depenseUndo" class="depense-undo" role="status" aria-live="polite" hidden>
+        <span id="depenseUndoMsg" class="depense-undo-msg">Dépense supprimée</span>
+        <button type="button" id="depenseUndoBtn" class="depense-undo-btn">Annuler</button>
+      </div>
+      <details id="depensesCorbeille" class="depenses-corbeille" hidden>
+        <summary>🗑️ Dépenses supprimées (<span id="depensesCorbeilleCount">0</span>)</summary>
+        <ul id="depensesCorbeilleList" class="depenses-list"></ul>
+      </details>
+    </div>
+    <p class="notif-sub" style="margin-top:6px">Seules les catégories « Kit » et « Entretien E85 » sont déduites de l'économie E85. Pour reclasser une dépense, changez sa catégorie dans la liste.</p>
+  </div>
+</div>
+
 <!-- ─── Conversion E85 : coût total + référence + projection (X67/X68/X69) ─── -->
 <div class="card collapsible" data-collapse="kit">
   <p class="section-title">🔧 Conversion E85</p>
   <div class="param-group">
+    <p id="convNonConverti" class="notif-sub hidden">Ce véhicule n'est pas converti : aucun coût n'est compté. Modifiable dans la fiche du véhicule.</p>
+    <div id="convCouts">
     <div class="seuil-row" id="kitPrixRow">
       <label for="kitPrix" class="notif-label">Boîtier (kit)</label>
       <div style="display:flex;align-items:center;gap:6px">
@@ -503,31 +571,8 @@
     </div>
     <p class="notif-sub" style="margin-top:4px">Coûts <strong>par véhicule</strong> (repli sur la dernière valeur globale saisie tant qu'un véhicule n'a pas la sienne). 0 € accepté.</p>
 
-    <!-- W91 — Dépenses d'entretien du véhicule (intitulé + montant + date + catégorie) -->
-    <div class="depenses-block">
-      <p class="notif-label" style="margin:10px 0 2px">🧾 Dépenses d'entretien <span id="depensesVehLabel" class="depenses-veh"></span></p>
-      <div id="depenseAdd" class="depense-add">
-        <input type="text" id="depIntitule" class="seuil-input" placeholder="Intitulé (ex. vidange)" aria-label="Intitulé de la dépense" maxlength="60">
-        <div class="depense-add-row">
-          <input type="number" id="depMontant" class="seuil-input" placeholder="0 €" aria-label="Montant en euros" step="0.01" min="0" inputmode="decimal">
-          <input type="date" id="depDate" class="seuil-input" aria-label="Date de la dépense">
-          <select id="depCategorie" class="seuil-input" aria-label="Catégorie de la dépense"></select>
-          <button type="button" id="depAddBtn" class="submit-btn depense-add-btn">Ajouter</button>
-        </div>
-      </div>
-      <ul id="depensesList" class="depenses-list"></ul>
-      <div class="depenses-total-row">Total dépenses : <strong id="depensesTotal">0 €</strong></div>
-      <div id="depenseUndo" class="depense-undo" role="status" aria-live="polite" hidden>
-        <span id="depenseUndoMsg" class="depense-undo-msg">Dépense supprimée</span>
-        <button type="button" id="depenseUndoBtn" class="depense-undo-btn">Annuler</button>
-      </div>
-      <details id="depensesCorbeille" class="depenses-corbeille" hidden>
-        <summary>🗑️ Dépenses supprimées (<span id="depensesCorbeilleCount">0</span>)</summary>
-        <ul id="depensesCorbeilleList" class="depenses-list"></ul>
-      </details>
-    </div>
-
-    <p class="notif-sub" style="margin-top:6px"><strong>Coût total de conversion</strong> = boîtier + pose + carte grise + assurance − aide + dépenses d'entretien. Sert au calcul de l'économie nette et de la date de rentabilité.</p>
+    <p class="notif-sub" style="margin-top:6px"><strong>Coût total de conversion</strong> = boîtier + pose + carte grise + assurance − aide + dépenses « Kit » et « Entretien E85 ». Sert au calcul de l'économie nette et de la date de rentabilité.</p>
+    </div><!-- /convCouts -->
 
     <div class="seuil-row" style="margin-top:8px">
       <label for="carburantRef" class="notif-label">Carburant de référence</label>

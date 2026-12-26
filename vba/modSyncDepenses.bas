@@ -15,7 +15,7 @@ Attribute VB_Name = "modSyncDepenses"
 '    A id | B vehicule | C date | D categorie | E intitule
 '    F montant | G modifie_le | H supprime
 '  Le calcul de rentabilite (modRentabilite) somme tblDepenses[montant]
-'  filtre sur le vehicule selectionne (B3) dans COUT_TOTAL.
+'  filtre sur le vehicule selectionne (B3) et les CATEGORIES_E85 dans COUT_TOTAL.
 '
 '  Points d'entree :
 '    SyncDepenses         - synchro complete (appelee aussi par SyncCore).
@@ -31,6 +31,10 @@ Private Const APP_TOKEN As String = "e85_a7f3c9e21b8d4f60a5c3e8b7d12f6049"
 Private Const WS_DEP    As String = "_Depenses"
 Private Const TBL_DEP   As String = "tblDepenses"
 Private Const HDR_ROW   As Long = 1
+
+' W114 : categories deduites de l'economie E85 (= DEPENSE_CAT_E85 de js/config.js),
+' sous forme de constante matricielle de formule. Le reste = entretien courant.
+Public Const CATEGORIES_E85 As String = "{""Kit"",""Entretien E85""}"
 
 ' Colonnes (1-based) de la table.
 Private Const C_ID   As Long = 1
@@ -154,8 +158,10 @@ Public Sub AjouterDepenseExcel()
         MsgBox "Montant invalide.", vbExclamation: Exit Sub
     End If
     mnt = CDbl(Replace(mntS, ".", ","))
-    cat = InputBox("Categorie (Entretien / Reparation / Kit / Autre) :", "Nouvelle depense", "Entretien")
-    If cat <> "Reparation" And cat <> "Kit" And cat <> "Autre" Then cat = "Entretien"
+    cat = InputBox("Categorie :" & vbCrLf & _
+        "- entretien courant : Entretien / Reparation / Autre" & vbCrLf & _
+        "- conversion E85 : Kit / Entretien E85", "Nouvelle depense", "Entretien")
+    If cat <> "Reparation" And cat <> "Kit" And cat <> "Autre" And cat <> "Entretien E85" Then cat = "Entretien"
     If cat = "Reparation" Then cat = "R" & ChrW(233) & "paration"
 
     Dim id As String, ts As Double
