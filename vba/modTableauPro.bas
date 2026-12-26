@@ -365,14 +365,27 @@ Private Function FormatValeur(ByVal cle As String) As String
     End Select
 End Function
 
-' Etendue des pleins affiches (dates de la serie economie, sinon des mois).
+Private Function FormatAxe(ByVal cle As String) As String
+    Select Case cle
+        Case "conso": FormatAxe = "0"
+        Case "prix":  FormatAxe = "0.00"
+        Case Else:    FormatAxe = "#,##0"
+    End Select
+End Function
+
+' Etendue des pleins affiches, tous carburants retenus par le filtre (et non le
+' premier plein E85) ; repli sur les mois de conso si aucun cout n'est connu.
 Private Function EtenduePleins(ws As Worksheet, ByRef dMin As Double, ByRef dMax As Double) As Boolean
-    Dim x() As Double, y() As Double, n As Long
-    n = LireReleves(ws, 39, 40, x, y)
-    If n = 0 Then n = LireReleves(ws, 55, 56, x, y)
-    If n = 0 Then n = LireReleves(ws, 1, 2, x, y)
-    If n = 0 Then Exit Function
-    dMin = x(1): dMax = x(n)
+    Dim nL As Long: nL = ws.Cells(ws.Rows.count, COL_BRUT).End(xlUp).Row
+    If nL >= 2 Then
+        dMin = Application.WorksheetFunction.Min(ws.Cells(2, COL_BRUT).Resize(nL - 1, 1))
+        dMax = Application.WorksheetFunction.Max(ws.Cells(2, COL_BRUT).Resize(nL - 1, 1))
+    Else
+        Dim x() As Double, y() As Double, n As Long
+        n = LireReleves(ws, 55, 56, x, y)
+        If n = 0 Then Exit Function
+        dMin = x(1): dMax = x(n)
+    End If
     EtenduePleins = True
 End Function
 
@@ -426,7 +439,7 @@ Private Sub PoserCarte(ws As Worksheet, ByVal cle As String, ByVal x As Single, 
                      (Groupe(cle) = groupes(i)), "ClicGroupe", 7.5
         Next i
     End If
-    Texte ws, "dash_titre_" & cle, x + 14, y + 11, w - 6 * lw - 34, 16, TitreGraphique(cle), 11, True, Teinte("encre")
+    Texte ws, "dash_titre_" & cle, x + 14, y + 11, w - 6 * lw - 34, 16, TitreGraphique(cle), 10.5, True, Teinte("encre")
     For i = 0 To 5
         Pastille ws, "dash_dur_" & cle & "_" & codes(i), x0 + i * lw, y + 10, lw - 1, 18, CStr(noms(i)), _
                  (LireReglage("DUREE_" & UCase$(cle), "G") = codes(i)), "ClicDuree", 7.5
@@ -469,6 +482,7 @@ Private Sub DessinerGraphique(ws As Worksheet, ByVal cle As String)
     co.Name = "gp_" & cle
     co.Placement = xlFreeFloating
     Dim ch As Chart: Set ch = co.Chart
+    wsd.Cells(2, c0 + 1).Resize(nL, nS).NumberFormat = FormatAxe(cle)
     Do While ch.SeriesCollection.count > 0: ch.SeriesCollection(1).Delete: Loop
     ch.ChartType = IIf(cle = "cout", xlColumnClustered, xlLine)
 
@@ -501,7 +515,7 @@ Private Sub DessinerGraphique(ws As Worksheet, ByVal cle As String)
         Select Case genre(i)
             Case "aire":   StyleAire s, teinteS
             Case "barres": StyleBarres s, teinteS, wsd.Cells(2, c0 + i).Resize(nL, 1), FormatValeur(cle)
-            Case "seuil":  StyleSeuil s, noms(i)
+            Case "seuil":  StyleSeuil s, noms(i), ch.SeriesCollection(1), (cle = "cout")
             Case "prevision": StylePrevision s, teinteS, noms(i)
             Case Else
                 StyleCourbe s, teinteS, wsd.Cells(2, c0 + i).Resize(nL, 1), FormatValeur(cle)
@@ -509,6 +523,7 @@ Private Sub DessinerGraphique(ws As Worksheet, ByVal cle As String)
         End Select
     Next i
 
+    ch.HasTitle = False          ' a la fin : Excel remet un titre automatique a une serie seule
     ' Legende seulement s'il y a plusieurs courbes a distinguer
     ch.HasLegend = (nLignes > 1)
     If ch.HasLegend Then
@@ -582,7 +597,7 @@ Private Function EcrireBloc(ByVal cle As String, ByRef noms() As String, ByRef g
                 If b.conversion > 0 Then AjouterSeuil t, nL, b.conversion, "Conversion", noms, genre, nS, vMax
                 If b.courant > 0 Then
                     AjouterSeuil t, nL, b.frais, "Tous les frais", noms, genre, nS, vMax
-                    If dPrev > 0 Then AjouterPrevision t, nL, b, dMax, dCouv, dPrev, noms, genre, nS, vMax
+                    If dPrev > 0 Then AjouterPrevision t, nL, b, x(n), dCouv, dPrev, noms, genre, nS, vMax
                 End If
             End If
         Case "co2"
@@ -730,7 +745,7 @@ Public Function PeriodesComparees(ByVal perDeb As Double, ByVal perFin As Double
     If perDeb = 0 And perFin = 0 Then code = "0"
     PeriodesComparees = CalculerPeriodes(code, Int(dMin), Int(dMax), perDeb, perFin, a1, a2, p1, p2)
     Select Case code
-        Case "0": nom = "3 derniers mois"
+        Case "0": nom = "3 mois vs 3 pr" & ChrW(233) & "c" & ChrW(233) & "dents"
         Case "1": nom = "vs mois pr" & ChrW(233) & "c" & ChrW(233) & "dent"
         Case "X": nom = "vs p" & ChrW(233) & "riode pr" & ChrW(233) & "c" & ChrW(233) & "dente"
         Case Else: nom = "vs " & code & " mois pr" & ChrW(233) & "c" & ChrW(233) & "dents"
@@ -767,11 +782,12 @@ Private Sub StyleAxes(ch As Chart, ByVal cle As String, ByVal vMin As Double, By
         Do While (vMax - vMin) / pas > 5: pas = pas * 2: Loop
         BornesAxe vMin, vMax, pas, a1, a2
         va.MinimumScale = a1: va.MaximumScale = a2: va.MajorUnit = pas
-        va.TickLabels.NumberFormat = IIf(cle = "conso", "0", "0.00")
     Else
         If vMin >= 0 Then va.MinimumScale = 0
-        va.TickLabels.NumberFormat = "#,##0"
     End If
+    ' Format lu dans les cellules : TickLabels.NumberFormat prend "." et "," au sens
+    ' de la langue d'Excel ("0.02" au lieu de "2,00" en francais).
+    va.TickLabels.NumberFormatLinked = True
 
     Set ca = ch.Axes(xlCategory)
     ca.Format.Line.ForeColor.RGB = Teinte("bord")
@@ -839,22 +855,42 @@ Private Sub StyleCourbe(s As Series, ByVal c As Long, plage As Range, ByVal fmt 
     End With
 End Sub
 
-Private Sub StyleSeuil(s As Series, ByVal nom As String)
+' Ligne de seuil. Libelle pose la ou la courbe (ou les barres) en est le plus loin.
+Private Sub StyleSeuil(s As Series, ByVal nom As String, courbe As Series, ByVal barres As Boolean)
     s.MarkerStyle = xlMarkerStyleNone
     s.Format.Line.Visible = msoTrue
     s.Format.Line.ForeColor.RGB = Teinte("discret")
     s.Format.Line.Weight = 1.25
     s.Format.Line.DashStyle = msoLineDash
-    Dim v As Variant: v = s.Values
-    Dim n As Long: n = UBound(v)
-    Dim p As Long: p = 1 + Int(n * 0.12)              ' libelle pres du bord gauche
+    Dim v As Variant, w As Variant, n As Long, p As Long, dessous As Boolean
+    v = s.Values: w = courbe.Values: n = UBound(v)
+    p = PlaceLibelle(v, w, n, barres)
+    If Not barres And Not IsEmpty(w(p)) Then dessous = (NumOr0(w(p)) > v(p))
     With s.Points(p)
         .HasDataLabel = True
-        .DataLabel.Text = nom & " " & Format(v(n), IIf(v(n) < 50, "0.00", "#,##0"))
-        .DataLabel.Position = xlLabelPositionAbove
+        ' v(1) : valeur du jour, la ligne des frais monte ensuite avec la prevision
+        .DataLabel.Text = nom & " " & Format(v(1), IIf(v(1) < 50, "0.00", "#,##0"))
+        .DataLabel.Position = IIf(dessous, xlLabelPositionBelow, xlLabelPositionAbove)
         .DataLabel.Font.Color = Teinte("discret")
     End With
 End Sub
+
+Private Function PlaceLibelle(ByVal v As Variant, ByVal w As Variant, ByVal n As Long, ByVal barres As Boolean) As Long
+    Dim p As Long, i As Long, demi As Long, d As Double, e As Double, mieux As Double
+    demi = Int(n * 0.1): mieux = -1E+30
+    PlaceLibelle = 1 + Int(n * 0.12)
+    For p = 1 + demi To n - demi Step 1 + Int(n / 40)
+        d = 1E+30
+        For i = Application.Max(1, p - demi) To Application.Min(n, p + demi) Step 1 + Int(demi / 8)
+            If Not IsEmpty(w(i)) Then
+                e = v(i) - NumOr0(w(i))
+                If Not barres Then e = Abs(e)
+                If e < d Then d = e
+            End If
+        Next i
+        If d > mieux Then mieux = d: PlaceLibelle = p
+    Next p
+End Function
 
 Private Sub StylePrevision(s As Series, ByVal c As Long, ByVal nom As String)
     s.MarkerStyle = xlMarkerStyleNone
@@ -1052,63 +1088,59 @@ End Function
 ' ============================================================
 '  SEGMENTS EN MODE SOMBRE
 ' ============================================================
-' Style sombre des segments / de la chronologie ; repli sur le style clair si la
-' creation echoue (versions d'Excel sans styles de segment personnalises).
+' Style sombre des segments / de la chronologie. Si Excel n'enregistre pas ses
+' couleurs, le style est retire et le style clair, lisible, est garde.
 Public Function StyleSegment(ByVal clair As String) As String
     StyleSegment = clair
     If Not ModeSombre() Then Exit Function
-    On Error GoTo repli
-    Dim st As TableStyle
-    On Error Resume Next
-    Set st = ThisWorkbook.TableStyles(STYLE_SEG)
-    On Error GoTo repli
-    If st Is Nothing Then
-        Set st = ThisWorkbook.TableStyles.Add(STYLE_SEG)
-        st.ShowAsAvailablePivotTableStyle = False
-        st.ShowAsAvailableTableStyle = False
-        st.ShowAsAvailableSlicerStyle = True
-        Element st, xlWholeTable, Teinte("carte"), Teinte("encre")
-        Element st, xlHeaderRow, Teinte("carte"), Teinte("encre")
-        Element st, xlSlicerSelectedItemWithData, Teinte("vert"), Teinte("surActif")
-        Element st, xlSlicerSelectedItemWithNoData, Teinte("bord"), Teinte("encre")
-        Element st, xlSlicerUnselectedItemWithData, Teinte("page"), Teinte("discret")
-        Element st, xlSlicerUnselectedItemWithNoData, Teinte("page"), Teinte("discret")
-    End If
-    StyleSegment = STYLE_SEG
-repli:
+    If StylePret(STYLE_SEG, True) Then StyleSegment = STYLE_SEG
 End Function
 
 Public Function StyleChronologie(ByVal clair As String) As String
     StyleChronologie = clair
     If Not ModeSombre() Then Exit Function
-    On Error GoTo repli
-    Dim st As TableStyle
-    On Error Resume Next
-    Set st = ThisWorkbook.TableStyles(STYLE_CHR)
-    On Error GoTo repli
-    If st Is Nothing Then
-        Set st = ThisWorkbook.TableStyles.Add(STYLE_CHR)
-        st.ShowAsAvailablePivotTableStyle = False
-        st.ShowAsAvailableTableStyle = False
-        st.ShowAsAvailableTimelineStyle = True
-        Element st, xlWholeTable, Teinte("carte"), Teinte("encre")
-        Element st, xlHeaderRow, Teinte("carte"), Teinte("encre")
-        Element st, xlTimelineSelectionLabel, Teinte("carte"), Teinte("discret")
-        Element st, xlTimelineTimeLevel, Teinte("carte"), Teinte("discret")
-        Element st, xlTimelinePeriodLabels1, Teinte("carte"), Teinte("discret")
-        Element st, xlTimelinePeriodLabels2, Teinte("carte"), Teinte("discret")
-        Element st, xlTimelineSelectedTimeBlock, Teinte("vert"), Teinte("surActif")
-        Element st, xlTimelineUnselectedTimeBlock, Teinte("bord"), Teinte("discret")
-    End If
-    StyleChronologie = STYLE_CHR
-repli:
+    If StylePret(STYLE_CHR, False) Then StyleChronologie = STYLE_CHR
 End Function
 
-Private Sub Element(st As TableStyle, ByVal e As Long, ByVal fond As Long, ByVal encre As Long)
+Private Function StylePret(ByVal nom As String, ByVal segment As Boolean) As Boolean
+    Dim st As TableStyle, e As Variant, k As Long
     On Error Resume Next
-    st.TableStyleElements(e).Interior.Color = fond
-    st.TableStyleElements(e).Font.Color = encre
-    On Error GoTo 0
+    Set st = ThisWorkbook.TableStyles(nom)
+    On Error GoTo echec
+    If st Is Nothing Then
+        Set st = ThisWorkbook.TableStyles.Add(nom)
+        st.ShowAsAvailablePivotTableStyle = False
+        st.ShowAsAvailableTableStyle = False
+        If segment Then st.ShowAsAvailableSlicerStyle = True Else st.ShowAsAvailableTimelineStyle = True
+        ' element, fond, encre
+        If segment Then
+            e = Array(xlWholeTable, "carte", "encre", xlHeaderRow, "carte", "encre", _
+                      xlSlicerSelectedItemWithData, "vert", "surActif", xlSlicerSelectedItemWithNoData, "bord", "encre", _
+                      xlSlicerUnselectedItemWithData, "page", "discret", xlSlicerUnselectedItemWithNoData, "page", "discret")
+        Else
+            e = Array(xlWholeTable, "carte", "encre", xlHeaderRow, "carte", "encre", _
+                      xlTimelineSelectionLabel, "", "discret", xlTimelineTimeLevel, "", "discret", _
+                      xlTimelinePeriodLabels1, "", "discret", xlTimelinePeriodLabels2, "", "discret", _
+                      xlTimelineSelectedTimeBlock, "vert", "", xlTimelineUnselectedTimeBlock, "bord", "")
+        End If
+        For k = 0 To UBound(e) Step 3
+            Element st, CLng(e(k)), CStr(e(k + 1)), CStr(e(k + 2))
+        Next k
+    End If
+    StylePret = (st.TableStyleElements(xlWholeTable).Interior.Color = Teinte("carte"))
+echec:
+    If Err.Number <> 0 Then Debug.Print "Style " & nom & " : " & Err.Number & " " & Err.Description
+    If StylePret Or st Is Nothing Then Exit Function
+    On Error Resume Next
+    st.Delete
+End Function
+
+Private Sub Element(st As TableStyle, ByVal e As Long, ByVal fond As String, ByVal encre As String)
+    If Len(fond) > 0 Then
+        st.TableStyleElements(e).Interior.Pattern = xlSolid
+        st.TableStyleElements(e).Interior.Color = Teinte(fond)
+    End If
+    If Len(encre) > 0 Then st.TableStyleElements(e).Font.Color = Teinte(encre)
 End Sub
 
 ' ============================================================
@@ -1156,6 +1188,7 @@ Private Sub Texte(ws As Worksheet, ByVal nom As String, ByVal x As Single, ByVal
     With s.TextFrame2
         .MarginLeft = 0: .MarginRight = 0: .MarginTop = 0: .MarginBottom = 0
         .AutoSize = msoAutoSizeNone
+        .WordWrap = msoFalse
         .TextRange.Text = txt
         .TextRange.Font.Name = POLICE
         .TextRange.Font.Size = taille
