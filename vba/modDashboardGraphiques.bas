@@ -690,7 +690,7 @@ Private Sub AddKpiCard(ws As Worksheet, x As Single, y As Single, w As Single, h
 
     ' Valeur
     Dim val As Shape
-    Set val = ws.Shapes.AddTextbox(msoTextOrientationHorizontal, x + 15, y + 26, w - 24, 30)
+    Set val = ws.Shapes.AddTextbox(msoTextOrientationHorizontal, x + 15, y + 22, w - 24, 34)
     val.name = "dash_kpivalue"
     SetText val, value, FONT_UI, 24, True, accent, msoAlignLeft
 
