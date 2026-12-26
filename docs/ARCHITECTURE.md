@@ -21,6 +21,7 @@ Un classeur **Excel `.xlsm`** se synchronise de façon bidirectionnelle avec le 
 | `auth.js` | U7 — comptes Google (GIS / « Sign in with Google »), JWT en localStorage, événement `auth-changed` |
 | `formulaire.js` | Soumission plein, brouillon auto-save, dictée vocale km, `idToken` dans le payload |
 | `historique.js` | 5 derniers pleins + historique complet + sync différentielle + CSV export |
+| `conso.js` | W111 — LE calcul de conso plein à plein (mesures, moyennes, surconso, km d'une période). Aucun autre module ne recalcule une conso |
 | `stats.js` | KPIs live, sparkline multi-carburant, prédiction prochain plein |
 | `statsApi.js` | Agrégats pré-calculés depuis GAS (cache 1 h) |
 | `prix.js` | API prix `data.economie.gouv.fr` (cache TTL 5 min par `(lat,lon,rayon)`) |
@@ -38,10 +39,13 @@ Un classeur **Excel `.xlsm`** se synchronise de façon bidirectionnelle avec le 
 
 ## Backend GAS (`Google Drive/.../Google Apps Script/`)
 - `Code.gs` — actions `doPost` : enregistrement plein, `addStation`, `syncStations`, `bulkAdd`, `bulkUpdate`, `bulkDelete`, `deletePlein`, `updatePlein` (W92 — MAJ d'un plein par `sync_id` + `Modifié_le`), `scanTicket`, `saveLastGeo`, `setParametres`, `setDepenses`. Actions `doGet` : `export` (+ `deleted:[]`), `lowprice`, `sectorPrices`, `stats`, `getParametres`, `stations`, `prixHistory`. Les actions `bulk*` exigent `SYNC_SECRET`.
+- `Conso.gs` — W111, **généré** depuis `js/conso.js` : ne pas l'éditer, lancer `npm run sync:conso` (un test échoue si les deux divergent).
 - `Auth.gs` — U7 : vérifie l'`idToken` Google (`tokeninfo`), résout l'email propriétaire (`resolveOwner_`), `SYNC_SECRET` pour les outils propriétaire (Excel/PQ).
 - Token optionnel `APP_TOKEN` : activer en posant la propriété dans GAS **et** dans `js/config.js`.
 
 ## Synchronisation bidirectionnelle Excel ↔ GAS
+- Conso (W111) : toute évolution de `js/conso.js` se reporte dans `vba/modConso.bas` ; cas communs dans `tests/fixtures/conso-cas.json` et `modTests.Test_Mesures`.
+- « Plein partiel » : col U de `_ImportGS`, colonne cherchée **par son nom** dans `GS_Pleins`.
 - Déduplication : `sync_id` (UUID, col O de `_ImportGS`).
 - Conflits : last-write-wins par horodatage (col Q Excel `Modifie_local` vs col Q GAS `Modifié_le`).
 - Suppression : soft-delete (tombstone col R `Supprimé`) propagé dans les deux sens.

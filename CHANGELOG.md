@@ -4,6 +4,23 @@ Toutes les modifications notables de ce projet sont documentées ici.
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
+## [5.43.0.0] — 2026-12-26
+
+### Added
+- **Plein partiel (W111)** : case « Plein partiel » dans la saisie et la modification d'un plein. Les litres sont comptés dans la mesure du prochain plein complet ; l'historique affiche « partiel » à la place de la conso. Colonne U « Plein partiel » dans `_ImportGS`, colonne du même nom dans la table Excel `GS_Pleins`, case dans `frmNouveauPlein`, synchro dans les deux sens.
+- **Calcul de conso unique (W111)** : `js/conso.js` est la seule source. `Conso.gs` en est généré (`npm run sync:conso`), `vba/modConso.bas` en est la transcription. Les cas de `tests/fixtures/conso-cas.json` sont vérifiés sur l'app et sur le script, et repris dans `modTests.Test_Mesures`.
+
+### Changed
+- **Règle de calcul** : une mesure va d'un plein complet au suivant ; elle est attribuée au carburant qui vient d'être brûlé, et classée `MIXTE` s'il y en a plusieurs. Les moyennes sont pondérées par les km (Σ litres / Σ km). Un plein sans kilométrage compte comme un partiel. Une conso hors de 1 à 60 L/100 est écartée.
+- **Surconsommation E85** : calculée sur ces mesures, toujours bornée de 15 à 40 %. L'économie affichée change en conséquence.
+- **Excel** : `B7`, `J6`, `J8`, `R15`, la colonne « Conso. (L/100km) », le tableau de bord et les graphiques passent par `modConso`.
+
+### Fixed
+- **Bilans mensuel et annuel, tableau de bord du Sheet** : la conso divisait tous les litres par les km entre le premier et le dernier plein de la période, ce qui la surestimait.
+- **Mails du script** : les pleins supprimés et ceux des autres comptes ne sont plus comptés. Les statistiques serveur excluent aussi les pleins supprimés.
+- **Excel — colonne « Coût c€/km »** : affichait des L/100 km.
+- **Excel — `frmNouveauPlein`** : la date saisie n'est plus effacée, accents et signe € rétablis ; le `.frx` du dépôt est celui du classeur, avec la liste « Véhicule ».
+
 ## [5.42.2.0] — 2026-12-26
 
 ### Fixed

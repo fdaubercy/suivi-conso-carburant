@@ -40,6 +40,10 @@ Private Sub Worksheet_Change(ByVal Target As Range)
     Dim dataArea As Range
     On Error Resume Next
     Set dataArea = Intersect(Target, Me.Columns("A:N"))
+    ' W111 : la colonne "Plein partiel" est aussi une donnee a synchroniser
+    Dim cp As Long: cp = modConso.ColPartiel(Me.ListObjects(1))
+    If dataArea Is Nothing And cp > 0 Then _
+        Set dataArea = Intersect(Target, Me.ListObjects(1).ListColumns(cp).Range)
     On Error GoTo 0
     If dataArea Is Nothing Then Exit Sub
 
