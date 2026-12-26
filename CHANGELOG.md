@@ -19,6 +19,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 - **Bilans mensuel et annuel, tableau de bord du Sheet** : la conso divisait tous les litres par les km entre le premier et le dernier plein de la période, ce qui la surestimait.
 - **Mails du script** : les pleins supprimés et ceux des autres comptes ne sont plus comptés. Les statistiques serveur excluent aussi les pleins supprimés.
 - **Excel — colonne « Coût c€/km »** : affichait des L/100 km.
+- **Excel — `frmNouveauPlein`** : la date saisie n'est plus effacée, accents et signe € rétablis ; le `.frx` du dépôt est celui du classeur, avec la liste « Véhicule ».
 
 ## [5.42.2.0] — 2026-12-26
 
