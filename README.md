@@ -88,6 +88,7 @@ Des **pastilles** attirent l'attention sans forcer l'ouverture des vues (`js/bad
 - **« 🏆 Moins cher du secteur »** (W48) : prix live du jour pour le carburant sélectionné, relevé chaque matin (~7h) par le backend dans 15 km autour de votre dernière position + vos stations habituelles — utile même sans historique de pleins.
 
 ### 📊 Stats étendues — budget, CO₂, comparatif (W39 → W41, W50 → W52, W55, W56)
+- **🧾 Frais du véhicule couverts (W115)** — économie E85 cumulée comparée à tous les frais enregistrés du véhicule sélectionné (conversion et dépenses courantes, hors carburant) : pourcentage couvert, reste en euros et rythme mensuel des deux.
 - **🎯 Budget carburant mensuel (W39)** — fixez un objectif € dans ⚙️ Réglages : la carte Stats affiche une **barre de progression** de la dépense du mois en cours (véhicule sélectionné) et passe en **rouge avec alerte** dès le dépassement. Laisser le champ vide désactive la barre.
 - **📈 Tendance du budget — 6 mois (W50)** — sous la barre de budget, un **mini-histogramme** des dépenses des 6 derniers mois avec une **ligne d'objectif** pointillée au niveau du budget : barres **vertes** sous l'objectif, **rouges** au-dessus, pour visualiser la trajectoire et anticiper le dépassement. (Affiché uniquement si un budget est défini et qu'au moins un mois a des dépenses.)
 - **⏰ Alerte de dépassement anticipée (W56)** — tant que le budget n'est pas encore dépassé, un encart **« À ce rythme, budget dépassé le JJ/MM · ≈ X € en fin de mois »** projette la dépense de fin de mois à partir du **rythme du mois en cours** (dépense cumulée ÷ jours écoulés). Action préventive plutôt que constat *a posteriori*. (Affiché uniquement si le franchissement est prévu avant la fin du mois.)
@@ -415,6 +416,7 @@ suivi-conso-carburant/
 │   ├── conso.js                     # W111 LE calcul de conso (plein à plein) ; source de Conso.gs
 │   ├── statsParams.js               # W87 réglages localStorage + helpers de calcul partagés (feuille du graphe de deps)
 │   ├── statsCharts.js               # W87 jauges/tuiles/graphes CO₂/budget/rentabilité (W40/W51/W55/W89) + calcul rapport mensuel
+│   ├── couverture.js                # W115 économie E85 face à tous les frais du véhicule (conversion + dépenses courantes)
 │   ├── projectionRenta.js           # W94 date de rentabilité au rythme moyen / N derniers pleins E85 (= Excel J11/L11/J12)
 │   ├── statsSparkline.js            # W87 sparkline prix multi-carburant W28+W34 (W64/D2) + prédiction W33 + getNextKmPrediction W35
 │   ├── statsSettings.js             # W87 câblage des champs de réglages (init* : kit, rentabilité, budget, objectif CO₂)
