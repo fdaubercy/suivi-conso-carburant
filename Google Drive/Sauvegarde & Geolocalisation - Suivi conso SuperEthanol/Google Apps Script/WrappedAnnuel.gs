@@ -63,7 +63,7 @@ function testWrappedAnnuel() {
 function envoyerWrappedAnnuel(year) {
   const ss    = SpreadsheetApp.openById(SPREADSHEET_ID);
   const sheet = getOrCreateSheet(ss);
-  const data  = sheet.getDataRange().getValues();
+  const data  = lignesProprietaire_(sheet.getDataRange().getValues());
   if (data.length <= 1) { Logger.log('Wrapped : aucune donnee.'); return; }
 
   if (!year) year = anneeLaPlusRecente_(data);
@@ -102,9 +102,9 @@ function anneeLaPlusRecente_(data) {
 function calculerWrapped(data, year, surconsoOverride) {
   const headers = data[0].map(String);
   const idx = (name, fb) => { const i = headers.indexOf(name); return i >= 0 ? i : fb; };
-  const cDate = idx('Date', 1), cType = idx('Type', 2), cKm = idx('Km compteur', 3),
+  const cDate = idx('Date', 1), cType = idx('Type', 2),
         cLit = idx('Nb. Litres', 4), cPrix = idx('Prix €/L', 5), cSp98 = idx('SP98 station (€/L)', 9),
-        cVeh = idx('Véhicule', 7), cSta = idx('Station essence', 6);
+        cSta = idx('Station essence', 6);
 
   const toNum = v => { const n = Number(String(v).replace(',', '.')); return isFinite(n) ? n : 0; };
   const isE85 = t => /e85|ethanol/i.test(String(t));
@@ -112,7 +112,7 @@ function calculerWrapped(data, year, surconsoOverride) {
 
   const surconso = (surconsoOverride > 0)
     ? surconsoOverride
-    : computeSurconsoDynamique(data, cDate, cType, cKm, cLit, cVeh);
+    : computeSurconsoDynamique(data);
 
   // Prix SP98 de reference (repli) sur TOUT l'historique (idem rapport mensuel).
   const sp98Refs = [];
@@ -125,22 +125,16 @@ function calculerWrapped(data, year, surconsoOverride) {
   const rows = data.slice(1).filter(r => { const d = dOf(r[cDate]); return d && d.getFullYear() === year; });
 
   let nbPleins = 0, nbE85 = 0, totalLitres = 0, totalCout = 0, litresE85 = 0, coutE85 = 0, coutSp98Equiv = 0;
-  const stationCount = {}, moisCout = {}, kmByVeh = {};
+  const stationCount = {}, moisCout = {};
 
   rows.forEach(r => {
-    const lit = toNum(r[cLit]), prix = toNum(r[cPrix]), km = toNum(r[cKm]);
+    const lit = toNum(r[cLit]), prix = toNum(r[cPrix]);
     const d = dOf(r[cDate]);
     if (lit > 0 && prix > 0) {
       nbPleins++; totalLitres += lit; totalCout += lit * prix;
       const st = String(r[cSta] || '').trim();
       if (st) stationCount[st] = (stationCount[st] || 0) + 1;
       if (d) moisCout[d.getMonth()] = (moisCout[d.getMonth()] || 0) + lit * prix;
-    }
-    if (km > 0) {
-      const v = String(r[cVeh] || '');
-      const o = kmByVeh[v] || (kmByVeh[v] = { min: km, max: km });
-      if (km < o.min) o.min = km;
-      if (km > o.max) o.max = km;
     }
     if (isE85(r[cType]) && lit > 0 && prix > 0) {
       nbE85++; litresE85 += lit; coutE85 += lit * prix;
@@ -149,10 +143,11 @@ function calculerWrapped(data, year, surconsoOverride) {
     }
   });
 
-  let kmParcourus = 0;
-  Object.keys(kmByVeh).forEach(v => { const o = kmByVeh[v]; if (o.max > o.min) kmParcourus += o.max - o.min; });
-
-  const consoMoy = kmParcourus > 0 ? (totalLitres / kmParcourus) * 100 : 0;   // L/100 km annuelle
+  // Conso et km de l'annee : Conso.gs, meme calcul que l'app
+  const debut = new Date(year, 0, 1).getTime(), fin = new Date(year + 1, 0, 1).getTime();
+  const pleins = pleinsConsoDepuisSheet_(data);
+  const kmParcourus = consoKmPeriode(pleins, debut, fin);
+  const consoMoy = consoTotaux(consoMesures(pleins).filter(m => m.t >= debut && m.t < fin)).conso;
   const econE85 = coutSp98Equiv - coutE85;
   const prixMoyenE85 = litresE85 > 0 ? coutE85 / litresE85 : 0;
   const essenceEquivL = litresE85 / (1 + surconso);

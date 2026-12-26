@@ -9,7 +9,8 @@ import { FUEL_CONFIG, DEFAULT_SURCONSO,
          ECART_REF_KEY, DEFAULT_ECART_REF,
          CARBURANT_REF_KEY, DEFAULT_CARBURANT_REF,
          CONSO_DIESEL_REF_KEY, VEHICULE_DIESEL_REF_KEY } from './config.js';
-import { computeConsoMoy, buildRefModel } from './refmodel.js';
+import { computeConsoMoy, buildRefModel, mesuresConso } from './refmodel.js';
+import { consoSurconso } from './conso.js';
 import { getAllRecords } from './historique.js';
 import { getConvField, getDepensesTotal } from './depenses.js';
 import { state } from './state.js';
@@ -129,10 +130,11 @@ export function computeEcoByFill(records) {
     const connus = e85.map(r => Number(r[col]) || 0).filter(p => p > 0);
     const refMoyen = connus.length ? connus.reduce((s, p) => s + p, 0) / connus.length : 0;
     // Surconso du plein vs réf. : conso du plein / conso réf. équivalente − 1, la conso
-    // réf. valant conso E85 moyenne × ratioConso (moyenne des surconsos = surcMoy).
-    const consoE85 = new Map(consoParPlein(list)
-      .filter(({ r }) => matchType(r.Type, 'E85')).map(({ r, conso }) => [r, conso]));
-    const moyE85 = consoE85.size ? [...consoE85.values()].reduce((s, c) => s + c, 0) / consoE85.size : 0;
+    // réf. valant conso E85 moyenne × ratioConso. Un plein partiel n'a pas de conso ; les
+    // mesures où un autre carburant a brûlé sont écartées.
+    const consoE85 = new Map(mesuresConso(list)
+      .filter(m => m.carburant === 'E85').map(m => [m.ref, m.conso]));
+    const moyE85 = computeConsoMoy(list, 'E85');
     const surcMoy = surconsoVsRef(rm.ratioConso);
     e85.forEach(r => {
       const refPrix = rm.refPriceFromFill(r, refMoyen);
@@ -202,37 +204,9 @@ export function monthLabelOf(key) {
   return MOIS_FR_LONG[m - 1] + ' ' + y;
 }
 
-/** Conso plein-à-plein (L/100) : litres du plein i / km depuis le plein i−1,
- *  pleins triés par date. Renvoie [{ r, conso }] (pleins non mesurables exclus). */
-function consoParPlein(records) {
-  const sorted = (records || [])
-    .filter(r => Number(r['Km compteur'] || 0) > 0)
-    .sort((a, b) => {
-      const da = new Date(String(a.Date || a.Horodatage || '').replace(' ', 'T'));
-      const db = new Date(String(b.Date || b.Horodatage || '').replace(' ', 'T'));
-      return da - db;
-    });
-  const out = [];
-  for (let i = 1; i < sorted.length; i++) {
-    const dk  = Number(sorted[i]['Km compteur'] || 0) - Number(sorted[i - 1]['Km compteur'] || 0);
-    const lit = Number(sorted[i]['Nb. Litres'] || 0);
-    if (dk > 0 && lit > 0) out.push({ r: sorted[i], conso: (lit / dk) * 100 });
-  }
-  return out;
-}
-
-/* ─── Surconsommation E85 dynamique (cellule J7 Excel) ───
-   conso moyenne E85 / conso moyenne S98 − 1, calculée à partir des pleins.
-   Défaut DEFAULT_SURCONSO si pas de données S98 exploitables. */
+/* ─── Surconsommation E85 dynamique (cellule J8 Excel) ───
+   conso E85 / conso SP98 − 1, bornée [0,15 ; 0,40] (X70). Repli : valeur
+   synchronisée depuis Excel, sinon DEFAULT_SURCONSO. */
 export function computeSurconso(records) {
-  const consoE85 = [], consoS98 = [];
-  consoParPlein(records).forEach(({ r, conso }) => {
-    if (matchType(r.Type, 'E85')) consoE85.push(conso);
-    else if (matchType(r.Type, 'SP98')) consoS98.push(conso);
-  });
-  if (!consoE85.length || !consoS98.length) return getSurconsoFallback();
-  const avg = a => a.reduce((s, v) => s + v, 0) / a.length;
-  const s = avg(consoE85) / avg(consoS98) - 1;
-  // X70 — borne de plausibilité [0,15 ; 0,40] (échantillon S98 souvent faible).
-  return isFinite(s) && s > 0 ? clampSurconso(s) : getSurconsoFallback();
+  return consoSurconso(mesuresConso(records)) || getSurconsoFallback();
 }

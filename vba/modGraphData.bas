@@ -112,6 +112,9 @@ Public Sub BuildAggregates(t2 As ListObject, gsT As ListObject, wsd As Worksheet
     Dim rEco As Long: rEco = 1 ' X9 : economie cumulee E85 par date (AM/AN)
     Dim rSc As Long: rSc = 1   ' X15 : scatter prix E85 vs conso (AP/AQ)
 
+    ' W111 : mesures de conso, ligne i de Tableau2 = ligne i de GS_Pleins
+    Dim mes As Variant: mes = modConso.MesuresGS()
+
     ' 1er passage : determiner l'annee la plus recente
     For i = 1 To n
         If IsDate(a(i, ciDate)) Then
@@ -184,7 +187,9 @@ Public Sub BuildAggregates(t2 As ListObject, gsT As ListObject, wsd As Worksheet
             End If
         End If
         ' X15 : conso + prix E85 par plein dans le temps ? uniquement pleins E85
-        If fk = "E85" And prix > 0 And conso > 0 Then
+        Dim e85Brule As Boolean: e85Brule = False
+        If IsArray(mes) Then If i <= UBound(mes, 1) Then e85Brule = (mes(i, modConso.MC_CARB) = "E85")
+        If fk = "E85" And e85Brule And prix > 0 And conso > 0 Then
             rSc = rSc + 1
             wsd.Cells(rSc, 42).value = d     ' AP : date
             wsd.Cells(rSc, 43).value = conso ' AQ : conso L/100 km (barres)

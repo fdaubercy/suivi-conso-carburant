@@ -364,6 +364,7 @@ function detecterAnomalies_(ss) {
     veh:   headers.findIndex(h => h.includes('ehicule')),
     del:   headers.findIndex(h => h.includes('upprim')),
     date:  headers.findIndex(h => h === 'Date'),
+    part:  headers.indexOf('Plein partiel'),
   };
 
   if (idx.km < 0 || idx.lit < 0 || idx.veh < 0) {
@@ -387,7 +388,7 @@ function detecterAnomalies_(ss) {
     const lit = Number(row[idx.lit]);
     if (!veh || !isFinite(km) || km <= 0) return;
     if (!byVeh[veh]) byVeh[veh] = [];
-    byVeh[veh].push({ km, lit, date: row[idx.date] });
+    byVeh[veh].push({ km, lit, litres: lit, veh, date: row[idx.date], partiel: idx.part >= 0 ? row[idx.part] : '' });
   });
 
   const nouvelles = [];
@@ -410,21 +411,19 @@ function detecterAnomalies_(ss) {
             msg: 'km retrograde : ' + prev.km + ' -> ' + curr.km + ' km (delta ' + dKm + ' km)' });
         }
       }
-
-      // conso aberrante
-      if (dKm > 0 && curr.lit > 0) {
-        const conso = (curr.lit / dKm) * 100;
-        if (conso < consoMin || conso > consoMax) {
-          const key = veh + '|conso|' + curr.km;
-          if (!reported[key]) {
-            nouvelles.push({ key: key, vehicule: veh,
-              msg: 'conso aberrante : ' + conso.toFixed(1) + ' L/100km' +
-                   ' (seuils : ' + consoMin + '-' + consoMax + ')' +
-                   ' au plein de ' + curr.km + ' km' });
-          }
-        }
-      }
     }
+
+    // conso aberrante (mesures « plein à plein », pleins partiels compris : Conso.gs)
+    consoMesures(records.map(function(r) { return Object.assign({ ref: r }, r); }), true)
+      .forEach(function(m) {
+        if (m.conso >= consoMin && m.conso <= consoMax) return;
+        const key = veh + '|conso|' + m.ref.km;
+        if (reported[key]) return;
+        nouvelles.push({ key: key, vehicule: veh,
+          msg: 'conso aberrante : ' + m.conso.toFixed(1) + ' L/100km' +
+               ' (seuils : ' + consoMin + '-' + consoMax + ')' +
+               ' au plein de ' + m.ref.km + ' km' });
+      });
   });
 
   if (!nouvelles.length) {

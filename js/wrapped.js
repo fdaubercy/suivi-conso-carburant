@@ -11,6 +11,8 @@
 import { state } from './state.js';
 import { FUEL_CONFIG, WRAPPED_SCOPE_KEY } from './config.js';
 import { getAllRecords } from './historique.js';
+import { pleinsConso } from './refmodel.js';
+import { consoKmPeriode } from './conso.js';
 import { computeEcoByFill, computeSurconso, getCarburantRef, refShortOf } from './statsParams.js';
 
 const MOIS_FR = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
@@ -81,18 +83,9 @@ export function buildWrapped(year, scope) {
     }
   });
 
-  // Km parcourus : delta max-min par véhicule (somme si « tous »)
-  let kmParcourus = 0;
-  const vehs = scope === 'all'
-    ? [...new Set(recs.map(vehOf))]
-    : [state.currentVehiculeNom || ''];
-  vehs.forEach(v => {
-    const kms = recs
-      .filter(r => scope === 'all' ? vehOf(r) === v : true)
-      .map(r => Number(r['Km compteur'] || 0))
-      .filter(n => isFinite(n) && n > 0);
-    if (kms.length > 1) kmParcourus += Math.max(...kms) - Math.min(...kms);
-  });
+  // Km parcourus : depuis le dernier relevé de l'année précédente (sinon le premier de l'année)
+  const kmParcourus = consoKmPeriode(pleinsConso(scopedRecords(scope)),
+    new Date(year, 0, 1).getTime(), new Date(year + 1, 0, 1).getTime());
 
   // Économie E85 vs carburant de référence : MÊME modèle que l'onglet Stats
   // (computeEcoByFill — surconso bornée X70, écart €/L X67, réf. SP98/diesel),

@@ -405,9 +405,8 @@ Public Sub CreerSuiviAuto()
         ' Cout plein = litres * prix
         ws.Cells(rr, 8).Formula = "=IFERROR($F" & rr & "*$G" & rr & ","""")"
         ws.Cells(rr, 8).NumberFormat = "0.00"
-        ' L/100km = litres / nb km * 100
-        ws.Cells(rr, 9).Formula = _
-            "=IFERROR(IF(AND(ISNUMBER($E" & rr & "),$E" & rr & ">0),$F" & rr & "/$E" & rr & "*100,""""),"""")"
+        ' L/100km : mesure "plein a plein" (modConso)
+        ws.Cells(rr, 9).Formula = "=IFERROR(CONSO_PLEIN(" & k & "," & modConso.ARGS_GS & "),"""")"
         ws.Cells(rr, 9).NumberFormat = "0.00"
         ' Station
         ws.Cells(rr, 10).Formula = IdxF(tName, nStation, k)

@@ -13,6 +13,8 @@
 ═══════════════════════════════════════════════════════════════════════ */
 import { getAllRecords } from './historique.js';
 import { state } from './state.js';
+import { mesuresConso, coutPlein } from './refmodel.js';
+import { consoTotaux } from './conso.js';
 import { escHtml } from './utils.js';
 import { showFeedback } from './ui.js';
 
@@ -36,10 +38,8 @@ export function computeVehicleComparison() {
         .filter(n => isFinite(n) && n > 0);
       const kmDelta     = kms.length > 1 ? Math.max(...kms) - Math.min(...kms) : 0;
       const totalLitres = recs.reduce((s, r) => s + (Number(r['Nb. Litres']) || 0), 0);
-      const totalCout   = recs.reduce(
-        (s, r) => s + (Number(r['Nb. Litres']) || 0) * (Number(r['Prix €/L']) || 0), 0);
-      const conso       = kmDelta > 0 ? (totalLitres / kmDelta) * 100 : 0;
-      const coutPer100  = kmDelta > 0 ? (totalCout / kmDelta) * 100 : 0;
+      const totalCout   = recs.reduce((s, r) => s + coutPlein(r), 0);
+      const { conso, cout100: coutPer100 } = consoTotaux(mesuresConso(recs));
       return { veh, conso, coutPer100, totalCout, totalLitres, kmDelta, nb: recs.length };
     })
     .filter(r => r.kmDelta > 0 && r.conso > 0)

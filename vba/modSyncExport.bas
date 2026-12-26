@@ -158,6 +158,11 @@ Private Function RowToJson(ws As Worksheet, r As Long, sid As String) As String
         ms = ts
     End If
 
+    ' W111 : envoye seulement si la colonne existe (sinon le serveur garde sa valeur)
+    Dim cp As Long, ps As String
+    If ws.ListObjects.count > 0 Then cp = modConso.ColPartiel(ws.ListObjects(1))
+    If cp > 0 Then ps = jS("partiel", IIf(modConso.EstPartiel(ws.Cells(r, cp).value), "Oui", "")) & ","
+
     RowToJson = "{" & _
         jS("sync_id", sid) & "," & _
         jS("horodatage", ts) & "," & _
@@ -169,6 +174,7 @@ Private Function RowToJson(ws As Worksheet, r As Long, sid As String) As String
         jN("prix", ws.Cells(r, 6).value) & "," & _
         jS("station", CStr(ws.Cells(r, 7).value)) & "," & _
         jS("vehicule", CStr(ws.Cells(r, 8).value)) & "," & _
+        ps & _
         """stationPrices"":{" & _
             jN("E85", ws.Cells(r, 9).value) & "," & _
             jN("SP98", ws.Cells(r, 10).value) & "," & _

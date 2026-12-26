@@ -139,7 +139,8 @@ const HEADERS = [
   'Modifié_le',                                         // Q — S5 horodatage derniere modif (ISO)
   'Supprimé',                                           // R — S3 tombstone soft-delete (ISO, vide = actif)
   'Email',                                              // S — U7 compte propriétaire de la ligne
-  'Coût €'                                              // T — W71 coût exact du plein saisi par l'utilisateur
+  'Coût €',                                             // T — W71 coût exact du plein saisi par l'utilisateur
+  'Plein partiel'                                       // U — W111 « Oui » si le réservoir n'a pas été rempli
 ];
 
 // Index 0-based des colonnes dans les tableaux getValues()
@@ -149,6 +150,7 @@ const IDX_MODIFIED = 16;  // Q — S5
 const IDX_DELETED  = 17;  // R — S3
 const IDX_EMAIL    = 18;  // S — U7
 const IDX_COUT     = 19;  // T — W71 coût exact du plein
+const IDX_PARTIEL  = 20;  // U — W111 plein partiel (« Oui » ou vide)
 
 // U7 — Une ligne appartient-elle au compte ? Les lignes héritées sans email
 // (avant migration) sont rattachées au propriétaire (OWNER_EMAIL, défini dans Auth.gs).
@@ -165,6 +167,7 @@ function ensureSyncColumns_(sheet) {
   if (lastCol < IDX_MODIFIED + 1) sheet.getRange(1, IDX_MODIFIED + 1).setValue('Modifié_le');
   if (lastCol < IDX_DELETED  + 1) sheet.getRange(1, IDX_DELETED  + 1).setValue('Supprimé');
   if (lastCol < IDX_COUT     + 1) sheet.getRange(1, IDX_COUT     + 1).setValue('Coût €');
+  if (lastCol < IDX_PARTIEL  + 1) sheet.getRange(1, IDX_PARTIEL  + 1).setValue('Plein partiel');
 }
 
 // Horodatage ISO local (timezone du classeur) — base de comparaison S5.
@@ -589,6 +592,7 @@ function appendPleinRow_(sheet, payload, sp, syncId, ownerEmail) {
   // W9 — Upload photo ticket vers Drive si fournie
   const photo = uploadTicketPhoto_(payload.ticketPhoto);
   const photoUrl = photo.url;
+  ensureSyncColumns_(sheet);   // en-tête U présent avant la 1re ligne qui l'utilise
 
   sheet.appendRow([
     new Date(),                                         // A — Horodatage
@@ -611,6 +615,7 @@ function appendPleinRow_(sheet, payload, sp, syncId, ownerEmail) {
     '',                                                 // R — Supprimé (S3, actif)
     ownerEmail,                                         // S — U7 email du compte
     payload.cout ? Number(payload.cout) : '',           // T — W71 coût exact du plein
+    consoEstPartiel(payload.partiel) ? 'Oui' : '',      // U — W111 plein partiel
   ]);
   // W9 — l'échec d'envoi de la photo est renvoyé au client (le plein, lui, est enregistré).
   if (photo.error) return jsonResponse({ success: true, sync_id: syncId, photoError: photo.error });
@@ -819,6 +824,10 @@ function handleUpdatePlein(ss, payload, email) {
     }
     // T — coût exact (W71)
     sheet.getRange(row, IDX_COUT + 1).setValue(payload.cout ? Number(payload.cout) : '');
+    // U — plein partiel (W111) ; une app pas encore à jour n'envoie pas le champ : inchangé
+    if (payload.partiel !== undefined) {
+      sheet.getRange(row, IDX_PARTIEL + 1).setValue(consoEstPartiel(payload.partiel) ? 'Oui' : '');
+    }
     // P — W9 : nouvelle photo de ticket jointe à la modification
     const photo = uploadTicketPhoto_(payload.ticketPhoto);
     if (photo.url) sheet.getRange(row, IDX_PHOTO + 1).setValue(photo.url);
@@ -977,6 +986,8 @@ function handleBulkAdd(ss, rows) {
       '',                                                      // P — Photo ticket
       modAt,                                                   // Q — Modifié_le (S5)
       '',                                                      // R — Supprimé (S3)
+      '', '',                                                  // S, T — Email, Coût €
+      consoEstPartiel(row.partiel) ? 'Oui' : '',               // U — W111
     ]);
 
     existingIds.add(row.sync_id);
@@ -1057,6 +1068,9 @@ function handleBulkUpdate(ss, rows) {
 
       sheet.getRange(it.sheetRow, 2, 1, colsBtoO.length).setValues([colsBtoO]);
       sheet.getRange(it.sheetRow, IDX_MODIFIED + 1).setValue(incomingMod);  // Q
+      if (row.partiel !== undefined) {                                      // U — W111
+        sheet.getRange(it.sheetRow, IDX_PARTIEL + 1).setValue(consoEstPartiel(row.partiel) ? 'Oui' : '');
+      }
       updated++;
 
     } else {
@@ -1067,6 +1081,8 @@ function handleBulkUpdate(ss, rows) {
         '',                                                       // P — Photo ticket
         incomingMod,                                              // Q — Modifié_le
         '',                                                       // R — Supprimé
+        '', '',                                                   // S, T — Email, Coût €
+        consoEstPartiel(row.partiel) ? 'Oui' : '',                // U — W111
       ]);
       info[row.sync_id] = { sheetRow: sheet.getLastRow(), modAt: incomingMod, deleted: false };
       added++;
@@ -1462,23 +1478,17 @@ function statsMonthKey_(d) {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
 }
 
-// Surconso E85 dynamique = avg(conso E85) / avg(conso SP98) − 1 (repli 0.2)
+// Pleins normalisés des stats → pleins du calcul de conso (Conso.gs).
+function statsPleinsConso_(recs) {
+  return recs.map(r => ({
+    ref: r, veh: r.veh, date: r.date, type: r.fuel, km: r.km, litres: r.litres,
+    cout: r.cout > 0 ? r.cout : r.litres * r.prix, partiel: r.partiel
+  }));
+}
+
+// Surconso E85 dynamique (Conso.gs, bornée) ; repli 0.2
 function statsComputeSurconso_(recs) {
-  const sorted = recs.filter(r => Number(r.km) > 0)
-    .sort((a, b) => (a.date ? a.date.getTime() : 0) - (b.date ? b.date.getTime() : 0));
-  const e85 = [], s98 = [];
-  for (let i = 1; i < sorted.length; i++) {
-    const dk = Number(sorted[i].km) - Number(sorted[i - 1].km);
-    const lit = Number(sorted[i].litres);
-    if (dk <= 0 || lit <= 0) continue;
-    const conso = (lit / dk) * 100;
-    if (sorted[i].fuel === 'E85') e85.push(conso);
-    else if (sorted[i].fuel === 'SP98') s98.push(conso);
-  }
-  if (!e85.length || !s98.length) return DEFAULT_SURCONSO_GS;
-  const avg = a => a.reduce((s, v) => s + v, 0) / a.length;
-  const s = avg(e85) / avg(s98) - 1;
-  return isFinite(s) && s > 0 ? s : DEFAULT_SURCONSO_GS;
+  return consoSurconso(consoMesures(statsPleinsConso_(recs))) || DEFAULT_SURCONSO_GS;
 }
 
 function handleStats(e) {
@@ -1494,7 +1504,7 @@ function handleStats(e) {
   const data  = sheet.getDataRange().getValues();
 
   const cache    = CacheService.getScriptCache();
-  const cacheKey = 'stats_v2|' + email + '|' + veh + '|' + year + '|' + data.length;
+  const cacheKey = 'stats_v3|' + email + '|' + veh + '|' + year + '|' + data.length;
   const cached   = cache.get(cacheKey);
   if (cached) return jsonResponse(JSON.parse(cached));
 
@@ -1505,13 +1515,15 @@ function handleStats(e) {
   const iDate = idx('Date'), iType = idx('Type'), iKm = idx('Km compteur'),
         iLit = idx('Nb. Litres'), iPrix = idx('Prix €/L'),
         iVeh = idx('Véhicule'), iStation = idx('Station essence'),
-        iSP98 = idx('SP98 station (€/L)'), iHoro = idx('Horodatage');
+        iSP98 = idx('SP98 station (€/L)'), iHoro = idx('Horodatage'),
+        iPartiel = idx('Plein partiel'), iCout = idx('Coût €');
 
   // Normalisation des lignes (filtre véhicule optionnel)
   const recs = [];
   for (let r = 1; r < data.length; r++) {
     const row = data[r];
     if (!_rowBelongsTo_(row[IDX_EMAIL], email)) continue;   // U7 — pleins du compte uniquement
+    if (String(row[IDX_DELETED] || '').trim() !== '') continue;   // pleins supprimés exclus
     const vname = iVeh >= 0 ? String(row[iVeh] || '') : '';
     if (veh && vname !== veh) continue;
     const d = statsParseDate_(iDate >= 0 ? row[iDate] : (iHoro >= 0 ? row[iHoro] : ''));
@@ -1522,6 +1534,8 @@ function handleStats(e) {
       litres: Number(iLit >= 0 ? row[iLit] : 0) || 0,
       prix: Number(iPrix >= 0 ? row[iPrix] : 0) || 0,
       sp98: Number(iSP98 >= 0 ? row[iSP98] : 0) || 0,
+      cout: iCout >= 0 ? Number(row[iCout]) || 0 : 0,
+      partiel: iPartiel >= 0 ? row[iPartiel] : '',
       veh: vname,
       station: iStation >= 0 ? String(row[iStation] || '').trim() : ''
     });
@@ -1559,20 +1573,15 @@ function handleStats(e) {
 
   // KPIs de l'année cible
   const yearRecs = recs.filter(r => r.date && r.date.getFullYear() === anneeCible);
-  const kmByVehYear = {}, stationCnt = {};
+  const stationCnt = {};
   let litresY = 0, costY = 0;
   yearRecs.forEach(r => {
     litresY += r.litres;
     costY   += r.litres * r.prix;
     if (r.station) stationCnt[r.station] = (stationCnt[r.station] || 0) + 1;
-    if (r.km > 0) {
-      const o = kmByVehYear[r.veh] || (kmByVehYear[r.veh] = { min: r.km, max: r.km });
-      if (r.km < o.min) o.min = r.km;
-      if (r.km > o.max) o.max = r.km;
-    }
   });
-  let kmY = 0;
-  Object.keys(kmByVehYear).forEach(v => { kmY += kmByVehYear[v].max - kmByVehYear[v].min; });
+  const kmY = consoKmPeriode(statsPleinsConso_(recs),
+    new Date(anneeCible, 0, 1).getTime(), new Date(anneeCible + 1, 0, 1).getTime());
   let topStation = '', topN = -1;
   Object.keys(stationCnt).forEach(s => { if (stationCnt[s] > topN) { topN = stationCnt[s]; topStation = s; } });
 
@@ -1585,8 +1594,9 @@ function handleStats(e) {
     station: topStation
   };
 
-  // Comparatif par véhicule (km = max−min compteur, conso & coût /100 km)
+  // Comparatif par véhicule (conso & coût /100 km : mesures « plein à plein », Conso.gs)
   const vAgg = {};
+  const mesures = consoMesures(statsPleinsConso_(recs));
   recs.forEach(r => {
     if (!r.veh) return;
     const o = vAgg[r.veh] || (vAgg[r.veh] = { litres: 0, cost: 0, min: null, max: null });
@@ -1600,13 +1610,14 @@ function handleStats(e) {
   const vehicles = Object.keys(vAgg).map(v => {
     const o = vAgg[v];
     const dist = (o.min !== null && o.max !== null) ? o.max - o.min : 0;
+    const tot  = consoTotaux(mesures.filter(m => m.veh === v.trim()));
     return {
       nom: v,
       litres: Math.round(o.litres * 10) / 10,
       cost: Math.round(o.cost),
       km: dist,
-      consoPer100: dist > 0 ? Math.round(o.litres / dist * 100 * 100) / 100 : 0,
-      costPer100:  dist > 0 ? Math.round(o.cost   / dist * 100 * 100) / 100 : 0
+      consoPer100: Math.round(tot.conso   * 100) / 100,
+      costPer100:  Math.round(tot.cout100 * 100) / 100
     };
   }).filter(x => x.km > 0).sort((a, b) => a.costPer100 - b.costPer100);
 

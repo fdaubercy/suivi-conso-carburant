@@ -12,6 +12,7 @@ import { getAllRecords } from './historique.js';
 import { renderComparatif } from './comparatif.js';
 import { getCachedServerStats, getServerStats } from './statsApi.js';
 import { isAuthed } from './auth.js';
+import { computeConsoMoy } from './refmodel.js';
 import { refreshDashboard, sheetEditUrl } from './dashboardApi.js';
 import { MONTHS_WINDOW, matchType, refShortOf,
          getKitPrix, getCoutTotalConversion,
@@ -53,14 +54,8 @@ function computeStats() {
 
   const fuelKey  = state.currentType;
   const fuelCfg  = FUEL_CONFIG[fuelKey];
-  const byFuel   = byVeh.filter(r => matchType(r.Type, fuelKey));
 
-  const kmsFuel = byFuel
-    .map(r => Number(r['Km compteur'] || 0))
-    .filter(n => isFinite(n) && n > 0);
-  const kmDeltaFuel     = kmsFuel.length > 1 ? Math.max(...kmsFuel) - Math.min(...kmsFuel) : 0;
-  const totalLitresFuel = byFuel.reduce((s, r) => s + (Number(r['Nb. Litres']) || 0), 0);
-  const consoFuel       = kmDeltaFuel > 0 ? (totalLitresFuel / kmDeltaFuel) * 100 : 0;
+  const consoFuel = computeConsoMoy(byVeh, fuelKey);
 
   const recentFuel = recent.filter(r => matchType(r.Type, fuelKey));
   const prixMoyenF = recentFuel.length
@@ -137,7 +132,6 @@ function computeStats() {
     fuelShort: fuelCfg?.short || '',
     conso: consoFuel,
     coutPer100,
-    nbPleinsFuel: byFuel.length,
     totalCout,
     econBrute,
     econNette,
@@ -174,13 +168,13 @@ export function renderStats() {
   const netSign    = s.econNette > 0 ? '+' : '';
   const fuelTag    = s.fuelShort ? '<span class="stat-tag">' + s.fuelShort + '</span>' : '';
 
-  const consoCell = s.nbPleinsFuel > 1
+  const consoCell = s.conso > 0
     ? `<div class="stat-val">${s.conso.toFixed(1)}</div>
        <div class="stat-unit">L / 100 km ${fuelTag}</div>`
     : `<div class="stat-val">—</div>
        <div class="stat-unit">L / 100 km ${fuelTag}</div>`;
 
-  const coutCell = s.nbPleinsFuel > 1
+  const coutCell = s.coutPer100 > 0
     ? `<div class="stat-val">${s.coutPer100.toFixed(1)} €</div>
        <div class="stat-unit">/ 100 km ${fuelTag}</div>`
     : `<div class="stat-val">—</div>
