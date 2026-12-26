@@ -13,6 +13,8 @@ import { renderComparatif } from './comparatif.js';
 import { getCachedServerStats, getServerStats } from './statsApi.js';
 import { isAuthed } from './auth.js';
 import { computeConsoMoy } from './refmodel.js';
+import { estConverti, getFiche } from './fiche.js';
+import { getDepensesTotal } from './depenses.js';
 import { refreshDashboard, sheetEditUrl } from './dashboardApi.js';
 import { MONTHS_WINDOW, matchType, refShortOf,
          getKitPrix, getCoutTotalConversion,
@@ -102,12 +104,13 @@ function computeStats() {
   const econBrute = totCoutRefEquiv - totCoutE85;    // = J30 (J29 − B35)
   const kitPrix   = getKitPrix(veh);                 // = B6 (boîtier seul), par véhicule
   // X68/W91 — économie nette sur le COÛT TOTAL de conversion (pas le boîtier seul),
-  // rattaché au véhicule courant (postes fixes + dépenses d'entretien).
+  // rattaché au véhicule courant (postes fixes + dépenses E85, hors entretien courant).
   const coutTotalConversion = getCoutTotalConversion(veh);
   const econNette = econBrute - coutTotalConversion; // = J31 (sur COUT_TOTAL)
   // W94 — date de rentabilité = médiane rythme moyen / N derniers pleins E85 (= Excel J11).
   const projection = computeProjectionRenta(byVeh, {
     econBrute, cout: coutTotalConversion, n: getProjNbRecents(), ecoOf: r => ecoParPlein.get(r),
+    dateConversion: getFiche(veh).date_conversion,
   });
 
   // W89 (A1) — durée d'usage E85 (1er → dernier plein E85), en mois, pour projeter
@@ -137,6 +140,9 @@ function computeStats() {
     econNette,
     kitPrix,
     coutTotalConversion,
+    // W113 — rien à comparer : ni conversion, ni plein E85 (ex. diesel)
+    sansE85: !e85Pleins.length && (veh ? !estConverti(veh, byVeh) : !(coutTotalConversion > 0)),
+    entretienCourant: veh ? getDepensesTotal(veh, 'courant') : 0,
     surconso,
     refKey: rm.refKey,
     refShort: refShortOf(rm.refKey),
@@ -180,6 +186,21 @@ export function renderStats() {
     : `<div class="stat-val">—</div>
        <div class="stat-unit">/ 100 km ${fuelTag}</div>`;
 
+  const brutCell = s.sansE85
+    ? `<div class="stat">
+        <div class="stat-val">—</div>
+        <div class="stat-unit">non converti à l'E85</div>
+      </div>`
+    : `<div class="stat ${bruteClass}">
+        <div class="stat-val">${bruteSign}${s.econBrute.toFixed(0)} €</div>
+        <div class="stat-unit">éco. brute vs ${s.refShort}</div>
+      </div>`;
+  const netBloc = s.sansE85 ? '' : `<div class="econ-net ${netClass}">
+      <span class="econ-net-label">💰 Économie nette</span>
+      <span class="econ-net-val">${netSign}${s.econNette.toFixed(0)} €</span>
+      <span class="econ-net-sub">brute ${s.econBrute.toFixed(0)} € − conversion ${s.coutTotalConversion.toFixed(2)} € · surconso +${Math.round(s.surconsoVsRef * 100)}% vs ${s.refShort} · total</span>
+    </div>`;
+
   el.innerHTML = `
     <div class="stats-grid">
       <div class="stat">${consoCell}</div>
@@ -188,18 +209,12 @@ export function renderStats() {
         <div class="stat-val">${s.totalCout.toFixed(0)} €</div>
         <div class="stat-unit">dépensés ${MONTHS_WINDOW} mois</div>
       </div>
-      <div class="stat ${bruteClass}">
-        <div class="stat-val">${bruteSign}${s.econBrute.toFixed(0)} €</div>
-        <div class="stat-unit">éco. brute vs ${s.refShort}</div>
-      </div>
+      ${brutCell}
     </div>
     <div class="stats-sub">${s.nbPleins} plein(s) · ${s.vehiculeName} · ${MONTHS_WINDOW} derniers mois</div>
-    <div class="econ-net ${netClass}">
-      <span class="econ-net-label">💰 Économie nette</span>
-      <span class="econ-net-val">${netSign}${s.econNette.toFixed(0)} €</span>
-      <span class="econ-net-sub">brute ${s.econBrute.toFixed(0)} € − conversion ${(s.coutTotalConversion ?? s.kitPrix).toFixed(2)} € · surconso +${Math.round(s.surconsoVsRef * 100)}% vs ${s.refShort} · total</span>
-    </div>
-    ${buildRentaBar(s)}
+    ${netBloc}
+    ${s.entretienCourant > 0 ? `<div class="stats-sub">🧾 Entretien courant : ${s.entretienCourant.toFixed(0)} € (hors calcul E85)</div>` : ''}
+    ${s.sansE85 ? '' : buildRentaBar(s)}
     ${buildCO2Tile(s)}
     ${buildCo2Annuel()}
     ${buildCo2Monthly()}

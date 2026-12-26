@@ -19,6 +19,8 @@ Un classeur **Excel `.xlsm`** se synchronise de façon bidirectionnelle avec le 
 | `utils.js` | Fonctions pures (haversine, `odsUrl`, formatage) |
 | `ui.js` | Helpers DOM |
 | `auth.js` | U7 — comptes Google (GIS / « Sign in with Google »), JWT en localStorage, événement `auth-changed` |
+| `comptes.js` | W96 — données de l'appareil rangées par compte. **Toute nouvelle clé localStorage personnelle doit être ajoutée à `CLES_COMPTE`** (ou `CLES_CACHE`) |
+| `fiche.js` | W113 — fiche véhicule (carburant, réservoir, conversion) rangée dans la map `conversion_veh` ; `estConverti()` décide si le coût du kit s'applique |
 | `formulaire.js` | Soumission plein, brouillon auto-save, dictée vocale km, `idToken` dans le payload |
 | `historique.js` | 5 derniers pleins + historique complet + sync différentielle + CSV export |
 | `conso.js` | W111 — LE calcul de conso plein à plein (mesures, moyennes, surconso, km d'une période). Aucun autre module ne recalcule une conso |
@@ -45,6 +47,7 @@ Un classeur **Excel `.xlsm`** se synchronise de façon bidirectionnelle avec le 
 
 ## Synchronisation bidirectionnelle Excel ↔ GAS
 - Conso (W111) : toute évolution de `js/conso.js` se reporte dans `vba/modConso.bas` ; cas communs dans `tests/fixtures/conso-cas.json` et `modTests.Test_Mesures`.
+- Dépenses (W114) : `DEPENSE_CAT_E85` (`js/config.js`) et `CATEGORIES_E85` (`modSyncDepenses`) doivent rester identiques.
 - « Plein partiel » : col U de `_ImportGS`, colonne cherchée **par son nom** dans `GS_Pleins`.
 - Déduplication : `sync_id` (UUID, col O de `_ImportGS`).
 - Conflits : last-write-wins par horodatage (col Q Excel `Modifie_local` vs col Q GAS `Modifié_le`).

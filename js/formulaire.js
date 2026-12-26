@@ -2,7 +2,7 @@
 import { FUEL_CONFIG, FUEL_KEYS, GAS_URL, APP_TOKEN, DRAFT_KEY, CLIENT_ID_KEY } from './config.js';
 import { state } from './state.js';
 import { setAutreStatus, hideCpSearch, setSubmitState, showFeedback, computeTriplet, clearFieldWarnings, deverrouillerScan } from './ui.js';
-import { _buildTypeToggle, _updateHeaderBadges } from './carburant.js';
+import { _buildTypeToggle, _updateHeaderBadges, setType } from './carburant.js';
 import { fetchPricesNearUser, fetchPricesAtCoords, fetchNearestE85Price, fetchStationPricesSilent, evalRentabiliteE85 } from './prix.js';
 import { cancelOsmEnrich } from './osm.js';
 import { getStationCoords } from './stationsmap.js';
@@ -15,6 +15,7 @@ import { getStationPricesAt, applyHistPriceToForm } from './secteur.js';
 import { queuePlein, updateOfflineBadge } from './offline.js';
 import { getIdToken, isAuthed, authEnabled, promptLogin, sessionExpiree } from './auth.js';
 import { consoEstPartiel } from './conso.js';
+import { alerteReservoir, carburantUsuel } from './fiche.js';
 
 /* ─── W111 : case « plein partiel » (réservoir non rempli) ─── */
 const _partiel = () => !!document.getElementById('fPartiel')?.checked;
@@ -124,6 +125,7 @@ export function clearDraft() {
  * Appelée sur oninput de fDate, fKm, fLitres.
  */
 export function checkDuplicate() {
+  onLitresInput();
   const warn   = document.getElementById('dupeWarn');
   if (!warn) return;
 
@@ -177,6 +179,25 @@ export function onKmInput() {
     el.textContent = '✓ +' + (km - lastKm).toLocaleString('fr-FR') + ' km depuis le dernier plein';
     el.className   = 'km-warn ok';
   }
+}
+
+/** W113 — signale des litres supérieurs au réservoir du véhicule (fiche). */
+export function onLitresInput() {
+  const el = document.getElementById('litresWarn');
+  if (!el) return;
+  const msg = alerteReservoir(document.getElementById('fLitres').value);
+  el.textContent = msg;
+  el.className = 'km-warn' + (msg ? ' err' : '');
+}
+
+/** W113 — propose le carburant du véhicule (fiche), sans toucher à un prix déjà saisi. */
+export function proposerCarburant() {
+  if (_editRecord) return;
+  const prix = document.getElementById('fPrix')?.value;
+  const saisi = prix && Number(prix) !== Number(state._stationPrices[state.currentType]);
+  if (saisi || document.getElementById('fLitres')?.value) return;
+  const cle = carburantUsuel(state.currentVehiculeNom, getAllRecords());
+  if (cle && cle !== state.currentType) setType(cle);
 }
 
 export function onStationChange() {
@@ -624,6 +645,7 @@ export function resetForm() {
   document.getElementById('fDate').value = n.getFullYear() + '-' + String(n.getMonth()+1).padStart(2,'0') + '-' + String(n.getDate()).padStart(2,'0');
   ['fKm', 'fLitres', 'fCout', 'fAutre'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   setPartiel(false);
+  onLitresInput();
   const fp = document.getElementById('fPrix'); fp.value = ''; fp.placeholder = FUEL_CONFIG[state.currentType].ph; fp.classList.remove('autofilled');
   document.getElementById('stationSel').value = '';
   document.getElementById('nearbyList').style.display = 'none';

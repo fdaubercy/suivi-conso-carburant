@@ -13,6 +13,7 @@ import { computeConsoMoy, buildRefModel, mesuresConso } from './refmodel.js';
 import { consoSurconso } from './conso.js';
 import { getAllRecords } from './historique.js';
 import { getConvField, getDepensesTotal } from './depenses.js';
+import { estConverti } from './fiche.js';
 import { state } from './state.js';
 
 /* ─── Constantes partagées ─── */
@@ -59,15 +60,26 @@ export function getKitPrix(veh = state.currentVehiculeNom) {
 }
 
 /* ─── W91 — Coût TOTAL de conversion pour un véhicule (= COUT_TOTAL Excel) ───
-   boîtier + pose + carte grise + assurance − aide + Σ dépenses d'entretien
-   du véhicule (borné ≥ 0). Postes fixes par véhicule avec repli global. */
-export function getCoutTotalConversion(veh = state.currentVehiculeNom) {
+   boîtier + pose + carte grise + assurance − aide + Σ dépenses E85 du véhicule
+   (borné ≥ 0 ; W114 : l'entretien courant n'en fait pas partie). Postes fixes par
+   véhicule avec repli global. W113 : 0 pour un véhicule non converti ; sans véhicule
+   choisi, somme des véhicules présents dans les pleins. */
+export function getCoutTotalConversion(veh = state.currentVehiculeNom, records = getAllRecords()) {
+  if (!veh) {
+    const noms = [...new Set(records.map(r => r['Véhicule'] || r['Vehicule'] || ''))];
+    if (noms.some(Boolean)) return noms.reduce((s, n) => s + _coutConversion(n, records), 0);
+  }
+  return _coutConversion(veh, records);
+}
+
+function _coutConversion(veh, records) {
+  if (!estConverti(veh, records)) return 0;
   const total = getConvField('kit_prix', veh)
     + getConvField('cout_pose', veh)
     + getConvField('cout_carte_grise', veh)
     + getConvField('surcout_assurance', veh)
     - getConvField('aide_deduite', veh)
-    + getDepensesTotal(veh);
+    + getDepensesTotal(veh, 'e85');
   return Math.max(0, total);
 }
 

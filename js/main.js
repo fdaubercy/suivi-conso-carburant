@@ -2,7 +2,7 @@
    Suivi Conso E85 — Point d'entrée v3.11.0.1
    ES Module : chargé en defer automatique
 ═══════════════════════════════════════ */
-import { APP_VERSION, FUEL_CONFIG } from './config.js';
+import { APP_VERSION, FUEL_CONFIG, DRAFT_KEY } from './config.js';
 import { state }       from './state.js';
 import { computeTriplet, showFeedback }  from './ui.js';
 import { showStationPopup } from './itineraire.js';
@@ -16,13 +16,13 @@ import { _buildTypeToggle, setType, registerPriceCallback, initTypeToggle } from
 import { fetchPricesNearUser, fetchPricesByCP } from './prix.js';
 import { geolocate, pickStation, highlightNearbyItem, initNearbyList } from './geo.js';
 import { onAutreInput, setRadius } from './recherche.js';
-import { onStationChange, onKmInput, submitForm, checkDuplicate, saveDraft, restoreDraft, initVoiceKm, beginEditPlein, cancelEditPlein } from './formulaire.js';
+import { onStationChange, onKmInput, submitForm, checkDuplicate, saveDraft, restoreDraft, initVoiceKm, beginEditPlein, cancelEditPlein, onLitresInput, proposerCarburant } from './formulaire.js';
 import { chargerStations, mergeHistoryStations } from './stations.js';
 import { initTheme, toggleTheme } from './theme.js';
 import { chargerHistorique, dupliquerDernier, voirTout, exportHistoriqueCSV, exportHistoriqueAllCSV, initCsvSepSetting, initHistoireFilters, initHistoireShare, initHistoireDelete, initHistoireEdit, getRecordByKey, getMaxKmForVehicule, getAllRecords, rerenderHistorique, renderFullHistory, setEcoProvider } from './historique.js';
 import { computeEcoByFill } from './statsParams.js';
 import { renderStats, getNextKmPrediction, initBilanSheet } from './stats.js';
-import { initSparkToggles, initKitSetting, initRentabiliteSettings, initBudgetSetting, initCo2ObjectifSetting, initRapport, refreshConversionInputs } from './statsSettings.js';
+import { initSparkToggles, initKitSetting, initRentabiliteSettings, initBudgetSetting, initCo2ObjectifSetting, initRapport, refreshConversionInputs, initFiche } from './statsSettings.js';
 import { syncDepenses, getAllDepenses } from './depenses.js';
 import { initDepensesUI, renderDepenses } from './depensesUI.js';
 import { reconcilierVehicules } from './vehiculesSync.js';
@@ -96,6 +96,8 @@ if (persoAllowed()) chargerHistorique().then(() => {
   // Fusionne les stations vues dans l'historique avec la liste curée (GS)
   mergeHistoryStations(getAllRecords().map(r => r['Station essence']));
   syncVehicules();   // véhicules déduits des pleins (appareil neuf : liste vide)
+  refreshConversionInputs();   // W113 — « converti ou non » se déduit aussi des pleins
+  if (!localStorage.getItem(DRAFT_KEY)) proposerCarburant();
 
   // W37 — bilan annuel (les enregistrements sont disponibles)
   initWrapped();
@@ -180,6 +182,7 @@ window.addEventListener('auth-changed', () => {
   if (!navigator.onLine) return;
   chargerHistorique().then(() => {
     syncVehicules();
+    refreshConversionInputs();
     initWrapped();
     refreshBadges();
     renderHomeResume();
@@ -328,6 +331,7 @@ initComparatifExport(); // comparatif.js — W52 export CSV du comparatif véhic
 initSparkToggles();    // stats.js — W34 filtres sparkline multi-carburant
 initKitSetting();      // stats.js — prix du boitier (kit) pour l'economie nette
 initRentabiliteSettings(); // stats.js — X67/X68/X69 postes de cout + reference + projection
+initFiche();           // statsSettings.js — W113 fiche du véhicule
 initDepensesUI();      // depenses.js — W91 dépenses d'entretien par véhicule (liste + total)
 initBudgetSetting();   // stats.js — W39 objectif budget carburant mensuel
 initCo2ObjectifSetting(); // stats.js — W51 objectif CO₂ annuel évité
@@ -365,8 +369,11 @@ initIntegriteUI();     // integrite.js — contrôle d'intégrité des pleins (a
 
 /* U9 — Changement de véhicule GLOBAL (barre header, select saisie, ajout/suppression)
    → re-render de toutes les vues filtrées par véhicule (source : 'vehicule-changed'). */
+window.addEventListener('fiche-modifiee', () => { onLitresInput(); proposerCarburant(); });
 window.addEventListener('vehicule-changed', () => {
   onKmInput();            // km de référence dépend du véhicule
+  onLitresInput();        // W113 — réservoir du véhicule
+  proposerCarburant();    // W113 — carburant de la fiche
   refreshConversionInputs(); // W91 — coûts de conversion du nouveau véhicule
   renderDepenses();       // W91 — dépenses d'entretien du nouveau véhicule
   renderStats();          // KPIs / prédiction / CO₂ / bilan
