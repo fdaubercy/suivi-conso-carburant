@@ -8,10 +8,10 @@
    Données / synchro : js/depenses.js.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { DEPENSE_CATEGORIES } from './config.js';
+import { DEPENSE_CATEGORIES, DEPENSE_CAT_E85 } from './config.js';
 import { state } from './state.js';
 import { getDepenses, getDepensesTotal, getDepensesSupprimees, addDepense,
-         removeDepense, restoreDepense, pushDepenses, todayISO,
+         removeDepense, restoreDepense, setDepenseCategorie, pushDepenses, todayISO,
          normaliserDateDepense } from './depenses.js';
 
 export const UNDO_DELAY_MS = 10000;
@@ -42,6 +42,29 @@ function _span(cls, text) {
   return s;
 }
 
+/** W114 — remplit un <select> de catégories, groupées par nature. */
+function _optionsCategories(sel) {
+  const groupe = (label, cats) => {
+    const g = document.createElement('optgroup');
+    g.label = label;
+    cats.forEach(c => g.appendChild(new Option(c, c)));
+    sel.appendChild(g);
+  };
+  groupe('Entretien courant', DEPENSE_CATEGORIES.filter(c => !DEPENSE_CAT_E85.includes(c)));
+  groupe('Conversion E85', DEPENSE_CAT_E85);
+}
+
+function _selectCategorie(dep) {
+  const sel = document.createElement('select');
+  const cat = dep.categorie || 'Autre';
+  sel.className = 'depense-cat depense-cat-' + cat.toLowerCase().replace(/\s+/g, '-');
+  sel.dataset.catId = dep.id;
+  sel.setAttribute('aria-label', 'Catégorie de la dépense « ' + (dep.intitule || 'sans intitulé') + ' »');
+  _optionsCategories(sel);
+  sel.value = cat;
+  return sel;
+}
+
 function _row(dep) {
   const li = document.createElement('li');
   li.className = 'depense-item';
@@ -57,8 +80,7 @@ function _row(dep) {
   del.setAttribute('aria-label', 'Supprimer la dépense « ' + (dep.intitule || 'sans intitulé') + ' »');
   del.textContent = '🗑';
 
-  li.append(_span('depense-cat depense-cat-' + (dep.categorie || 'Autre').toLowerCase(), dep.categorie || 'Autre'),
-            main, _span('depense-montant', _fmtEur(Number(dep.montant) || 0)), del);
+  li.append(_selectCategorie(dep), main, _span('depense-montant', _fmtEur(Number(dep.montant) || 0)), del);
   return li;
 }
 
@@ -101,7 +123,7 @@ export function renderDepenses(veh = state.currentVehiculeNom) {
   const vehLbl  = document.getElementById('depensesVehLabel');
   const addBox  = document.getElementById('depenseAdd');
 
-  if (vehLbl) vehLbl.textContent = veh ? '— ' + veh : '— aucun véhicule sélectionné';
+  if (vehLbl) vehLbl.textContent = veh || 'aucun véhicule sélectionné';
   if (addBox) addBox.classList.toggle('hidden', !veh);
 
   if (list) {
@@ -119,6 +141,10 @@ export function renderDepenses(veh = state.currentVehiculeNom) {
     }
   }
   if (totalEl) totalEl.textContent = _fmtEur(getDepensesTotal(veh));
+  const e85El = document.getElementById('depensesTotalE85');
+  if (e85El) e85El.textContent = _fmtEur(getDepensesTotal(veh, 'e85'));
+  const courEl = document.getElementById('depensesTotalCourant');
+  if (courEl) courEl.textContent = _fmtEur(getDepensesTotal(veh, 'courant'));
   _renderCorbeille(veh);
 }
 
@@ -177,9 +203,7 @@ export function supprimerDepenseAvecConfirmation(dep) {
 /** Câble le mini-formulaire d'ajout, la suppression, l'annulation et la corbeille. À appeler une fois. */
 export function initDepensesUI() {
   const cat = document.getElementById('depCategorie');
-  if (cat && !cat.options.length) {
-    DEPENSE_CATEGORIES.forEach(c => cat.add(new Option(c, c)));
-  }
+  if (cat && !cat.options.length) _optionsCategories(cat);
   const dateEl = document.getElementById('depDate');
   if (dateEl && !dateEl.value) dateEl.value = todayISO();
 
@@ -220,6 +244,14 @@ export function initDepensesUI() {
       if (!btn) return;
       const dep = getDepenses(state.currentVehiculeNom).find(d => d.id === btn.dataset.delId);
       supprimerDepenseAvecConfirmation(dep);
+    });
+    list.addEventListener('change', e => {
+      const id = e.target.dataset?.catId;
+      const it = id && setDepenseCategorie(id, e.target.value);
+      if (!it) return;
+      pushDepenses([it]);
+      renderDepenses(state.currentVehiculeNom);
+      _refreshStats();
     });
   }
 

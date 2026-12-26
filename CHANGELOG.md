@@ -4,6 +4,20 @@ Toutes les modifications notables de ce projet sont documentées ici.
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
+## [5.44.0.0] — 2026-12-26
+
+### Added
+- **Fiche du véhicule (W113)** : carburant d'origine, réservoir, conversion E85 (automatique, converti, non converti) et date de conversion, dans Réglages. Le carburant de la fiche est proposé à la saisie, des litres supérieurs de plus de 10 % au réservoir sont signalés, et la date de conversion fixe le départ de la projection de rentabilité. Enregistrée dans la clé `conversion_veh` déjà synchronisée : aucun redéploiement du script Google.
+- **Dépenses E85 ou courantes (W114)** : nouvelle catégorie « Entretien E85 » ; la catégorie d'une dépense se change dans la liste. Les totaux « Conversion E85 » et « Entretien courant » sont affichés séparément, dans leur propre bloc de Réglages.
+
+### Changed
+- **Économie nette** : seules les dépenses « Kit » et « Entretien E85 » en sont déduites. L'entretien courant déjà saisi n'est donc plus compté ; reclasser en « Entretien E85 » ce qui vient de la conversion. Même règle dans Excel (`COUT_TOTAL`, `modRentabilite`), à installer dans le classeur.
+- **« Tous les véhicules »** : le coût de conversion est la somme de ceux des véhicules convertis.
+
+### Fixed
+- **Véhicule non converti** : un diesel n'hérite plus du coût du kit (-515 € affichés). Les stats indiquent « non converti à l'E85 ».
+- **Appareil partagé entre comptes (W96)** : véhicules, dépenses, réglages, alertes et historique sont rangés par compte à la déconnexion ou au changement de compte (`js/comptes.js`), et rendus à la reconnexion. Une session expirée ne change rien. La suppression d'un compte n'efface plus les données des autres comptes de l'appareil.
+
 ## [5.43.0.0] — 2026-12-26
 
 ### Added

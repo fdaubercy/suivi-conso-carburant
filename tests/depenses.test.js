@@ -116,7 +116,8 @@ describe('getCoutTotalConversion — intégration par véhicule (W91)', () => {
     setConvField('kit_prix', 'Clio', 500);
     setConvField('cout_pose', 'Clio', 200);
     setConvField('aide_deduite', 'Clio', 100);
-    addDepense({ vehicule: 'Clio', intitule: 'Vidange', montant: 80 });
+    addDepense({ vehicule: 'Clio', categorie: 'Kit', intitule: 'Sonde', montant: 80 });
+    addDepense({ vehicule: 'Clio', categorie: 'Entretien', intitule: 'Vidange', montant: 45 });   // W114 — courant : hors coût
     // 500 + 200 + 0 + 0 − 100 + 80 = 680
     expect(getCoutTotalConversion('Clio')).toBe(680);
   });

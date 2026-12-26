@@ -4,7 +4,7 @@
    Dépend de stats.js (renderStats/renderRapportMensuel) + statsParams/statsCharts +
    config/historique/vehicules — pas de cycle (stats.js n'importe pas ce module). */
 import { ECART_REF_KEY, PROJ_NB_RECENTS_KEY,
-         CARBURANT_REF_KEY, DEFAULT_CARBURANT_REF, BUDGET_KEY, CO2_OBJECTIF_KEY,
+         CARBURANT_REF_KEY, DEFAULT_CARBURANT_REF, BUDGET_KEY, CO2_OBJECTIF_KEY, FUEL_KEYS, FUEL_CONFIG,
          CONSO_DIESEL_REF_KEY, VEHICULE_DIESEL_REF_KEY } from './config.js';
 import { state } from './state.js';
 import { getVehicules } from './vehicules.js';
@@ -12,6 +12,7 @@ import { pushParam } from './parametres.js';
 import { getAllRecords, forceRefreshHistorique } from './historique.js';
 import { SPARK_COLORS, getBudgetMensuel, getObjectifCo2 } from './statsParams.js';
 import { convInputValue, setConvField } from './depenses.js';
+import { getFiche, setFicheField, estConverti } from './fiche.js';
 import { buildFuelSeries, loadSparkFuels, saveSparkFuels } from './statsSparkline.js';
 import { renderStats, renderRapportMensuel } from './stats.js';
 
@@ -82,6 +83,47 @@ export function refreshConversionInputs(veh = state.currentVehiculeNom) {
     const el = document.getElementById(id);
     if (el) el.value = convInputValue(field, veh);
   });
+  renderFiche(veh);
+}
+
+/* ─── W113 — Fiche du véhicule courant ─── */
+const FICHE_CHAMPS = [['ficheCarburant', 'carburant'], ['ficheReservoir', 'reservoir'],
+                      ['ficheConversion', 'conversion'], ['ficheDateConversion', 'date_conversion']];
+
+/** Repeuple la fiche et masque les coûts de conversion d'un véhicule non converti. */
+export function renderFiche(veh = state.currentVehiculeNom) {
+  const f = getFiche(veh);
+  FICHE_CHAMPS.forEach(([id, champ]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.value = f[champ];
+    el.disabled = !veh;
+  });
+  const lbl = document.getElementById('ficheVehLabel');
+  if (lbl) lbl.textContent = veh || 'aucun véhicule sélectionné';
+  const converti = !veh || estConverti(veh, getAllRecords());
+  document.getElementById('ficheDateRow')?.classList.toggle('hidden', !!veh && !converti);
+  document.getElementById('convCouts')?.classList.toggle('hidden', !converti);
+  document.getElementById('convNonConverti')?.classList.toggle('hidden', converti);
+}
+
+export function initFiche() {
+  const sel = document.getElementById('ficheCarburant');
+  if (sel && sel.options.length < 2) FUEL_KEYS.forEach(k => sel.add(new Option(FUEL_CONFIG[k].label, k)));
+  FICHE_CHAMPS.forEach(([id, champ]) => {
+    document.getElementById(id)?.addEventListener('change', e => {
+      const veh = state.currentVehiculeNom;
+      if (!veh) return;
+      setFicheField(champ, veh, e.target.value);
+      // Une date de conversion n'a pas de sens sur un véhicule déclaré non converti.
+      if (champ === 'conversion' && e.target.value === 'non') setFicheField('date_conversion', veh, '');
+      pushParam('conversion_veh');
+      renderFiche(veh);
+      window.dispatchEvent(new window.CustomEvent('fiche-modifiee', { detail: { vehicule: veh, champ } }));
+      renderStats();
+    });
+  });
+  renderFiche();
 }
 
 /**

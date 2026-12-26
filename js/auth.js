@@ -29,7 +29,8 @@
    connexion / déconnexion (écouté par main.js et router.js).
 ═══════════════════════════════════════════════════════════════════════ */
 
-import { GOOGLE_CLIENT_ID, AUTH_TOKEN_KEY, AUTH_PROFILE_KEY } from './config.js';
+import { GOOGLE_CLIENT_ID, AUTH_TOKEN_KEY, AUTH_PROFILE_KEY, COMPTE_ACTIF_KEY } from './config.js';
+import { activerCompte, rangerCompte } from './comptes.js';
 
 const PLACEHOLDER = 'REMPLACER_PAR_VOTRE_CLIENT_ID.apps.googleusercontent.com';
 const GSI_SRC     = 'https://accounts.google.com/gsi/client';
@@ -182,7 +183,16 @@ function _onCredential(resp) {
   const jwt = resp && resp.credential;
   const profile = jwt ? _profileFromJwt(jwt) : null;
   if (!profile) { console.warn('[auth] credential invalide'); return; }
+  // W96 — les données du compte précédent sont rangées AVANT que l'app ne se synchronise.
+  let change = false;
+  try { change = activerCompte(profile.email); }
+  catch (e) {
+    console.warn('[auth] changement de compte impossible :', e?.message || e);
+    alert('Connexion impossible : le stockage de cet appareil est plein.');
+    return;
+  }
   _saveSession(jwt, profile);
+  if (change) { window.location.reload(); return; }   // repart sans rien en mémoire de l'autre compte
   renderAuthSlot();
   _dispatch();
 }
@@ -218,12 +228,16 @@ export function promptLogin() {
 
 /** Déconnexion : purge la session, coupe la reconnexion auto, notifie l'app. */
 export function signOut() {
+  let range = false;
+  try { range = rangerCompte(getUser()?.email); }
+  catch (e) { console.warn('[auth] rangement du compte impossible :', e?.message || e); }
   _clearSession();
   try {
     if (window.google && window.google.accounts && window.google.accounts.id) {
       window.google.accounts.id.disableAutoSelect();
     }
   } catch { /* ignore */ }
+  if (range) { window.location.reload(); return; }   // W96 — vide aussi la mémoire de la page
   renderAuthSlot();
   _dispatch();
 }
@@ -281,10 +295,21 @@ export function initAuth() {
 let _initEnCours = null;
 
 let _ecouteReseau = false;
+let _ecouteCompte = false;
 
 async function _init() {
   renderAuthSlot();                       // état immédiat depuis le cache
   if (!authEnabled()) return;             // legacy : rien d'autre
+
+  // W96 — appareil déjà connecté avant cette version : ses données sont celles de ce compte.
+  try { activerCompte(getUser()?.email || sessionExpiree()); } catch { /* stockage indisponible */ }
+  if (!_ecouteCompte) {
+    _ecouteCompte = true;
+    // Compte changé dans un autre onglet : celui-ci travaille sur les données de l'ancien.
+    window.addEventListener('storage', e => {
+      if (e.key === COMPTE_ACTIF_KEY && e.oldValue && e.newValue !== e.oldValue) window.location.reload();
+    });
+  }
 
   // Démarrage hors ligne : le SDK n'a pas pu se charger, on réessaie au retour du réseau.
   // Un chargement resté sans réponse (erreur passée avant notre écoute) est d'abord abandonné.

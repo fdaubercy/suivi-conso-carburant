@@ -25,6 +25,7 @@ import { GAS_URL, APP_TOKEN, KIT_PRIX_KEY, BUDGET_KEY, CO2_OBJECTIF_KEY,
          CARBURANT_REF_KEY, ECART_REF_KEY, PROJ_NB_RECENTS_KEY,
          CONSO_DIESEL_REF_KEY, VEHICULE_DIESEL_REF_KEY, CONV_BY_VEH_KEY,
          VEHICULES_SYNC_KEY } from './config.js';
+import { oublierCompte } from './comptes.js';
 import { getIdToken, isAuthed, authEnabled, getUser, signOut } from './auth.js';
 
 /* Mapping clé Sheet ↔ clé localStorage.
@@ -236,7 +237,8 @@ export function initCompteUI() {
       });
       const r = await resp.json().catch(() => ({}));
       if (r && r.success) {
-        try { localStorage.clear(); } catch { /* ignore */ }
+        // W96 — seulement ce compte : les données des autres comptes de l'appareil restent.
+        try { oublierCompte(getUser()?.email, 'suivi_e85_offline_queue'); } catch { /* ignore */ }
         signOut();
         alert('Votre compte et vos données ont été supprimés.');
         window.location.reload();
