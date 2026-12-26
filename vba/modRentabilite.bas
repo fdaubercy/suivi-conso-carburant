@@ -20,6 +20,12 @@ Option Explicit
 
 Private Const WS_SUIVI As String = "Suivi Carburant"
 
+' W113 : nombre de pleins E85 du vehicule selectionne (0 = vehicule non converti).
+Private Function NbPleinsE85() As String
+    NbPleinsE85 = "COUNTIFS(Tableau2[Type],""SuperEthanol E85"",Tableau2[V" & ChrW(233) & _
+                  "hicule],IF($B$3=""(tous)"",""*"",$B$3))"
+End Function
+
 '--- Point d'entree unique, re-executable -----------------------------------
 Public Sub InstallerParametresRentabilite()
     Dim ws As Worksheet
@@ -76,7 +82,7 @@ Private Sub EnsureCostBlock(ws As Worksheet)
     ' Notes (colonne O) - libelles d'aide, ecrasables
     SetLabel ws, 6, 15, ChrW(8592) & " 0 si pose DIY", False
     SetLabel ws, 10, 15, ChrW(8592) & " soustraite du total", False
-    SetLabel ws, 11, 15, ChrW(8592) & " bo" & ChrW(238) & "tier + postes " & ChrW(8722) & " aide + d" & ChrW(233) & "penses", False
+    SetLabel ws, 11, 15, ChrW(8592) & " bo" & ChrW(238) & "tier + postes " & ChrW(8722) & " aide + d" & ChrW(233) & "penses E85", False
     SetLabel ws, 13, 15, ChrW(8592) & " 0 = comparer au SP98", False
 
     ' Names classeur (crees si absents)
@@ -93,11 +99,15 @@ Private Sub EnsureCostBlock(ws As Worksheet)
 
     ' Formule cout total (Formula2 : evite l'intersection implicite @).
     ' W91c : l'entretien scalaire (COUT_ENTRETIEN) est remplace par la somme des
-    ' depenses d'entretien du vehicule selectionne (B3) via la table tblDepenses.
+    ' depenses du vehicule selectionne (B3) via la table tblDepenses.
+    ' W114 : seules les depenses E85 comptent (memes categories que l'app) ;
+    ' l'entretien courant n'est plus deduit. W113 : 0 sans plein E85.
     ws.Range("N11").Formula2 = _
-        "=MAX(0,COUT_BOITIER+COUT_POSE+COUT_CARTEGRISE+SURCOUT_ASSURANCE-AIDE_DEDUITE" & _
-        "+IFERROR(SUMIFS(tblDepenses[montant],tblDepenses[vehicule]," & _
-        "IF($B$3=""(tous)"",""*"",$B$3),tblDepenses[supprime],0),0))"
+        "=IF(" & NbPleinsE85() & "=0,0," & _
+        "MAX(0,COUT_BOITIER+COUT_POSE+COUT_CARTEGRISE+SURCOUT_ASSURANCE-AIDE_DEDUITE" & _
+        "+IFERROR(SUM(SUMIFS(tblDepenses[montant],tblDepenses[vehicule]," & _
+        "IF($B$3=""(tous)"",""*"",$B$3),tblDepenses[supprime],0," & _
+        "tblDepenses[categorie]," & modSyncDepenses.CATEGORIES_E85 & ")),0)))"
 
     ' Relabel du poste boitier dans le bloc parametres de gauche (A6)
     ws.Range("A6").value = "Co" & ChrW(251) & "t du bo" & ChrW(238) & "tier (kit) (" & ChrW(8364) & ")"
@@ -211,7 +221,8 @@ End Sub
 '--- Task 4 (X68) : reste a amortir & progression sur COUT_TOTAL ---------------
 Private Sub EnsureCoutTotalWiring(ws As Worksheet)
     ws.Range("B12").Formula2 = "=MAX(0,COUT_TOTAL-B11)"
-    ws.Range("J13").Formula2 = "=IFERROR(IF(COUT_TOTAL<=0,1,MIN(B11/COUT_TOTAL,1)),0)"
+    ' Vehicule sans plein E85 : 0 % et non 100 %.
+    ws.Range("J13").Formula2 = "=IFERROR(IF(" & NbPleinsE85() & "=0,0,IF(COUT_TOTAL<=0,1,MIN(B11/COUT_TOTAL,1))),0)"
 End Sub
 
 '--- Task 5 (X69) : date de rentabilite mediane (rythme moyen/recent) + marge --

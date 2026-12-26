@@ -104,7 +104,9 @@ Public Sub EnsureVueDepenses()
     Lbl ws.Range("B7"), "Total"
     ws.Range("C7").Formula2 = "=SUM(FILTER(tblDepenses[montant]," & OkVeh() & ",0))"
     ws.Range("C7").NumberFormat = FmtEuro()
-    ws.Range("D7").Formula2 = "=SUM(--(" & OkVeh() & "))&"" d" & ChrW(233) & "pense(s)"""
+    ws.Range("D7").Formula2 = "=SUM(--(" & OkVeh() & "))&"" d" & ChrW(233) & "pense(s), dont ""&ROUND(" & _
+        "SUM(" & OkVeh() & "*ISNUMBER(MATCH(tblDepenses[categorie]," & modSyncDepenses.CATEGORIES_E85 & ",0))" & _
+        "*tblDepenses[montant]),2)&"" " & ChrW(8364) & " pour l'E85"""
     ws.Range("C6:C7").Font.bold = True
     ws.Range("C6:C7").Font.Size = 13
     ws.Range("C6:C7").HorizontalAlignment = xlLeft

@@ -34,11 +34,13 @@ const isE85 = r => /e85|ethanol/i.test(String(r.Type || ''));
 
 /**
  * @param {object[]} records  pleins du périmètre (véhicule courant ou tous)
- * @param {{econBrute:number, cout:number, n:number, ecoOf:(r:object)=>number|undefined}} p
+ * @param {{econBrute:number, cout:number, n:number, ecoOf:(r:object)=>number|undefined,
+ *          dateConversion?:string}} p  dateConversion ('yyyy-mm-dd', fiche du véhicule) :
+ *          les km comptent depuis le dernier plein fait avant cette date.
  * @returns {null | {atteint:boolean, date:Date, margeJours:number, kmCible:number,
  *                   tauxMoyen:number, tauxRecent:number, rythmeKmJ:number, n:number}}
  */
-export function computeProjectionRenta(records, { econBrute, cout, n, ecoOf }) {
+export function computeProjectionRenta(records, { econBrute, cout, n, ecoOf, dateConversion }) {
   const rows = (records || [])
     .map(r => ({ r, km: kmOf(r), day: dayOf(r) }))
     .filter(x => x.km > 0 && !isNaN(x.day))
@@ -60,7 +62,9 @@ export function computeProjectionRenta(records, { econBrute, cout, n, ecoOf }) {
 
   // Taux moyen : depuis le plein qui précède le 1er plein E85 (pose du kit).
   const iFirst  = rows.indexOf(e85[0]);
-  const kmStart = iFirst > 0 ? rows[iFirst - 1].km : e85[0].km;
+  const jConv   = dateConversion ? dayOf({ Date: dateConversion }) : NaN;
+  const avant   = rows.filter(x => x.day <= jConv && x.day <= e85[0].day && x !== e85[0]).pop();
+  const kmStart = avant ? avant.km : iFirst > 0 ? rows[iFirst - 1].km : e85[0].km;
   const tauxMoyen = kmE85Max - kmStart > 0 ? econBrute / (kmE85Max - kmStart) : 0;
   if (!(tauxMoyen > 0)) return null;
 

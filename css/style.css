@@ -2481,7 +2481,7 @@ body.map-fs-open { overflow: hidden; }
 .nav-badge--dot { min-width:9px; width:9px; height:9px; padding:0; top:8px; left:calc(50% + 10px); }
 
 /* ═══════════════════════════════════════
-   W91 — Dépenses d'entretien (Réglages ▸ Conversion E85)
+   W91 — Dépenses du véhicule (Réglages)
    ═══════════════════════════════════════ */
 .depenses-veh { font-weight: 500; color: var(--text-muted); font-size: 12px; }
 .depense-add { margin: 4px 0 8px; }
@@ -2506,7 +2506,10 @@ body.map-fs-open { overflow: hidden; }
   background: var(--blue-light); color: var(--blue-mid);
 }
 .depense-cat-réparation { background: var(--red-light); color: var(--red); }
-.depense-cat-kit        { background: var(--green-light); color: var(--green); }
+.depense-cat-kit, .depense-cat-entretien-e85 { background: var(--green-light); color: var(--green); }
+select.depense-cat { border: 1px solid transparent; font-family: inherit; max-width: 112px; min-height: 28px; cursor: pointer; }
+select.depense-cat option, select.depense-cat optgroup { background: var(--white); color: var(--text); }
+.fiche-sel { width: auto; max-width: 180px; text-align: left; }
 .depense-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
 .depense-titre {
   font-size: 14px; font-weight: 600; color: var(--text);
@@ -2520,6 +2523,7 @@ body.map-fs-open { overflow: hidden; }
 }
 .depense-del:hover, .depense-del:active { opacity: 1; background: var(--red-light); }
 .depenses-total-row { margin-top: 8px; text-align: right; font-size: 14px; color: var(--text-muted); }
+.depenses-total-row--suite { margin-top: 2px; }
 .depenses-total-row strong { color: var(--blue-mid); font-size: 15px; }
 /* Bandeau « Dépense supprimée — Annuler » (~10 s) : blanc sur bleu nuit (AA dans les 2 thèmes). */
 .depense-undo {
