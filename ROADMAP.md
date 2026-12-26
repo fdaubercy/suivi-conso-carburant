@@ -131,6 +131,7 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 
 | Version | Idée |
 |---|---|
+| v5.45.0.0 | **Frais du véhicule couverts (W115)** — `js/couverture.js` : économie E85 cumulée face à la conversion et aux dépenses courantes (hors carburant), avec les deux rythmes mensuels depuis le 1er plein E85. |
 | v5.44.0.0 | **Fiche véhicule, dépenses E85 ou courantes, données par compte (W113, W114, W96)** — `js/fiche.js` : carburant, réservoir, conversion et date ; seules les dépenses « Kit » et « Entretien E85 » pèsent sur l'économie nette (app et `modRentabilite`) ; `js/comptes.js` range les données de l'appareil par compte Google. |
 | v5.43.0.0 | **Plein partiel et calcul de conso unique (W111)** — case « Plein partiel » (app, Sheet, Excel) ; une seule règle plein à plein dans `js/conso.js`, `Conso.gs` (généré) et `modConso.bas`, avec les mêmes cas de test. |
 | v5.42.2.0 | **Prix d'origine conservés à la modification d'un plein (W108)** — prix payé, montant et prix station ne sont plus remplacés par ceux du jour ; date ou station corrigée : relevés de cette date. |

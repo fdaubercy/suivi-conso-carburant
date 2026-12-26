@@ -2268,6 +2268,13 @@ body.map-fs-open { overflow: hidden; }
 .renta-eta strong{color:#3b82f6;font-variant-numeric:tabular-nums;text-transform:capitalize;}
 .renta-box.done .renta-eta strong{color:#1D9E75;}
 .renta-eta-sub{opacity:.75;}
+/* W115 : couverture de tous les frais ; textes au contraste AA */
+.couverture-box .renta-foot,.couverture-box .renta-eta{font-size:11px;color:var(--text-muted-strong);}
+.couverture-box .renta-amount{white-space:nowrap;}
+.couverture-box .renta-left{color:#1d4ed8;}
+.couverture-box .renta-done{color:#0b6b4f;}
+[data-theme="dark"] .couverture-box .renta-left{color:#93c5fd;}
+[data-theme="dark"] .couverture-box .renta-done{color:#6ee7b7;}
 
 /* W83/W84 — Carte « Bilan Google Sheets » */
 .bilan-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;}

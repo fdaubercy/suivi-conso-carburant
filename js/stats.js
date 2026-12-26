@@ -14,7 +14,8 @@ import { getCachedServerStats, getServerStats } from './statsApi.js';
 import { isAuthed } from './auth.js';
 import { computeConsoMoy } from './refmodel.js';
 import { estConverti, getFiche } from './fiche.js';
-import { getDepensesTotal } from './depenses.js';
+import { getDepenses, getDepensesTotal, estDepenseE85 } from './depenses.js';
+import { computeCouverture, buildCouverture } from './couverture.js';
 import { refreshDashboard, sheetEditUrl } from './dashboardApi.js';
 import { MONTHS_WINDOW, matchType, refShortOf,
          getKitPrix, getCoutTotalConversion,
@@ -130,6 +131,15 @@ function computeStats() {
   const refEquivL = totLitresE85 * rm.ratioConso;
   const co2Evite  = refEquivL * rm.co2RefPerL - totLitresE85 * CO2_E85_PER_L;
 
+  // W113 — rien à comparer : ni conversion, ni plein E85 (ex. diesel)
+  const sansE85 = !e85Pleins.length && (veh ? !estConverti(veh, byVeh) : !(coutTotalConversion > 0));
+  // W115 — économie face à tous les frais du véhicule (conversion + dépenses courantes).
+  const couverture = veh && !sansE85 ? computeCouverture({
+    econBrute, conversion: coutTotalConversion,
+    courantes: getDepenses(veh).filter(d => !estDepenseE85(d)),
+    debutE85: e85Dates[0] || null,
+  }) : null;
+
   return {
     fuelKey,
     fuelShort: fuelCfg?.short || '',
@@ -140,8 +150,8 @@ function computeStats() {
     econNette,
     kitPrix,
     coutTotalConversion,
-    // W113 — rien à comparer : ni conversion, ni plein E85 (ex. diesel)
-    sansE85: !e85Pleins.length && (veh ? !estConverti(veh, byVeh) : !(coutTotalConversion > 0)),
+    sansE85,
+    couverture,
     entretienCourant: veh ? getDepensesTotal(veh, 'courant') : 0,
     surconso,
     refKey: rm.refKey,
@@ -213,8 +223,9 @@ export function renderStats() {
     </div>
     <div class="stats-sub">${s.nbPleins} plein(s) · ${s.vehiculeName} · ${MONTHS_WINDOW} derniers mois</div>
     ${netBloc}
-    ${s.entretienCourant > 0 ? `<div class="stats-sub">🧾 Entretien courant : ${s.entretienCourant.toFixed(0)} € (hors calcul E85)</div>` : ''}
+    ${!s.couverture && s.entretienCourant > 0 ? `<div class="stats-sub">🧾 Entretien courant : ${s.entretienCourant.toFixed(0)} € (hors calcul E85)</div>` : ''}
     ${s.sansE85 ? '' : buildRentaBar(s)}
+    ${buildCouverture(s.couverture)}
     ${buildCO2Tile(s)}
     ${buildCo2Annuel()}
     ${buildCo2Monthly()}

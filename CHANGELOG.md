@@ -4,6 +4,11 @@ Toutes les modifications notables de ce projet sont documentées ici.
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
+## [5.45.0.0] — 2026-12-26
+
+### Added
+- **Frais du véhicule couverts (W115)** : dans Stats, une barre compare l'économie E85 cumulée à tous les frais enregistrés du véhicule choisi (coût de conversion et dépenses courantes, hors carburant). Elle donne le pourcentage couvert, le reste ou l'avance en euros, puis l'économie et les dépenses courantes par mois depuis le premier plein E85, pour dire si l'écart se réduit. L'économie nette et la date de rentabilité du kit ne changent pas. App seule : aucun redéploiement du script Google.
+
 ## [5.44.0.0] — 2026-12-26
 
 ### Added
