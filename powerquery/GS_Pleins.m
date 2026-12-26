@@ -1,4 +1,7 @@
 // ═════════════════════════════════════════════════════════════════════════
+//  RETIRÉE DU CLASSEUR le 26/12/2026 (W104), NE PAS RECOLLER : la table
+//  GS_Pleins est alimentée par la seule synchro VBA. Gardée pour mémoire.
+//
 //  Requête Power Query : GS_Pleins                              v4.3.0.7
 //  Source de vérité de la requête M (miroir du classeur excel/*.xlsm).
 //

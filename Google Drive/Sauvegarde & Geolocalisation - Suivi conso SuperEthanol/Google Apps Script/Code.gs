@@ -413,6 +413,7 @@ function doPost(e) {
   }
 
   if (payload.action === 'addStation') {
+    if (!resolveOwner_(e, payload)) return unauthorizedResponse_();
     const sheet = ss.getSheetByName(STATIONS_SHEET);
     sheet.appendRow([payload.station]);
     return jsonResponse({ success: true });
@@ -425,6 +426,7 @@ function doPost(e) {
   }
 
   if (payload.action === 'syncStations') {
+    if (!_syncSecretOk_(e, payload)) return unauthorizedResponse_();
     const sheet = ss.getSheetByName(STATIONS_SHEET);
     if (sheet && payload.stations && payload.stations.length > 0) {
       sheet.clearContents();
@@ -434,6 +436,7 @@ function doPost(e) {
   }
 
   if (payload.action === 'addVehicule') {
+    if (!_syncSecretOk_(e, payload)) return unauthorizedResponse_();
     const sheet = ss.getSheetByName(VEHICULES_SHEET) || ss.insertSheet(VEHICULES_SHEET);
     const values = sheet.getDataRange().getValues();
     if (!values.some(r => r[0] === payload.vehicule)) sheet.appendRow([payload.vehicule]);
@@ -441,6 +444,7 @@ function doPost(e) {
   }
 
   if (payload.action === 'removeVehicule') {
+    if (!_syncSecretOk_(e, payload)) return unauthorizedResponse_();
     const sheet = ss.getSheetByName(VEHICULES_SHEET);
     if (sheet) {
       const data = sheet.getDataRange().getValues();

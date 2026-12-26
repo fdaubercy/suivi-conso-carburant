@@ -1,17 +1,17 @@
 # Graph Report - suivi-conso-carburant  (2026-12-26)
 
 ## Corpus Check
-- 213 files · ~292,766 words
+- 213 files · ~293,121 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 84 file(s) not represented in the graph (top: .bas 60, .gs 10, .frm 4)
 
 ## Summary
-- 2656 nodes · 5977 edges · 182 communities (141 shown, 41 thin omitted)
+- 2656 nodes · 5980 edges · 182 communities (141 shown, 41 thin omitted)
 - Extraction: 90% EXTRACTED · 10% INFERRED · 0% AMBIGUOUS · INFERRED: 615 edges (avg confidence: 0.84)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `31d83ed5`
+- Built from commit: `94788a83`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -51,7 +51,7 @@
 - gmaprender : gmaprender.js
 - geo : geo.js
 - with
-- modFeatures : modFeatures
+- main.js
 - modWorkbook : modWorkbook
 - RapportMensuel : RapportMensuel.gs
 - carte : main.js
@@ -141,7 +141,7 @@
 - Code : getOrCreateParamsSheet_()
 - dashboardApi : dashboardApi.js
 - modCharte : modCharte (module VBA)
-- CHANGELOG : Tableau de bord Excel et graphiques VBA 
+- auth.js
 - scanGas.test.js
 - Tableau de bord Excel et graphiques VBA (X27-X37, modGraphiques)
 - Plan: Sidebar icônes + aperçu titre
@@ -188,9 +188,9 @@
 5. `doPost()` - 37 edges
 6. `modWorkbook` - 33 edges
 7. `modReglages` - 29 edges
-8. `initStaticHandlers()` - 28 edges
-9. `modFuelPanel` - 28 edges
-10. `showFeedback()` - 27 edges
+8. `getIdToken()` - 28 edges
+9. `initStaticHandlers()` - 28 edges
+10. `modFuelPanel` - 28 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `analyserScan()` --implements--> `R3 Deduction du type de carburant par le prix`  [EXTRACTED]
@@ -255,12 +255,12 @@ Cohesion: 0.09
 Nodes (35): AIDE_DEDUITE_KEY, APP_VERSION, BUDGET_KEY, CARBURANT_REF_KEY, CO2_ARBRE_PAR_AN, CO2_E85_RATIO, CO2_OBJECTIF_KEY, CO2_THERMIQUE_PER_KM (+27 more)
 
 ### Community 3 - "historique : historique.js"
-Cohesion: 0.07
-Nodes (48): CSV_SEP_KEY, HIST_CACHE_KEY, HIST_SINCE_KEY, _allRecords, buildHistoriqueCSV(), cacheDesynchronise(), chargerHistorique(), computeConsoByFill() (+40 more)
+Cohesion: 0.06
+Nodes (53): CSV_SEP_KEY, HIST_CACHE_KEY, HIST_SINCE_KEY, _allRecords, buildHistoriqueCSV(), cacheDesynchronise(), chargerHistorique(), computeConsoByFill() (+45 more)
 
 ### Community 4 - "package : scripts"
-Cohesion: 0.18
-Nodes (27): _buildTypeToggle(), _fetchPricesNearUser(), initTypeToggle(), registerPriceCallback(), setType(), _updateHeaderBadges(), FUEL_CONFIG, applyPricesResult() (+19 more)
+Cohesion: 0.19
+Nodes (28): _buildTypeToggle(), _fetchPricesNearUser(), initTypeToggle(), registerPriceCallback(), setType(), _updateHeaderBadges(), FUEL_CONFIG, onStationChange() (+20 more)
 
 ### Community 5 - "devDependencies"
 Cohesion: 0.13
@@ -355,8 +355,8 @@ Cohesion: 0.12
 Nodes (22): brandIconUrl(), brandInfo(), BRANDS, DEFAULT_BRAND_COLOR, detectBrand(), GENERIC_BRAND_ICON, _logUnknownBrand(), _unknownSeen (+14 more)
 
 ### Community 28 - "auth.js"
-Cohesion: 0.08
-Nodes (50): authEnabled(), _avatarHtml(), _b64urlToJson(), _clearSession(), _dispatch(), ensureGis(), getUser(), initAuth() (+42 more)
+Cohesion: 0.13
+Nodes (28): COLLAPSE_PREFIX, DEFAULT_START_VIEW, LAST_VIEW_KEY, START_VIEW_KEY, getLastRecordSummary(), initCollapsibles(), initHomeResume(), initPreferences() (+20 more)
 
 ### Community 29 - "Code : doGet()"
 Cohesion: 0.14
@@ -382,9 +382,9 @@ Nodes (24): GAS action=getParametres, GAS action=pushParametres, Parametres mirr
 Cohesion: 0.07
 Nodes (41): name, runs-on, steps, name, runs-on, steps, continue-on-error, name (+33 more)
 
-### Community 35 - "modFeatures : modFeatures"
-Cohesion: 0.18
-Nodes (22): cancelEditPlein(), checkDuplicate(), initVoiceKm(), onKmInput(), restoreDraft(), saveDraft(), _downloadCSV(), dupliquerDernier() (+14 more)
+### Community 35 - "main.js"
+Cohesion: 0.16
+Nodes (17): APP_TOKEN, attach(), closeAll(), initHistSwipe(), LIST_IDS, focusSettingsField(), _refreshVehBar(), syncVehicules() (+9 more)
 
 ### Community 36 - "modWorkbook : modWorkbook"
 Cohesion: 0.18
@@ -419,8 +419,8 @@ Cohesion: 0.17
 Nodes (15): calculerStatsRapport(), computeSurconsoDynamique(), construireCorpsRapport(), construireUrlGraphePrix(), Rapport mensuel e-mail / Wrapped annuel, envoyerRapportMensuel(), lireSurconsoParam(), moisEnFrancais() (+7 more)
 
 ### Community 44 - "offline.js"
-Cohesion: 0.51
-Nodes (9): clearFromQueue(), getPendingCount(), getQueue(), initOffline(), queuePlein(), syncQueue(), updateOfflineBadge(), updateOfflineRow() (+1 more)
+Cohesion: 0.48
+Nodes (10): clearFromQueue(), getPendingCount(), getQueue(), initOffline(), queuePlein(), syncQueue(), updateOfflineBadge(), updateOfflineRow() (+2 more)
 
 ### Community 45 - "ROADMAP : ROADMAP Suivi E85"
 Cohesion: 0.11
@@ -683,8 +683,8 @@ Cohesion: 0.57
 Nodes (5): _ensureCardButtons(), _exitAll(), initMapFullscreen(), _makeFsButton(), setFsButtonState()
 
 ### Community 110 - "formulaire.js"
-Cohesion: 0.12
-Nodes (29): APP_TOKEN, DRAFT_KEY, FUEL_KEYS, _alertePhoto(), beginEditPlein(), clearDraft(), _endEdit(), _getClientId() (+21 more)
+Cohesion: 0.13
+Nodes (31): DRAFT_KEY, FUEL_KEYS, _alertePhoto(), beginEditPlein(), cancelEditPlein(), checkDuplicate(), clearDraft(), _endEdit() (+23 more)
 
 ### Community 111 - "CHANGELOG : Lint VBA pre-commit anti compile-on-dema"
 Cohesion: 0.25
@@ -742,9 +742,9 @@ Nodes (5): Garde-fou des en-tetes GS_Pleins (X48), Requetes Power Query GS_Plein
 Cohesion: 0.50
 Nodes (4): APP_VERSION (js/config.js), /commitMe command, /majFilesMe command, README, CHANGELOG, ROADMAP documentation trio
 
-### Community 125 - "CHANGELOG : Tableau de bord Excel et graphiques VBA "
-Cohesion: 0.70
-Nodes (4): attach(), closeAll(), initHistSwipe(), LIST_IDS
+### Community 125 - "auth.js"
+Cohesion: 0.18
+Nodes (22): authEnabled(), _avatarHtml(), _b64urlToJson(), _clearSession(), _dispatch(), ensureGis(), getUser(), initAuth() (+14 more)
 
 ### Community 126 - "scanGas.test.js"
 Cohesion: 0.33
@@ -813,21 +813,21 @@ Nodes (3): vite@^8.0.14, vite, swVersionPlugin()
   excel/assets/z900_green.jpg · relation: conceptually_related_to
 
 ## Knowledge Gaps
-- **270 isolated node(s):** `FORCE_COLOR`, `CI`, `Depenses d'entretien par vehicule (W91)`, `OuvrirFormulairePlein`, `SyncStationsGoogleForm` (+265 more)
+- **270 isolated node(s):** `FORCE_COLOR`, `CI`, `OuvrirFormulairePlein`, `SyncStationsGoogleForm`, `btnAnnuler_Click` (+265 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 640 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **41 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `index.html (shell PWA, 6 vues)` connect `modHistorique : modHistorique` to `modFeatures : modFeatures`, `pwa : pwa.js`?**
+- **Why does `index.html (shell PWA, 6 vues)` connect `modHistorique : modHistorique` to `main.js`, `pwa : pwa.js`?**
   _High betweenness centrality (0.121) - this node is a cross-community bridge._
-- **What connects `FORCE_COLOR`, `CI`, `Depenses d'entretien par vehicule (W91)` to the rest of the system?**
+- **What connects `FORCE_COLOR`, `CI`, `OuvrirFormulairePlein` to the rest of the system?**
   _270 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `depenses : depenses.js` be split into smaller, more focused modules?**
   _Cohesion score 0.05938037865748709 - nodes in this community are weakly interconnected._
 - **Why does `Parametres metier partages onglet Parametres (P1)` connect `README : Backend Google Apps Script (Code.gs, act` to `modHistorique : modHistorique`?**
-  _High betweenness centrality (0.093) - this node is a cross-community bridge._
+  _High betweenness centrality (0.092) - this node is a cross-community bridge._
 - **Should `modCarte : vba/modCarte.bas` be split into smaller, more focused modules?**
   _Cohesion score 0.06077630234933606 - nodes in this community are weakly interconnected._
 

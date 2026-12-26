@@ -43,7 +43,7 @@ historique et réglages. Toutes les données restent sur **le compte Google du p
    - Copier l'**ID client** (`…apps.googleusercontent.com`).
 4. Coller cet ID dans **`js/config.js`** (`GOOGLE_CLIENT_ID`) **et** **`Auth.gs`** (même valeur).
 5. **`npm run gas:deploy`** puis exécuter **`migrerMultiUser()`** (rattache l'existant au
-   propriétaire), recoller **`powerquery/GS_Pleins.m`** dans Excel, tester avec 2 comptes,
+   propriétaire), tester avec 2 comptes,
    puis poser la propriété de script **`REQUIRE_AUTH = 1`** (rend l'idToken obligatoire).
 
 > 🔒 **Bascule souple** : tant que `GOOGLE_CLIENT_ID` reste le placeholder, l'authentification
@@ -496,10 +496,10 @@ Actions `doPost` disponibles :
 | Action | Émetteur | Rôle |
 |---|---|---|
 | _(aucune)_ | App web | Enregistrement d'un plein (cols A→P) — col P = URL Drive photo ticket si scannée |
-| `addStation` | App web | Ajout d'une station dans l'onglet `Stations` |
-| `syncStations` | App web | Remplacement complet de l'onglet `Stations` |
-| `addVehicule` | App web | Ajout d'un véhicule dans l'onglet `Vehicules` |
-| `removeVehicule` | App web | Suppression d'un véhicule |
+| `addStation` | App web (compte connecté) | Ajout d'une station dans l'onglet `Stations` |
+| `syncStations` | VBA Excel (clé `SYNC_SECRET`) | Remplacement complet de l'onglet `Stations` |
+| `addVehicule` | _(plus appelée)_, clé `SYNC_SECRET` | Ajout d'un véhicule dans l'onglet `Vehicules` |
+| `removeVehicule` | _(plus appelée)_, clé `SYNC_SECRET` | Suppression d'un véhicule |
 | `deletePlein` | App web | **S3** — suppression d'un plein : *soft-delete* (tombstone col R `Supprimé`), propagée aux autres clients via `deleted:[…]` |
 | `bulkDelete` | VBA Excel (clé `SYNC_SECRET`) | **S3** — suppressions en lot Excel → GS (`ids[]` → tombstones) |
 | `bulkAdd` | VBA Excel (clé `SYNC_SECRET`) | Import initial Excel → GS (dédupliqué par `sync_id`) |
@@ -626,7 +626,6 @@ Alt+F11 → Fichier → Importer → vba/modSyncGS.bas + vba/modSyncParametres.b
 Dans Microsoft Excel Objects → GS_Pleins : coller vba/GS_Pleins_snippet.bas
 Dans Microsoft Excel Objects → Graphiques : coller vba/Graphiques_snippet.bas (refresh auto onglet + recalcul KPI au changement B5/B6)
 Dans "ThisWorkbook" : coller vba/ThisWorkbook_snippet.bas
-Power Query → GS_Pleins → Éditeur avancé : coller powerquery/GS_Pleins.m
 Power Query → Requête vide « PrixHistory » → Éditeur avancé : coller powerquery/PrixHistory.m (conserver le nom de table « PrixHistory »)
 GAS Editor → exécuter migrateSyncId() une seule fois (UUID sur lignes existantes)
 GAS → Déployer → Nouvelle version (S3/S5 : colonnes Q/R ajoutées au 1ᵉ appel)
@@ -636,8 +635,8 @@ Token S6 : coller la valeur APP_TOKEN (js/config.js) dans vba/modSyncGS.bas
           ET dans GAS → Propriétés du script → APP_TOKEN (sinon le contrôle reste désactivé)
 ```
 
-### Requête Power Query `GS_Pleins` (`powerquery/GS_Pleins.m`)
-La table `GS_Pleins` est alimentée **à la fois** par la Power Query (lecture CSV de l'onglet `_ImportGS` via gviz) **et** par le VBA `modSyncGS`. Règle de colonnes à respecter pour éviter tout conflit :
+### Table `GS_Pleins`
+Depuis W104, la table `GS_Pleins` est alimentée **uniquement par la synchro VBA** (`modSyncEngine` / `modSyncGS`) : sa requête Power Query a été retirée du classeur et « Actualiser tout » ne met plus à jour que les prix. `powerquery/GS_Pleins.m` est gardé pour mémoire, ne pas le recoller. Disposition des colonnes (la colonne « Source » décrit l'état d'avant W104) :
 
 | Colonnes | Source | Détail |
 |---|---|---|
