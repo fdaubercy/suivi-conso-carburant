@@ -217,7 +217,7 @@ Public Function PushStationsToGS() As Long
         End If
     Next c
 
-    body = "{""action"":""syncStations"",""token"":""" & APP_TOKEN & """,""stations"":[" & json & "]}"
+    body = "{""action"":""syncStations"",""token"":""" & APP_TOKEN & """" & modSyncGS.SyncSecretJson() & ",""stations"":[" & json & "]}"
     resp = HttpPost(GAS_URL, body)
 
     If InStr(resp, """success"":true") > 0 Then

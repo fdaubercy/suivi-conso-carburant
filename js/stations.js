@@ -1,5 +1,6 @@
 /* ─── Gestion de la liste des stations (Google Sheets + historique) ─── */
 import { GAS_URL, APP_TOKEN } from './config.js';
+import { getIdToken } from './auth.js';
 
 let _gsStations      = [];   // stations curées (feuille « Stations » du GS, alimentée par Excel)
 let _historyStations = [];   // stations distinctes vues dans l'historique des pleins
@@ -76,7 +77,7 @@ export async function syncStationSiNouvelle(nom) {
     await fetch(GAS_URL, {
       method:   'POST',
       redirect: 'follow',
-      body:     JSON.stringify({ action: 'addStation', station: v, token: APP_TOKEN }),
+      body:     JSON.stringify({ action: 'addStation', station: v, token: APP_TOKEN, idToken: getIdToken() }),
     });
     _gsStations.push(v);
     _renderStationOptions();

@@ -96,7 +96,7 @@ Retourne : `{ "success": true, "sync_id": "uuid-généré-ou-fourni" }`
 ```json
 { "action": "addStation", "station": "Leclerc Niort" }
 ```
-Ajoute une ligne dans l'onglet `Stations`.
+Ajoute une ligne dans l'onglet `Stations`. Exige un compte connecté (`idToken`) ou la clé `syncSecret`.
 
 ---
 
@@ -104,7 +104,7 @@ Ajoute une ligne dans l'onglet `Stations`.
 ```json
 { "action": "syncStations", "stations": ["Leclerc Niort", "Total Autobahn"] }
 ```
-Remplace tout le contenu de l'onglet `Stations`.
+Remplace tout le contenu de l'onglet `Stations`. Exige la clé `syncSecret`.
 
 ---
 
@@ -112,7 +112,7 @@ Remplace tout le contenu de l'onglet `Stations`.
 ```json
 { "action": "addVehicule", "vehicule": "Kangoo" }
 ```
-Ajoute dans l'onglet `Vehicules` (dédupliqué).
+Ajoute dans l'onglet `Vehicules` (dédupliqué). Exige la clé `syncSecret`.
 
 ---
 
@@ -120,7 +120,7 @@ Ajoute dans l'onglet `Vehicules` (dédupliqué).
 ```json
 { "action": "removeVehicule", "vehicule": "Kangoo" }
 ```
-Supprime la première ligne correspondante dans `Vehicules`.
+Supprime la première ligne correspondante dans `Vehicules`. Exige la clé `syncSecret`.
 
 ---
 

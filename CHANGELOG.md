@@ -4,6 +4,18 @@ Toutes les modifications notables de ce projet sont documentées ici.
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
+## [5.42.1.1] — 2026-12-26
+
+### Fixed
+- **Sécurité — listes de stations et de véhicules (W106)** : `syncStations`, `addVehicule` et `removeVehicule` exigent la clé `SYNC_SECRET` ; `addStation` exige un compte connecté (l'app envoie l'`idToken`). Le VBA (`modSyncExport`) envoie la clé avec `syncStations`.
+- **CI — audit d'accessibilité** : exécuté sur `ubuntu-24.04`, Playwright ne pouvant pas installer Chromium sur Ubuntu 26.04.
+
+### Changed
+- **Excel — fin des lectures Power Query du Sheet public (W104)** : la requête `PrixHistory` du classeur lit `?action=prixHistory`.
+
+### Removed
+- **Excel — requête Power Query `GS_Pleins`** : la table est conservée et n'est plus alimentée que par la synchro VBA. « Actualiser tout » ne met plus à jour que les prix.
+
 ## [5.42.1.0] — 2026-12-26
 
 ### Added

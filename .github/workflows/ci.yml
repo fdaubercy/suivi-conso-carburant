@@ -124,7 +124,7 @@ jobs:
   # ────────────────────────────────────────
   a11y:
     name: Audit a11y (axe-core)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04   # Playwright ne prend pas encore en charge Chromium sur 26.04
     steps:
       - name: Checkout
         uses: actions/checkout@v4

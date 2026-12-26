@@ -315,6 +315,29 @@ describe('doPost — actions bulk* réservées à la clé SYNC_SECRET', () => {
     expect(post({ action, syncSecret: SECRET }).passe).toMatch(/^handleBulk/);
   });
 
+  it('syncStations, addVehicule, removeVehicule : clé obligatoire', () => {
+    const sh = g.ss.insertSheet('Stations');
+    sh.clearContents = () => { sh.data = []; };
+    sh.data.push(['Station'], ['Total']);
+    ['syncStations', 'addVehicule', 'removeVehicule'].forEach(action => {
+      expect(post({ action, stations: ['x'], vehicule: 'x' }).code).toBe(401);
+      expect(post({ action, stations: ['x'], vehicule: 'x', syncSecret: 'faux' }).code).toBe(401);
+    });
+    expect(sh.data).toEqual([['Station'], ['Total']]);
+    expect(post({ action: 'syncStations', stations: ['Station', 'Leclerc'], syncSecret: SECRET }).success).toBe(true);
+    expect(sh.data).toEqual([['Station'], ['Leclerc']]);
+  });
+
+  it('addStation : compte connecté exigé quand REQUIRE_AUTH est posé', () => {
+    const sh = g.ss.insertSheet('Stations');
+    g.ctx.authRequired_ = () => true;
+    g.ctx.requireUser_ = (e, p) => (p && p.idToken === 'ok' ? EMAIL : null);
+    expect(post({ action: 'addStation', station: 'Pirate' }).code).toBe(401);
+    expect(sh.data).toEqual([]);
+    expect(post({ action: 'addStation', station: 'Leclerc', idToken: 'ok' }).success).toBe(true);
+    expect(sh.data).toEqual([['Leclerc']]);
+  });
+
   it('action=stations : noms sans l’en-tête ni les vides', () => {
     const sh = g.ss.insertSheet('Stations');
     sh.data.push(['Station essence utilisée'], ['Total'], [''], ['Leclerc']);
