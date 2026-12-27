@@ -359,15 +359,19 @@ Détecte automatiquement quand un nouveau Service Worker est en attente d'activa
 
 ### 🧪 Tests E2E Playwright (T1)
 
-Suite de 5 scénarios Playwright exécutés sur le serveur Vite local, en mode **mock GAS** (toutes les requêtes réseau sont interceptées via `page.route()`) :
+`tests/e2e.spec.js` suit la saisie d'un plein de l'accueil à l'historique, sur le serveur Vite local. Le script Google, l'API des prix et la connexion Google sont **simulés**, toute autre adresse est coupée. Les données envoyées au script sont vérifiées :
 
-| Cas | Scénario | Vérification |
-|---|---|---|
-| TC-01 | E85 complet → soumission succès | Feedback vert + formulaire réinitialisé + historique rechargé |
-| TC-02 | SP98 complet → soumission succès | Feedback vert + formulaire réinitialisé |
-| TC-03 | Champs obligatoires manquants | Feedback rouge "Champs manquants", valeurs conservées |
-| TC-04 | Station non sélectionnée | Feedback rouge "Station manquante" |
-| TC-05 | Erreur renvoyée par GAS | Feedback rouge "Erreur serveur" + message d'erreur + champs conservés |
+| Cas | Scénario |
+|---|---|
+| TC-01, TC-02 | Plein E85 et SP98 : prix rempli par la station, envoi, formulaire vidé, historique (E85) |
+| TC-03, TC-04 | Champ ou station manquants : rien ne part |
+| TC-05 | Refus du script : message affiché, champs conservés |
+| TC-06, TC-07 | Hors ligne et réponse perdue : envoi au retour du réseau, sans doublon |
+| TC-08, TC-09 | Kilométrage inférieur et doublon : confirmation demandée |
+| TC-10 | Plein partiel dans une nouvelle station |
+| TC-11 | Modification d'un plein depuis l'historique, refus compris |
+| TC-12 | Brouillon retrouvé après rechargement |
+| TC-13, TC-14 | Session expirée (plein gardé sur l'appareil) et jamais connecté |
 
 ```bash
 npm run test:e2e          # headless Chromium
@@ -377,12 +381,13 @@ npm run test:a11y         # audit a11y axe-core (saisie/stats/historique), non-b
 ```
 
 ### 🔁 CI — GitHub Actions (W13 + S9 + W72 + W79)
-Six jobs automatiques sur chaque `push` / `pull_request` :
+Sept jobs automatiques sur chaque `push` / `pull_request` :
 - **ESLint** : lint de tous les fichiers `js/` (règles `no-var`, `no-unused-vars`, `no-undef`…), **strict `--max-warnings=0`** (T11) — le moindre warning fait échouer le job
 - **Tests Vitest** : **235 cas unitaires** sur 22 fichiers (utils, prix, itineraire, notifications, stationsmap, ticket/OCR, **+ state, ui, carburant, recherche, formulaire, offline, geo, carte, pwa — W72**), env `jsdom`
 - **Couverture (W72)** : `npm run test:coverage` (`@vitest/coverage-v8`, provider v8) — résumé publié dans le récap du job, **non-bloquant** (`continue-on-error: true`, aucun seuil)
 - **npm audit** (S9) : signale les vulnérabilités `moderate+` sur les dépendances — non-bloquant (`continue-on-error: true`)
 - **Audit a11y (W79)** : `npm run test:a11y` (axe-core via Playwright sur saisie/stats/historique, WCAG 2.0/2.1 A & AA) — violations graves rapportées dans le récap du job, **non-bloquant** (`continue-on-error: true`)
+- **Saisie d'un plein (W112)** : `tests/e2e.spec.js` et `tests/prix-historique.spec.js` (Playwright), **bloquant**, rapport joint en cas d'échec
 - **Version check** : compare `APP_VERSION` dans `config.js` au dernier tag Git — avertissement si divergence
 
 **Dependabot (S9)** : MAJ npm automatiques hebdomadaires (lundi 09h00 Europe/Paris) pour Tesseract.js, Vite, Vitest et les autres dépendances ; MAJ github-actions mensuellement.
@@ -506,7 +511,7 @@ suivi-conso-carburant/
 │       └── dependabot.yml           # S9 : MAJ npm hebdo + github-actions mensuel
 │
 ├── tests/
-│   ├── e2e.spec.js                  # Tests E2E Playwright (TC-01 → TC-05, mock GAS)
+│   ├── e2e.spec.js                  # Tests E2E Playwright (TC-01 → TC-14, mock GAS)
 │   └── *.test.js                    # Tests unitaires Vitest (utils, prix…)
 │
 ├── scripts/

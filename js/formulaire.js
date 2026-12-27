@@ -87,6 +87,7 @@ export function restoreDraft() {
     const d = JSON.parse(raw);
     if (!d.km && !d.litres && !d.prix && !d.autre) return null;
 
+    if (d.type)   setType(d.type);   // avant les valeurs : changer de carburant vide le prix
     if (d.date)   document.getElementById('fDate').value   = d.date;
     if (d.km)     document.getElementById('fKm').value     = d.km;
     if (d.litres) document.getElementById('fLitres').value = d.litres;
@@ -496,6 +497,7 @@ export async function submitForm() {
           : (e.message || 'erreur réseau'));
     } finally {
       setSubmitState(false);
+      if (_editRecord) _setEditUI(true);   // échec : le bouton reste « Mettre à jour le plein »
     }
     return;
   }
