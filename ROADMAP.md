@@ -129,6 +129,7 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 
 | Version | Idée |
 |---|---|
+| v5.57.0.3 | **Diagnostic de synchro Excel** — `SyncDiagnose` ne compte plus la ligne d'en-têtes de `GS_Pleins` comme un plein. |
 | v5.57.0.1 | **Dernières lectures directes du Google Sheet retirées (W105)** — liste des véhicules (`js/vehicules.js`) servie par la seule synchro du compte, macro `DiagnosticImport` branchée sur `SyncDiagnose` ; un test empêche d'en réintroduire. |
 | v5.57.0.0 | **Prix station des pleins saisis hors ligne (W110)** — à l'envoi de la file, prix absents complétés par les relevés de la station à la date du plein, 7 jours d'écart au plus (`js/offline.js`). |
 | v5.56.0.0 | **Consommation été / hiver (W121)** — `js/saison.js` : carte des Stats, L/100 km de novembre à mars face au reste de l'année, par véhicule et à carburant égal ; écart dit concluant seulement au-delà de la marge à 90 % de W119. |

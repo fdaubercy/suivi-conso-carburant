@@ -146,10 +146,12 @@ Public Sub SyncDiagnose()
     localIds.CompareMode = vbTextCompare
 
     lastRow = ws.Cells(ws.rows.count, 1).End(xlUp).row
-    nLocalTotal = lastRow - 1
 
     For r = 2 To lastRow
         sid = Trim(CStr(ws.Cells(r, COL_SYNC_ID).value))
+        ' La table commence en A2 : sa ligne d'en-tetes n'est pas un plein.
+        If IsGarbageSid(sid) Then GoTo LigneSuivante
+        nLocalTotal = nLocalTotal + 1
         If sid <> "" Then
             localIds(sid) = True
             nLocalWithSid = nLocalWithSid + 1
@@ -158,6 +160,7 @@ Public Sub SyncDiagnose()
         End If
         ' v2.9 : compter les lignes dirty (col P renseignee)
         If ws.Cells(r, COL_MODIFIED).value <> "" Then nDirty = nDirty + 1
+LigneSuivante:
     Next r
 
     Dim key As Variant
