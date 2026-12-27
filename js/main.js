@@ -42,6 +42,7 @@ import { initSwipe } from './swipe.js';
 import { initHistSwipe } from './histSwipe.js';
 import { initRentabilite, updateRentabilite } from './rentabilite.js';
 import { initBadges, refreshBadges } from './badges.js';
+import { masquerDerive, reafficherDerive } from './derive.js';
 import { initPreferences, renderHomeResume } from './preferences.js';
 import { initAuth, renderAuthSlot, authEnabled, isAuthed } from './auth.js';
 
@@ -364,6 +365,18 @@ initPreferences();     // preferences.js — U4 vue de départ · U5 tuile repre
 initCompteUI();        // parametres.js — U7 « Mon compte » + suppression RGPD
 initIntegriteUI();     // integrite.js — contrôle d'intégrité des pleins (action GAS audit)
 
+/* W120 : alerte de consommation anormale, masquer ou réafficher */
+document.getElementById('deriveBox')?.addEventListener('click', e => {
+  const b = e.target.closest('[data-derive-vu],[data-derive-voir]');
+  if (!b) return;
+  const vu = b.dataset.deriveVu;
+  if (vu != null) masquerDerive(vu, b.dataset.deriveT);
+  else reafficherDerive(b.dataset.deriveVoir);
+  renderStats();
+  refreshBadges();
+  document.querySelector('#deriveBox .derive-btn')?.focus();   // le bouton cliqué a été remplacé
+});
+
 /* U9 — Changement de véhicule GLOBAL (barre header, select saisie, ajout/suppression)
    → re-render de toutes les vues filtrées par véhicule (source : 'vehicule-changed'). */
 window.addEventListener('fiche-modifiee', () => { onLitresInput(); proposerCarburant(); });
@@ -374,6 +387,7 @@ window.addEventListener('vehicule-changed', () => {
   refreshConversionInputs(); // W91 — coûts de conversion du nouveau véhicule
   renderDepenses();       // W91 — dépenses d'entretien du nouveau véhicule
   renderStats();          // KPIs / prédiction / CO₂ / bilan
+  refreshBadges();        // W120 : pastille Stats du véhicule affiché
   renderWrapped();        // bilan annuel (périmètre véhicule)
   renderStationsCard();   // carte stations (carburant par défaut du véhicule)
   if (_curView === 'carte') renderAlentour();   // D3 — re-trie l'alentour sur le carburant du véhicule
