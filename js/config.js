@@ -1,5 +1,5 @@
 /* ─── Configuration globale ─── */
-export const APP_VERSION       = '5.51.0.0';
+export const APP_VERSION       = '5.52.0.0';
 export const GAS_URL           = 'https://script.google.com/macros/s/AKfycbwIyCfZVTpDOGBANtFcHECcCdbg4J4t377pKQjIJ0NJYFT9FMjZm5_6XOsyQAas8jeTyA/exec';
 
 // ─── U7 — Authentification « Se connecter avec Google » (Google Identity Services) ───
@@ -60,6 +60,7 @@ export const VEHICULES_META_KEY = 'suivi_e85_vehicules_meta';
 export const VEHICULES_SYNC_KEY = 'suivi_e85_vehicules_sync';
 export const HIST_CACHE_KEY    = 'suivi_e85_hist_cache';
 export const HIST_SINCE_KEY    = 'suivi_e85_hist_since';
+export const SUPPR_ATTENTE_KEY = 'suivi_e85_suppressions';   // W127 : suppressions pas encore envoyées
 export const DRAFT_KEY         = 'suivi_e85_draft';
 export const CLIENT_ID_KEY     = 'suivi_e85_client_id';
 export const AUTH_TOKEN_KEY    = 'suivi_e85_auth_token';    // U7 — idToken Google (JWT) courant

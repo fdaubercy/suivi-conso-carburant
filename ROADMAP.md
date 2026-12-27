@@ -21,7 +21,6 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 | W86 | **`screenshots` dans le manifest** — ajouter le tableau `screenshots` (captures mobile + `form_factor:"wide"` desktop) au manifest. | Chrome (Android + desktop) affiche ces captures dans l'invite d'installation → fiche d'install plus riche et plus incitative. | ~30 min |
 | W112 | **Remettre en service `tests/e2e.spec.js`** — les 5 scénarios échouent sans rapport avec le code testé : ils attendent le formulaire dès l'ouverture (l'app s'ouvre sur l'accueil) et une version « v2 ». Absents de la CI. | Le parcours de saisie complet n'est vérifié par aucun test automatique. | ~1 h |
 | W110 | **Prix station des pleins saisis hors ligne** — à l'envoi de la file, compléter les prix station absents avec les relevés de la station à la date du plein (`getStationPricesAt`). | Sans prix SP98, l'économie de ces pleins repose sur une moyenne. | ~45 min |
-| W127 | **Annuler la suppression d'un plein** — bandeau « Annuler » pendant quelques secondes, comme pour les dépenses. | La suppression est définitive après une simple confirmation ; il faut vérifier le comportement du Sheet et d'Excel avant de recréer la ligne. | à chiffrer |
 | W119 | **Indice de confiance** sur les chiffres (nombre de pleins SP98, prix manquants). | Dit quand un résultat est fragile. | à chiffrer |
 | W121 | **Comparaison été / hiver.** | La conso à l'E85 monte par temps froid. | à chiffrer |
 | W122 | **Autonomie et mélange estimé dans le réservoir.** | Utile après un plein SP98 sur un reste d'E85. | à chiffrer |
@@ -136,6 +135,7 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 
 | Version | Idée |
 |---|---|
+| v5.52.0.0 | **Annuler la suppression d'un plein (W127)** — bandeau « Annuler » de 10 s ; l'ordre `deletePlein` n'est envoyé qu'ensuite, sans changement du script Google ni d'Excel (`js/suppression.js`, `js/historique.js`). |
 | v5.51.0.0 | **Détour rentable ou non (W118)** — `js/detour.js` : gain net de chaque station par rapport à la plus proche (plein habituel, conso mesurée, aller-retour déduit), sur la carte « autour de moi » et le comparateur E85. |
 | v5.50.0.0 | **Rappels d'entretien au kilométrage (W123)** — bloc « Entretien » des Réglages : intervalle en km ou en mois par véhicule, dernière fois lue dans les dépenses, rappel sur l'accueil (`js/entretien.js`, `js/entretienUI.js`). |
 | v5.49.0.0 | **Alerte de consommation anormale (W120)** — `js/derive.js` : 5 derniers pleins complets comparés à l'habitude du véhicule avec le même carburant (seuil 15 %, 20 % l'hiver sans hiver de comparaison) ; encart dans Stats, pastille sur l'onglet, masquable. |
