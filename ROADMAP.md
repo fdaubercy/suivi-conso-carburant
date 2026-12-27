@@ -27,7 +27,6 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 | W120 | **Alerte de dérive de la conso.** | Repère tôt un souci mécanique ou de pression des pneus. | à chiffrer |
 | W121 | **Comparaison été / hiver.** | La conso à l'E85 monte par temps froid. | à chiffrer |
 | W122 | **Autonomie et mélange estimé dans le réservoir.** | Utile après un plein SP98 sur un reste d'E85. | à chiffrer |
-| W123 | **Rappels d'entretien au kilométrage.** | S'appuie sur les dépenses déjà saisies. | à chiffrer |
 | W124 | **Simulateur de date de rentabilité.** | Montre l'effet d'un prix ou d'un rythme différent. | à chiffrer |
 
 > ℹ️ W83/W84/W87/W88 **livrés en v5.33.0.0** → « Idées déjà implémentées ». Reste W85/W86 (assets PWA).
@@ -139,6 +138,7 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 
 | Version | Idée |
 |---|---|
+| v5.50.0.0 | **Rappels d'entretien au kilométrage (W123)** — bloc « Entretien » des Réglages : intervalle en km ou en mois par véhicule, dernière fois lue dans les dépenses, rappel sur l'accueil (`js/entretien.js`, `js/entretienUI.js`). |
 | v5.48.1.0 | **Défauts de l'app relevés à l'audit (W126)** — kilométrage estimé en simple suggestion, carte Stats conservée après 6 mois sans plein, période indiquée sous chaque chiffre, actions d'un plein à la souris et au clavier, contraste des textes de couleur. |
 | v5.48.0.0 | **Prix d'équilibre de l'E85 (W117)** — écran Saisie : prix au litre jusqu'auquel l'E85 reste rentable et marge restante, avec la surconso des Stats ; remplace le badge à seuil fixe de 66 %. `js/rentabilite.js`. |
 | v5.47.0.0 | **Refonte visuelle du tableau de bord Excel (W125)** — `modTableauPro` : courbes lissées (cubique monotone), durées réglables par graphique, regroupement plein/semaine/mois/année, écart avec la période précédente, prévision de couverture des frais, mode clair ou sombre, partie « Détails » repliable, réglages mémorisés (`DASH_*`). |

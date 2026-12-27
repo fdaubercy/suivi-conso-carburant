@@ -1,7 +1,8 @@
 /* ═══════════════════════════════════════
    badges.js — Pastilles de notification sur les onglets (W45)
 
-   • ⚙️ Réglages   : point — alertes prix non configurées (aucun carburant activé)
+   • ⚙️ Réglages   : point — alertes prix non configurées (aucun carburant activé),
+                     ou entretien proche ou dépassé (W123)
    • 📜 Historique : compteur — pleins importés non encore consultés (persistant)
    • 🗺️ Carte      : point — un « moins cher du secteur » a été relevé aujourd'hui
 
@@ -13,6 +14,7 @@
 import { HIST_SEEN_KEY, CARTE_SEEN_KEY } from './config.js';
 import { getAllRecords } from './historique.js';
 import { getSectorToday } from './secteur.js';
+import { aEntretienAFaire } from './entretienUI.js';
 import { isSupported, getPermission, isAnyEnabled } from './notifications.js';
 
 const SECTOR_FUELS = ['E85', 'GAZOLE', 'SP98'];
@@ -41,7 +43,7 @@ function _setBadge(name, show, text) {
 export function refreshBadges() {
   // ⚙️ Réglages — alertes non configurées (et notifications possibles).
   const paramsShow = isSupported() && getPermission() !== 'denied' && !isAnyEnabled();
-  _setBadge('params', paramsShow);
+  _setBadge('params', paramsShow || aEntretienAFaire());
 
   // 📜 Historique — nouveaux pleins depuis la dernière consultation.
   const total = getAllRecords().length;
