@@ -359,15 +359,19 @@ Détecte automatiquement quand un nouveau Service Worker est en attente d'activa
 
 ### 🧪 Tests E2E Playwright (T1)
 
-Suite de 5 scénarios Playwright exécutés sur le serveur Vite local, en mode **mock GAS** (toutes les requêtes réseau sont interceptées via `page.route()`) :
+`tests/e2e.spec.js` suit la saisie d'un plein de l'accueil à l'historique, sur le serveur Vite local. Le script Google, l'API des prix et la connexion Google sont **simulés**, toute autre adresse est coupée. Les données envoyées au script sont vérifiées :
 
-| Cas | Scénario | Vérification |
-|---|---|---|
-| TC-01 | E85 complet → soumission succès | Feedback vert + formulaire réinitialisé + historique rechargé |
-| TC-02 | SP98 complet → soumission succès | Feedback vert + formulaire réinitialisé |
-| TC-03 | Champs obligatoires manquants | Feedback rouge "Champs manquants", valeurs conservées |
-| TC-04 | Station non sélectionnée | Feedback rouge "Station manquante" |
-| TC-05 | Erreur renvoyée par GAS | Feedback rouge "Erreur serveur" + message d'erreur + champs conservés |
+| Cas | Scénario |
+|---|---|
+| TC-01, TC-02 | Plein E85 et SP98 : prix rempli par la station, envoi, formulaire vidé, historique (E85) |
+| TC-03, TC-04 | Champ ou station manquants : rien ne part |
+| TC-05 | Refus du script : message affiché, champs conservés |
+| TC-06, TC-07 | Hors ligne et réponse perdue : envoi au retour du réseau, sans doublon |
+| TC-08, TC-09 | Kilométrage inférieur et doublon : confirmation demandée |
+| TC-10 | Plein partiel dans une nouvelle station |
+| TC-11 | Modification d'un plein depuis l'historique, refus compris |
+| TC-12 | Brouillon retrouvé après rechargement |
+| TC-13, TC-14 | Session expirée (plein gardé sur l'appareil) et jamais connecté |
 
 ```bash
 npm run test:e2e          # headless Chromium
@@ -377,12 +381,13 @@ npm run test:a11y         # audit a11y axe-core (saisie/stats/historique), non-b
 ```
 
 ### 🔁 CI — GitHub Actions (W13 + S9 + W72 + W79)
-Six jobs automatiques sur chaque `push` / `pull_request` :
+Sept jobs automatiques sur chaque `push` / `pull_request` :
 - **ESLint** : lint de tous les fichiers `js/` (règles `no-var`, `no-unused-vars`, `no-undef`…), **strict `--max-warnings=0`** (T11) — le moindre warning fait échouer le job
 - **Tests Vitest** : **235 cas unitaires** sur 22 fichiers (utils, prix, itineraire, notifications, stationsmap, ticket/OCR, **+ state, ui, carburant, recherche, formulaire, offline, geo, carte, pwa — W72**), env `jsdom`
 - **Couverture (W72)** : `npm run test:coverage` (`@vitest/coverage-v8`, provider v8) — résumé publié dans le récap du job, **non-bloquant** (`continue-on-error: true`, aucun seuil)
 - **npm audit** (S9) : signale les vulnérabilités `moderate+` sur les dépendances — non-bloquant (`continue-on-error: true`)
 - **Audit a11y (W79)** : `npm run test:a11y` (axe-core via Playwright sur saisie/stats/historique, WCAG 2.0/2.1 A & AA) — violations graves rapportées dans le récap du job, **non-bloquant** (`continue-on-error: true`)
+- **Saisie d'un plein (W112)** : `tests/e2e.spec.js` et `tests/prix-historique.spec.js` (Playwright), **bloquant**, rapport joint en cas d'échec
 - **Version check** : compare `APP_VERSION` dans `config.js` au dernier tag Git — avertissement si divergence
 
 **Dependabot (S9)** : MAJ npm automatiques hebdomadaires (lundi 09h00 Europe/Paris) pour Tesseract.js, Vite, Vitest et les autres dépendances ; MAJ github-actions mensuellement.
@@ -402,6 +407,8 @@ Script d'aide au versionnement (Git Bash) qui sécurise chaque commit avec le m�
 **Synchro de version (T9)** : si le message contient `[vX.Y.Z.W]`, le script avertit quand `APP_VERSION` (`js/config.js`) diverge et aligne automatiquement `version` dans `package.json`.
 
 **Hook `pre-commit` (T8)** : indépendamment de `commit.sh`, **chaque** `git commit` déclenche `lint-staged` (husky) qui passe `eslint --max-warnings=0` + `vitest related` sur les fichiers `js/` mis en scène. Réinstallé via `npm ci` (script `prepare`).
+
+**Alerte au démarrage (X63)** : à l'ouverture ou à la reprise d'une session Claude Code, `scripts/check-travail-en-attente.mjs` signale le travail non commité ou absent de GitHub, sans rien modifier. À la main : `node scripts/check-travail-en-attente.mjs --texte`.
 
 ---
 
@@ -449,6 +456,7 @@ suivi-conso-carburant/
 │   ├── statsParams.js               # W87 réglages localStorage + helpers de calcul partagés (feuille du graphe de deps)
 │   ├── statsCharts.js               # W87 jauges/tuiles/graphes CO₂/budget/rentabilité (W40/W51/W55/W89) + calcul rapport mensuel
 │   ├── entretien.js                 # W123 échéances d'entretien (km, mois), rangées dans `conversion_veh`
+│   ├── entretienCalcul.js           # W128 calcul des échéances, source de Entretien.gs
 │   ├── entretienUI.js               # W123 bloc Entretien des Réglages et rappels de l'accueil
 │   ├── couverture.js                # W115 économie E85 face à tous les frais du véhicule (conversion + dépenses courantes)
 │   ├── simulateur.js                # W124 simulateur de date de rentabilité (prix de l'E85, km par an)
@@ -506,8 +514,11 @@ suivi-conso-carburant/
 │       └── dependabot.yml           # S9 : MAJ npm hebdo + github-actions mensuel
 │
 ├── tests/
-│   ├── e2e.spec.js                  # Tests E2E Playwright (TC-01 → TC-05, mock GAS)
+│   ├── e2e.spec.js                  # Tests E2E Playwright (TC-01 → TC-14, mock GAS)
 │   └── *.test.js                    # Tests unitaires Vitest (utils, prix…)
+│
+├── scripts/
+│   └── generate-icons.mjs           # W85 : PNG de l'app installée depuis public/icons/icon.svg (npm run icons)
 │
 ├── package.json                     # Config npm (Vite + ESLint + Vitest + Playwright + Tesseract.js)
 ├── vite.config.js                   # Config Vite + Vitest
@@ -522,7 +533,9 @@ suivi-conso-carburant/
 │           ├── Conso.gs             # W111 généré depuis js/conso.js (npm run sync:conso)
 │           ├── RapportMensuel.gs    # X16 trigger 1er du mois → MailApp.sendEmail() bilan mensuel
 │           ├── RefreshPrix.gs       # S8/W38 trigger quotidien ~7h → _PrixHistory + scan 15 km autour LAST_GEO + SECTOR_BEST_TODAY
-│           ├── WebPush.gs           # S10 Web Push VAPID (ES256/P-256 pur JS) — alerte prix E85 bas
+│           ├── Entretien.gs         # W128 généré depuis js/entretienCalcul.js (npm run sync:conso)
+│           ├── RappelsEntretien.gs  # W128 rappels d'entretien de la push du matin
+│           ├── WebPush.gs           # S10 Web Push VAPID (ES256/P-256) — prix bas et rappels d'entretien
 │           ├── index.html           # Page HTML servie par GAS (standalone)
 │           └── GAS_UPDATE.md        # Doc : actions doPost, schéma 16 cols, migrations
 │
@@ -809,7 +822,7 @@ Refonte (Phase 2) faisant de l'onglet visuel l'unique tableau de bord, **entièr
 | `testRefreshPrix()` | Lance le refresh immédiatement |
 | `supprimerTriggerRefreshPrix()` | Désactive le refresh |
 
-**Notification push (S10)** — module `Google Apps Script/WebPush.gs` : quand le refresh détecte un prix E85 **≤ seuil** (`SEUIL_PUSH_E85`, défaut 0,700 €/L), une **Web Push VAPID** est envoyée aux appareils abonnés **même app fermée**. Push **sans payload** (le Service Worker récupère le détail via `?action=lowprice`) ; le JWT **ES256 / P-256** est signé via la librairie **jsrsasign** chargée à la volée (Apps Script ne supportant pas `BigInt`).
+**Notification push (S10)** — module `Google Apps Script/WebPush.gs` : quand le refresh détecte un prix E85 **≤ seuil** (`SEUIL_PUSH_E85`, défaut 0,700 €/L), une **Web Push VAPID** est envoyée aux appareils abonnés **même app fermée**. Push **sans payload** (le Service Worker lit les textes préparés pour l'appareil via `?action=pushMessages`) ; le JWT **ES256 / P-256** est signé via la librairie **jsrsasign** chargée à la volée (Apps Script ne supportant pas `BigInt`).
 
 Mise en place (une fois) :
 
@@ -818,6 +831,8 @@ Mise en place (une fois) :
 3. Activer le toggle **🔔 Alertes prix E85** dans l'app (abonnement envoyé à GAS → onglet `_PushSubs`).
 4. (Optionnel) Propriétés du script : `VAPID_SUBJECT` (`mailto:…`), `SEUIL_PUSH_E85`.
 5. Tester : `testEnvoyerPush()`.
+
+**Rappels d'entretien (W128)** : la même push du matin annonce les opérations proches ou dépassées des comptes qui ont activé « Notification sur cet appareil » (Réglages, bloc Entretien). Chaque opération est annoncée une fois quand elle devient proche, une fois quand elle est dépassée. Colonnes J à L de `_PushSubs` : `Entretien`, `EntretienVus`, `Attente`.
 
 > Sans clé VAPID configurée, le push est désactivé et seules les **alertes locales** (app ouverte) restent actives.
 

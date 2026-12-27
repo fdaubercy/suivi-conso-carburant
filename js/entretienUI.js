@@ -11,22 +11,16 @@ import { pushParam } from './parametres.js';
 import { escHtml } from './utils.js';
 import { computeEntretiens, entretiensAFaire, ajouterOperation, supprimerOperation,
          modifierOperation, corrigerDerniere } from './entretien.js';
+import { isIOSBrowser, isSupported, getPermission, isEntretienEnabled, toggleEntretien } from './notifications.js';
+import { entretienNombre, entretienTexteReste as texteReste } from './entretienCalcul.js';
 
 const ETATS = {
   'a-regler': 'À régler', inconnu: 'À compléter', ok: 'À jour', bientot: 'Bientôt', depasse: 'En retard',
 };
-const _n = n => Math.round(n).toLocaleString('fr-FR');
-const _pluriel = (n, mot) => _n(n) + ' ' + mot + (n > 1 ? 's' : '');
+const _n = entretienNombre;
 const _moisAnnee = iso => new Date(iso + 'T12:00:00').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
 
-/** « dans 450 km », « en retard de 12 jours »… selon la limite la plus pressante. */
-export function texteReste(e) {
-  const km = e.resteKm, j = e.resteJours;
-  const depasses = [km != null && km < 0 && _n(-km) + ' km', j != null && j < 0 && _pluriel(-j, 'jour')].filter(Boolean);
-  if (depasses.length) return 'en retard de ' + depasses.join(' et ');
-  if (e.etat === 'depasse') return 'à faire maintenant';
-  return 'dans ' + [km != null && _n(km) + ' km', j != null && _pluriel(j, 'jour')].filter(Boolean).join(' ou ');
-}
+export { texteReste };
 
 function _texteDerniere(e) {
   const d = e.derniere;
@@ -117,6 +111,37 @@ export function renderRappelsEntretien() {
       <span class="hr-sub">${escHtml(e.vehicule)}</span></button>`).join('');
 }
 
+/* W128 : résultat de l'interrupteur, dit en clair sous celui-ci. */
+const ETATS_NOTIF = {
+  ok:     'Activé. Une notification d’essai vient de partir : elle doit arriver dans la minute.',
+  coupe:  'Désactivé sur cet appareil.',
+  refus:  'Notifications refusées : autorisez-les pour cette app dans les réglages du téléphone.',
+  compte: 'Connectez-vous à votre compte Google pour recevoir vos rappels.',
+  reseau: 'Activation impossible pour le moment. Vérifiez la connexion et réessayez.',
+  script: 'Activé, mais le script Google n’est pas encore à jour : aucun rappel ne partira avant.',
+  essai:  'Activé, mais la notification d’essai n’a pas pu partir. Désactivez puis réactivez pour réessayer.',
+  ios:    'Sur iPhone, ouvrez l’app depuis l’écran d’accueil (Safari, Partager, Sur l’écran d’accueil).',
+  absent: 'Ce navigateur ne gère pas les notifications.',
+};
+
+function _initNotifEntretien() {
+  const bouton = document.getElementById('entretienNotif');
+  const etat = document.getElementById('entretienNotifEtat');
+  if (!bouton) return;
+  const dire = cle => { etat.textContent = ETATS_NOTIF[cle] || ''; etat.hidden = !cle; };
+  bouton.checked = isEntretienEnabled();
+  const blocage = isIOSBrowser ? 'ios' : !isSupported() ? 'absent' : getPermission() === 'denied' ? 'refus' : '';
+  bouton.disabled = !!blocage;
+  dire(blocage);
+  bouton.addEventListener('change', async () => {
+    bouton.disabled = true;
+    const r = await toggleEntretien(bouton.checked);
+    bouton.checked = isEntretienEnabled();
+    bouton.disabled = false;
+    dire(r);
+  });
+}
+
 /** Câble la carte des Réglages. `apres` est appelé après chaque modification. */
 export function initEntretienUI(apres) {
   const list = document.getElementById('entretienList');
@@ -163,5 +188,6 @@ export function initEntretienUI(apres) {
   document.getElementById('entretienAddBtn').addEventListener('click', ajouter);
   nouveau.addEventListener('keydown', ev => { if (ev.key === 'Enter') ajouter(); });
 
+  _initNotifEntretien();
   renderEntretiens();
 }

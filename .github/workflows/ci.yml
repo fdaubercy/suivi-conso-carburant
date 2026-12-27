@@ -158,6 +158,42 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   # ────────────────────────────────────────
+  #  Parcours de saisie d'un plein (W112)
+  #  Playwright sur l'app reelle, reseau simule.
+  #  BLOQUANT. Captures d'ecran et rapport joints
+  #  au job en cas d'echec.
+  # ────────────────────────────────────────
+  e2e:
+    name: Saisie d'un plein (Playwright)
+    runs-on: ubuntu-24.04   # cf. job a11y
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright (Chromium)
+        run: npx playwright install --with-deps chromium
+
+      - name: Tests du parcours de saisie
+        run: npm run test:e2e -- tests/e2e.spec.js tests/prix-historique.spec.js
+
+      - name: Rapport en cas d'echec
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-playwright
+          path: playwright-report/
+          retention-days: 7
+
+  # ────────────────────────────────────────
   #  Verification coherence APP_VERSION
   #  Compare js/config.js vs dernier tag Git
   #  (avertissement seulement, ne bloque pas)

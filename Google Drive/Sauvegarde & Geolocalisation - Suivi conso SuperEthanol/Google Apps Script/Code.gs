@@ -223,6 +223,10 @@ function rateLimit(cid) {
 //  • (aucun param)               → page HTML index
 // ─────────────────────────────────────────────────────────────
 function doGet(e) {
+  // W128 — textes de la dernière notification d'un appareil. Avant le contrôle du token :
+  // le Service Worker ne le connaît pas, l'adresse d'abonnement en tient lieu.
+  if (e.parameter.action === 'pushMessages') return handlePushMessages(e.parameter.endpoint);
+
   // S6 — contrôle du token sur les actions de données (la page HTML reste libre)
   if (e.parameter.action && !tokenOk_(e, null)) return unauthorizedResponse_();
 

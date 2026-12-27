@@ -4,13 +4,54 @@ Toutes les modifications notables de ce projet sont documentées ici.
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
-## [5.57.1.1] — 2026-12-27
+## [5.58.0.1] — 2026-12-27
 
 ### Fixed
 - **Excel, frise Période en mode sombre** : la barre de défilement restait blanche, car Excel la dessine toujours dans cette couleur. Elle est maintenant retirée en mode sombre et revient en mode clair (`modFiltres.StyleTimelineBlue`).
 
 ### Changed
 - **Module de synchro Excel allégé (X62)** : l'historique des versions en tête de `modSyncGS` passe dans `docs/HISTORIQUE-SYNC-VBA.md`. Le module descend de 536 à 493 lignes, sans changement de code.
+
+## [5.58.0.0] — 2026-12-27
+
+### Added
+- **Rappels d'entretien en notification (W128)** : un interrupteur « Notification sur cet appareil », dans Réglages, bloc Entretien. Le matin, le téléphone est prévenu quand une opération devient proche, puis quand elle est dépassée, sans ouvrir l'app. Les règles sont celles de l'accueil (W123) : `Entretien.gs` est généré depuis `js/entretienCalcul.js`. Une notification d'essai part à l'activation. **Redéploiement du script Google nécessaire** ; avant lui, l'app le signale et les alertes de prix fonctionnent comme avant.
+
+### Fixed
+- **Compte perdu sur un abonnement aux notifications** : quand l'app s'ouvrait avec une session Google expirée, l'appareil n'était plus rattaché au compte. Le rattachement est gardé, et refait à la reconnexion.
+- **Notifications en double** : un appareil inscrit deux fois ne reçoit plus qu'un envoi par matin.
+- **Seuils effacés à chaque mise à jour de l'app** : le cache lu par les notifications de prix n'est plus supprimé avec l'ancienne version.
+- **Icône des notifications** : PNG au lieu du SVG.
+
+## [5.57.3.1] — 2026-12-27
+
+### Added
+- **Alerte sur le travail non enregistré dans git (X63)** : à l'ouverture ou à la reprise d'une session Claude Code, `scripts/check-travail-en-attente.mjs` signale les fichiers non commités (ici et dans les autres copies de travail du dépôt), une version changée sans commit et les commits absents de GitHub. Le script lit seulement : ni commit, ni envoi, ni écriture de l'index.
+- **Classeur Excel** : comme il est marqué « assume-unchanged », git ne montre pas ses changements. Claude est prévenu quand il diffère de la version publiée, avec le rappel de ne jamais l'écraser. Aucun message affiché pour lui seul.
+
+### Removed
+- **Blocage du commit si le graphe graphify est en retard**, prévu par X63 : écarté, car graphify n'existe pas en session web, où se fait l'essentiel du travail. Le retard du graphe est indiqué à Claude au démarrage.
+
+## [5.57.3.0] — 2026-12-27
+
+### Fixed
+- **Brouillon restauré** : le prix au litre était effacé au retour dans l'app. Il est maintenant conservé avec les autres champs.
+- **Pleins envoyés après coup** (hors ligne ou session expirée) : l'historique, les statistiques et l'accueil se mettent à jour dès l'envoi, sans recharger l'app.
+- **Modification refusée par le script** : le bouton garde « Mettre à jour le plein » au lieu de repasser à « Enregistrer le plein ».
+
+### Added
+- **Tests de la saisie d'un plein (W112)** : `tests/e2e.spec.js` réécrit, 14 scénarios de l'accueil à l'historique (envoi, hors ligne, réponse perdue, doublon, kilométrage, modification, brouillon, session). Le script Google est simulé et les données envoyées sont vérifiées.
+- **CI** : job bloquant « Saisie d'un plein (Playwright) », avec `tests/prix-historique.spec.js`. Rapport joint en cas d'échec.
+
+## [5.57.2.0] — 2026-12-27
+
+### Changed
+- **Icônes de l'app installée (W85)** : le manifest déclare des PNG de 192 et 512 px, plus deux variantes « maskable » dont le motif reste entier quelle que soit la découpe d'Android. L'iPhone reçoit son propre PNG de 180 px, à la place d'un SVG.
+- **`icon.svg`** : la pompe et « E85 » sont maintenant des tracés. Le dessin ne dépend plus des polices de l'appareil et reste net à toutes les tailles.
+
+### Added
+- **`npm run icons`** (`scripts/generate-icons.mjs`) : régénère les cinq PNG depuis `icon.svg`.
+- **Test `tests/icones.test.js`** : vérifie que chaque icône déclarée existe à la taille annoncée.
 
 ## [5.57.1.0] — 2026-12-27
 

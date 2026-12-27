@@ -8,10 +8,11 @@
 
 const CACHE = 'suivi-conso-carburant-shell-v__SW_VERSION__';
 
+const GAS_EXEC_URL =
+  'https://script.google.com/macros/s/AKfycbwIyCfZVTpDOGBANtFcHECcCdbg4J4t377pKQjIJ0NJYFT9FMjZm5_6XOsyQAas8jeTyA/exec';
 /* GAS — meilleurs prix du jour par carburant (push sans payload).
    W49 : ?action=lowprices → { E85:{station,prix,date}, GAZOLE:{...}, SP98:{...} } */
-const GAS_LOWPRICES_URL =
-  'https://script.google.com/macros/s/AKfycbwIyCfZVTpDOGBANtFcHECcCdbg4J4t377pKQjIJ0NJYFT9FMjZm5_6XOsyQAas8jeTyA/exec?action=lowprices';
+const GAS_LOWPRICES_URL = GAS_EXEC_URL + '?action=lowprices';
 
 /* Carburants pris en charge par les alertes (libellés pour la notification). */
 const PUSH_FUELS = {
@@ -34,7 +35,7 @@ self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
       .then(keys => Promise.all(
-        keys.filter(k => k !== CACHE).map(k => caches.delete(k))
+        keys.filter(k => k !== CACHE && k !== PREFS_CACHE).map(k => caches.delete(k))
       ))
       .then(() => self.clients.claim())  // contrôle des onglets existants
   );
@@ -114,8 +115,31 @@ async function _readCachedThresholds() {
   return null;
 }
 
+/* W128 — Textes préparés par le script pour CET appareil : prix bas et rappels
+ * d'entretien. Tableau vide si le script ne répond pas ou ne connaît pas l'action. */
+async function _messagesDuScript() {
+  try {
+    const sub  = await self.registration.pushManager.getSubscription();
+    const resp = await fetch(GAS_EXEC_URL + '?action=pushMessages&endpoint='
+      + encodeURIComponent(sub.endpoint), { cache: 'no-store' });
+    const { messages } = await resp.json();
+    return Array.isArray(messages) ? messages.filter(m => m && m.t) : [];
+  } catch (_) { return []; }
+}
+
 self.addEventListener('push', event => {
   event.waitUntil((async () => {
+    const messages = await _messagesDuScript();
+    if (messages.length) {
+      await Promise.all(messages.map(m => self.registration.showNotification(m.t, {
+        body: m.b || '',
+        icon: 'icons/icon-192.png', badge: 'icons/icon.svg',
+        tag:  m.tag || 'message', renotify: true, data: { url: m.url || './#/accueil' },
+      })));
+      return;
+    }
+
+    /* Repli : prix du jour relus et filtrés ici avec les seuils locaux. */
     /* Meilleurs prix du jour par carburant */
     let low = null;
     try { low = event.data ? event.data.json() : null; } catch (_) { low = null; }
@@ -142,10 +166,19 @@ self.addEventListener('push', event => {
     });
 
     if (!toShow.length) {
+      /* Rappels d'entretien seuls activés : le message ne parle pas de prix. */
+      if (thr?.ENTRETIEN?.enabled && !Object.keys(PUSH_FUELS).some(k => thr[k]?.enabled)) {
+        await self.registration.showNotification('🔧 Rappel d’entretien', {
+          body: 'Ouvrez l’app pour voir l’opération à prévoir.',
+          icon: 'icons/icon-192.png', badge: 'icons/icon.svg',
+          tag:  'entretien', renotify: true, data: { url: './#/accueil' },
+        });
+        return;
+      }
       /* Réveil sans cible identifiable (seuils inconnus) → notification générique */
       await self.registration.showNotification('⛽ Prix bas détecté', {
         body:  'Un carburant suivi est passé sous votre seuil près de vos stations.',
-        icon:  'icons/icon.svg', badge: 'icons/icon.svg',
+        icon:  'icons/icon-192.png', badge: 'icons/icon.svg',
         tag:   'price-push', renotify: true, data: { url: './#/carte' },
       });
       return;
@@ -156,7 +189,7 @@ self.addEventListener('push', event => {
       return self.registration.showNotification(`${f.icon} ${f.label} avantageux !`, {
         body:  `${f.icon} ${f.label} à ${Number(rec.prix).toFixed(3)} €/L`
              + (rec.station ? `\n📍 ${String(rec.station).replace(/^Secteur - /, '')}` : ''),
-        icon:  'icons/icon.svg', badge: 'icons/icon.svg',
+        icon:  'icons/icon-192.png', badge: 'icons/icon.svg',
         tag:   'price-push-' + k, renotify: true, data: { url: './#/carte' },
       });
     }));

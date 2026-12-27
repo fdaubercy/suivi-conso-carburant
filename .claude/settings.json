@@ -1,5 +1,19 @@
 {
   "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "timeout": 60,
+            "statusMessage": "Recherche de travail non enregistré…",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/check-travail-en-attente.mjs\""
+          }
+        ]
+      }
+    ],
     "Stop": [
       {
         "hooks": [

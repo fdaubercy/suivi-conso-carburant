@@ -1,6 +1,6 @@
 {
   "name": "suivi-conso-carburant",
-  "version": "5.57.1.1",
+  "version": "5.58.0.1",
   "description": "Formulaire mobile de saisie des pleins carburant (E85/SP98/Gazole…) — GitHub Pages + Google Sheets",
   "type": "module",
   "scripts": {
@@ -16,6 +16,7 @@
     "test:a11y": "playwright test tests/a11y.spec.js",
     "lint": "eslint js/ --max-warnings=0",
     "gas:deploy": "node gas-deploy.mjs",
+    "icons": "node scripts/generate-icons.mjs",
     "sync:conso": "node scripts/sync-conso.mjs",
     "prepare": "husky"
   },

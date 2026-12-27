@@ -50,6 +50,7 @@ Un classeur **Excel `.xlsm`** se synchronise de façon bidirectionnelle avec le 
 
 ## Backend GAS (`Google Drive/.../Google Apps Script/`)
 - `Code.gs` — actions `doPost` : enregistrement plein, `addStation`, `syncStations`, `bulkAdd`, `bulkUpdate`, `bulkDelete`, `deletePlein`, `updatePlein` (W92 — MAJ d'un plein par `sync_id` + `Modifié_le`), `scanTicket`, `saveLastGeo`, `setParametres`, `setDepenses`. Actions `doGet` : `export` (+ `deleted:[]`), `lowprice`, `sectorPrices`, `stats`, `getParametres`, `stations`, `prixHistory`. Les actions `bulk*` exigent `SYNC_SECRET`.
+- `Entretien.gs` — W128, **généré** depuis `js/entretienCalcul.js` par la même commande que `Conso.gs`. `RappelsEntretien.gs` lit les données du compte, `WebPush.gs` envoie.
 - `Conso.gs` — W111, **généré** depuis `js/conso.js` : ne pas l'éditer, lancer `npm run sync:conso` (un test échoue si les deux divergent).
 - `Auth.gs` — U7 : vérifie l'`idToken` Google (`tokeninfo`), résout l'email propriétaire (`resolveOwner_`), `SYNC_SECRET` pour les outils propriétaire (Excel/PQ).
 - Token optionnel `APP_TOKEN` : activer en posant la propriété dans GAS **et** dans `js/config.js`.
@@ -84,5 +85,5 @@ Un classeur **Excel `.xlsm`** se synchronise de façon bidirectionnelle avec le 
 
 ## Tests
 - **Vitest** (`tests/*.test.js`) — env `node` par défaut ; suites DOM avec `// @vitest-environment jsdom` en tête.
-- **Playwright** (`tests/e2e.spec.js`) — 5 scénarios E2E, mock GAS via `page.route()`.
-- **CI GitHub Actions** (`ci.yml`) : bloque sur ESLint + Vitest ; couverture et `npm audit` non-bloquants.
+- **Playwright** (`tests/e2e.spec.js`) — 14 scénarios de saisie d'un plein, mock GAS via `page.route()`.
+- **CI GitHub Actions** (`ci.yml`) : bloque sur ESLint, Vitest, l'audit a11y et la saisie d'un plein (job `e2e`) ; couverture et `npm audit` non-bloquants.
