@@ -1,6 +1,6 @@
 /* ─── Historique des 10 derniers pleins (via GET ?action=export) ─── */
 import { GAS_URL, APP_TOKEN, FUEL_CONFIG, HIST_CACHE_KEY, HIST_SINCE_KEY, CSV_SEP_KEY } from './config.js';
-import { getIdToken } from './auth.js';
+import { getIdToken, authEnabled, isAuthed } from './auth.js';
 import { state } from './state.js';
 import { showFeedback } from './ui.js';
 import { renderStationsCard } from './stationsmap.js';
@@ -8,6 +8,8 @@ import { getSectorMinForDate } from './secteur.js';   // W38 — prix mini du se
 import { brandInfo } from './brand.js';                // W65 — icône d'enseigne (+ log inconnues)
 import { mesuresConso } from './refmodel.js';
 import { consoEstPartiel } from './conso.js';
+import { DELAI_ANNULATION_MS, getSuppressions, ajouterSuppression, retirerSuppression, envoyerSuppression,
+  envoyerAvantFermeture, proposerAnnulation, initBandeauAnnulation } from './suppression.js';
 
 let _lastRecord  = null;   // memorise le plein le plus recent pour dupliquerDernier()
 let _allRecords  = [];     // memorise TOUS les enregistrements pour validation km retrograde
@@ -15,6 +17,8 @@ let _consoByKey  = new Map();   // conso L/100 par plein (méthode plein-à-plei
 let _consoSrc    = null;        // référence de _allRecords ayant servi au dernier calcul
 let _ecoProvider = null;        // W93 — calcul de l'économie par plein (injecté par main.js)
 let _ecoByRec    = new Map();   // W93 — record → { eco, ref }, recalculé à chaque rendu de liste
+
+const _envoyees  = new Set();   // W127 : sync_id supprimés pendant cette session (réponse d'export en retard)
 
 const RECENT_COUNT = 10;        // nb de pleins affichés dans la liste « derniers pleins »
 
@@ -27,6 +31,16 @@ function _loadCache() {
 }
 function _saveCache(records) {
   try { localStorage.setItem(HIST_CACHE_KEY, JSON.stringify(records)); } catch { /* quota / private */ }
+}
+/** Enregistre la liste affichée ET les pleins dont la suppression n'est pas encore
+ *  envoyée : le serveur les a toujours, le cache doit lui rester conforme. */
+function _persister() {
+  _saveCache([..._allRecords, ...getSuppressions().flatMap(e => e.records)]);
+}
+/** W127 : retire de l'affichage les pleins supprimés, envoyés ou non. */
+function _sansSupprimes(records) {
+  const caches = new Set([..._envoyees, ...getSuppressions().map(e => e.sync_id)]);
+  return caches.size ? records.filter(r => !caches.has(String(r.sync_id || ''))) : records;
 }
 function _loadSince() {
   try { return localStorage.getItem(HIST_SINCE_KEY) || null; } catch { return null; }
@@ -166,6 +180,7 @@ export async function chargerHistorique() {
     // Mettre à jour le cache et le timestamp de dernière sync
     _saveCache(allRecords);
     _saveSince(new Date().toISOString());
+    allRecords = _sansSupprimes(allRecords);
 
     if (!allRecords.length) {
       el.innerHTML = '<div class="hist-msg">Aucun plein enregistré.</div>';
@@ -196,7 +211,7 @@ export async function chargerHistorique() {
     }
   } catch (e) {
     // Fallback : afficher le cache local en cas d'erreur réseau
-    const cached = _loadCache();
+    const cached = _sansSupprimes(_loadCache());
     if (cached.length) {
       _allRecords = cached;
       const recent = cached
@@ -232,7 +247,7 @@ export function getRecordByKey(key) {
 export function updateLocalRecord(record, patch) {
   if (!record || !patch) return false;
   Object.assign(record, patch);
-  _saveCache(_allRecords);
+  _persister();
   _consoSrc = null;   // force le recalcul de la conso plein-à-plein
   _renderLists();
   return true;
@@ -244,7 +259,7 @@ export function updateLocalRecord(record, patch) {
 export function getLastRecordSummary() {
   let r = _lastRecord;
   if (!r) {
-    const cached = _loadCache();
+    const cached = _sansSupprimes(_loadCache());
     if (!cached.length) return null;
     r = cached.slice().sort((a, b) => (b.Horodatage || '').localeCompare(a.Horodatage || ''))[0];
   }
@@ -605,58 +620,92 @@ function _renderLists() {
   }
 }
 
+/** Applique une nouvelle liste (suppression ou restauration), l'enregistre et prévient l'app. */
+function _majListe(records) {
+  _allRecords = records;
+  _persister();
+  _renderLists();
+  window.dispatchEvent(new window.CustomEvent('pleins-modifies'));
+}
+
+/** Remet en place un plein dont la suppression est annulée ou refusée. */
+function _restaurer(records) {
+  const presents = new Set(_allRecords.map(r => String(r.sync_id || '')).filter(Boolean));
+  _majListe([..._allRecords, ...records.filter(r => !presents.has(String(r.sync_id || '')))]);
+}
+
+function _annulerSuppression(sid) {
+  const entree = retirerSuppression(sid);
+  if (entree) { _restaurer(entree.records); return; }
+  // Un autre onglet de l'app a envoyé la suppression entre-temps.
+  showFeedback('error', 'Annulation impossible', 'Ce plein est déjà supprimé du Google Sheet.');
+}
+
+/** Fin du délai : envoie la suppression. En cas d'échec, le plein revient dans la liste. */
+async function _validerSuppression(sid) {
+  if (!getSuppressions().some(e => e.sync_id === sid)) return;   // annulée ou envoyée par un autre onglet
+  try {
+    if (authEnabled() && !isAuthed()) throw new Error('session expirée, reconnectez-vous puis recommencez.');
+    await envoyerSuppression(sid);
+    _envoyees.add(sid);
+    retirerSuppression(sid);
+    _persister();
+    window.dispatchEvent(new window.CustomEvent('pleins-modifies', { detail: { envoye: true } }));
+  } catch (err) {
+    const entree = retirerSuppression(sid);
+    if (entree) _restaurer(entree.records);
+    showFeedback('error', 'Suppression échouée', 'Le plein est remis dans la liste : ' + (err.message || 'erreur réseau'));
+  }
+}
+
+/** Suppressions laissées en attente à la fermeture de l'app : envoyées une fois connecté. */
+function _reprendreSuppressions() {
+  if (authEnabled() && !isAuthed()) {
+    window.addEventListener('auth-changed', _reprendreSuppressions, { once: true });
+    return;
+  }
+  getSuppressions().forEach(e =>
+    setTimeout(() => _validerSuppression(e.sync_id), Math.max(0, e.ts + DELAI_ANNULATION_MS - Date.now())));
+}
+
 /**
  * Câble le bouton "Supprimer" 🗑️ sur les entrées historique (délégation d'événements).
- * Confirme, supprime la ligne dans le GoogleSheet (action=deletePlein via sync_id),
- * puis retire l'enregistrement du cache et réaffiche les listes.
+ * Le plein quitte la liste tout de suite ; l'ordre de suppression (action=deletePlein
+ * via sync_id) ne part qu'à la fin du délai d'annulation (W127, js/suppression.js).
  */
 export function initHistoireDelete() {
-  const handler = async (e) => {
+  const handler = (e) => {
     const btn = e.target.closest('.hist-delete');
     if (!btn) return;
 
     const sid    = String(btn.dataset.syncId || '');
     const rowKey = String(btn.dataset.rowKey || '');
 
-    if (!window.confirm('Supprimer définitivement ce plein ?\nCette action est irréversible.')) return;
+    if (!window.confirm('Supprimer ce plein ?\nVous aurez ' + DELAI_ANNULATION_MS / 1000 + ' secondes pour annuler.')) return;
 
     // Plein SANS sync_id : ligne purement locale (jamais synchronisée, ou doublon
-    // fantôme du cache). Le serveur ne la connaît pas → purge locale immédiate
-    // (sinon la poubelle resterait sans effet — bug signalé).
-    if (!sid) {
-      _allRecords = _allRecords.filter(r => _recordKey(r) !== rowKey);
-      _saveCache(_allRecords);
-      _renderLists();
-      showFeedback('success', 'Plein retiré ✓', 'Doublon local supprimé de cet appareil.');
-      return;
+    // fantôme du cache). Le serveur ne la connaît pas → rien à envoyer.
+    const vise    = r => (sid ? String(r.sync_id || '') === sid : _recordKey(r) === rowKey);
+    const retires = _allRecords.filter(vise);
+    if (!retires.length) return;
+    if (sid) {
+      try { ajouterSuppression(sid, retires); }
+      catch { showFeedback('error', 'Suppression impossible', 'Le stockage de cet appareil est plein.'); return; }
     }
+    _majListe(_allRecords.filter(r => !vise(r)));
 
-    btn.disabled = true;
-    try {
-      const resp = await fetch(GAS_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: 'deletePlein', sync_id: sid, token: APP_TOKEN, idToken: getIdToken() }),
-        redirect: 'follow',
-      });
-      if (!resp.ok) throw new Error('HTTP ' + resp.status);
-      const result = await resp.json().catch(() => ({}));
-      if (result && result.success === false) {
-        throw new Error(result.error || 'suppression refusée');
-      }
-
-      _allRecords = _allRecords.filter(r => String(r.sync_id || '') !== sid);
-      _saveCache(_allRecords);
-      _renderLists();
-      showFeedback('success', 'Plein supprimé ✓', 'L\'enregistrement a été retiré.');
-    } catch (err) {
-      btn.disabled = false;
-      showFeedback('error', 'Suppression échouée', err.message || 'erreur réseau');
-    }
+    proposerAnnulation('Plein du ' + fmtDate(retires[0].Date || retires[0].Horodatage) + ' supprimé', {
+      onAnnuler: () => (sid ? _annulerSuppression(sid) : _restaurer(retires)),
+      onFin:     () => { if (sid) _validerSuppression(sid); },
+    });
   };
 
   document.getElementById('historiqueList')?.addEventListener('click', handler);
   document.getElementById('histoireFullList')?.addEventListener('click', handler);
+  initBandeauAnnulation();
+  // persisted : page gardée en mémoire par le navigateur, le délai reprendra au retour.
+  window.addEventListener('pagehide', e => { if (!e.persisted) envoyerAvantFermeture(); });
+  _reprendreSuppressions();
 }
 
 /* ═══════════════════════════════════════
