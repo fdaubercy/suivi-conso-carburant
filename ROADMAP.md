@@ -21,7 +21,6 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 | W86 | **`screenshots` dans le manifest** — ajouter le tableau `screenshots` (captures mobile + `form_factor:"wide"` desktop) au manifest. | Chrome (Android + desktop) affiche ces captures dans l'invite d'installation → fiche d'install plus riche et plus incitative. | ~30 min |
 | W112 | **Remettre en service `tests/e2e.spec.js`** — les 5 scénarios échouent sans rapport avec le code testé : ils attendent le formulaire dès l'ouverture (l'app s'ouvre sur l'accueil) et une version « v2 ». Absents de la CI. | Le parcours de saisie complet n'est vérifié par aucun test automatique. | ~1 h |
 | W110 | **Prix station des pleins saisis hors ligne** — à l'envoi de la file, compléter les prix station absents avec les relevés de la station à la date du plein (`getStationPricesAt`). | Sans prix SP98, l'économie de ces pleins repose sur une moyenne. | ~45 min |
-| W121 | **Comparaison été / hiver.** | La conso à l'E85 monte par temps froid. | à chiffrer |
 
 > ℹ️ W83/W84/W87/W88 **livrés en v5.33.0.0** → « Idées déjà implémentées ». Reste W85/W86 (assets PWA).
 
@@ -93,7 +92,7 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 
 | # | Idée | Pourquoi |
 |---|---|---|
-| _(aucune en attente)_ | — | W105 livré en v5.55.1.1 |
+| _(aucune en attente)_ | — | W105 livré en v5.56.0.1 |
 
 ---
 
@@ -132,7 +131,8 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 
 | Version | Idée |
 |---|---|
-| v5.55.1.1 | **Dernières lectures directes du Google Sheet retirées (W105)** — liste des véhicules (`js/vehicules.js`) servie par la seule synchro du compte, macro `DiagnosticImport` branchée sur `SyncDiagnose` ; un test empêche d'en réintroduire. |
+| v5.56.0.1 | **Dernières lectures directes du Google Sheet retirées (W105)** — liste des véhicules (`js/vehicules.js`) servie par la seule synchro du compte, macro `DiagnosticImport` branchée sur `SyncDiagnose` ; un test empêche d'en réintroduire. |
+| v5.56.0.0 | **Consommation été / hiver (W121)** — `js/saison.js` : carte des Stats, L/100 km de novembre à mars face au reste de l'année, par véhicule et à carburant égal ; écart dit concluant seulement au-delà de la marge à 90 % de W119. |
 | v5.55.1.0 | **Suppression de compte complète (X73)** — `purgerCompte_` efface aussi les lignes du compte dans `Depenses_journal`, sous verrou, et signale un échec au lieu d'annoncer un succès. |
 | v5.55.0.0 | **Autonomie et mélange estimé dans le réservoir (W122)** — tuile de l'accueil : compteur avant lequel refaire le plein, km restants d'après le compteur saisi, part d'E85 suivie de plein en plein (`js/reservoir.js`, `js/reservoirUI.js`). |
 | v5.54.0.0 | **Indice de confiance sur les chiffres (W119)** — `js/fiabilite.js` : fourchette à 90 % de l'économie nette et niveau faible, moyen ou élevé, selon le nombre de mesures SP98 et E85, leur dispersion et les prix manquants. |

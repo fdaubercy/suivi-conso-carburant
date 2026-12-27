@@ -27,7 +27,7 @@ const ECART_MOYENNE = 0.25;
 const _t90 = ddl => Z90 + 1.524 / ddl + 1.420 / (ddl * ddl);
 
 /** Conso d'un carburant : { conso, nb, nEff, sce } (sce : somme des carrés des écarts relatifs). */
-function _stat(mesures, carburant) {
+export function statConso(mesures, carburant) {
   const liste = (mesures || []).filter(m => m.carburant === carburant);
   const { conso, nb, km } = consoTotaux(liste);
   if (!nb) return { conso: 0, nb: 0, nEff: 0, sce: 0 };
@@ -39,7 +39,7 @@ function _stat(mesures, carburant) {
 }
 
 /** Marge relative à 90 % d'une conso, ou d'un rapport de deux consos. */
-function _marge(stats) {
+export function margeConso(stats) {
   const ddl = CV_BASE_POIDS + stats.reduce((s, x) => s + x.nb - 1, 0);
   const cv2 = (CV_BASE_POIDS * CV_BASE ** 2 + stats.reduce((s, x) => s + x.sce, 0)) / ddl;
   return _t90(ddl) * Math.sqrt(cv2 * stats.reduce((s, x) => s + 1 / x.nEff, 0));
@@ -52,7 +52,7 @@ function _surconso(e85, ref, retenue) {
              min: Math.min(CONSO_SURCONSO_MIN, retenue), max: Math.max(CONSO_SURCONSO_MAX, retenue) };
   }
   const brute = e85.conso / ref.conso - 1;
-  const m = _marge([e85, ref]);
+  const m = margeConso([e85, ref]);
   const min = (1 + brute) * Math.exp(-m) - 1;
   const max = (1 + brute) * Math.exp(m) - 1;
   if (brute < CONSO_SURCONSO_MIN || brute > CONSO_SURCONSO_MAX) {
@@ -64,7 +64,7 @@ function _surconso(e85, ref, retenue) {
 
 /** Fourchette de la surconso face au gazole, roulé sur un autre véhicule. */
 function _surconsoDiesel(e85, ref, retenue) {
-  const m = ref.nb ? _marge([e85, ref]) : Math.hypot(_marge([e85]), MARGE_REF_ESTIMEE);
+  const m = ref.nb ? margeConso([e85, ref]) : Math.hypot(margeConso([e85]), MARGE_REF_ESTIMEE);
   return { etat: ref.nb ? 'mesuree' : 'estimee',
            min: (1 + retenue) * Math.exp(-m) - 1, max: (1 + retenue) * Math.exp(m) - 1 };
 }
@@ -88,8 +88,8 @@ function _surconsoDiesel(e85, ref, retenue) {
 export function computeFiabilite({ mesures, mesuresDiesel = [], isDiesel, surconso, coutE85, coutRef,
                                    pleins, conversion = 0, nbVehicules = 1 }) {
   if (!pleins?.length) return null;
-  const e85 = _stat(mesures, 'E85');
-  const ref = isDiesel ? _stat(mesuresDiesel, 'GAZOLE') : _stat(mesures, 'SP98');
+  const e85 = statConso(mesures, 'E85');
+  const ref = isDiesel ? statConso(mesuresDiesel, 'GAZOLE') : statConso(mesures, 'SP98');
   const connus = pleins.map(p => p.prixRef).filter(p => p > 0);
   const base = { niveau: 'faible', brute: null, nette: null, surconso: null, conso: null, isDiesel,
                  nbRef: ref.nb, nbE85: e85.nb, nbPleins: pleins.length, sansPrix: pleins.length - connus.length };
@@ -117,7 +117,7 @@ export function computeFiabilite({ mesures, mesuresDiesel = [], isDiesel, surcon
   if (!['mesuree', 'limite'].includes(s.etat) || nbMin < NB_MIN_FAIBLE || ecart > ECART_MOYENNE) niveau = 'faible';
   else if (s.etat === 'mesuree' && nbMin >= NB_MIN_ELEVEE && ecart <= ECART_ELEVEE) niveau = 'elevee';
 
-  const mE = e85.nb ? _marge([e85]) : 0;
+  const mE = e85.nb ? margeConso([e85]) : 0;
   return {
     ...base, niveau, raison: '', surconso: s,
     brute: { min, max },
