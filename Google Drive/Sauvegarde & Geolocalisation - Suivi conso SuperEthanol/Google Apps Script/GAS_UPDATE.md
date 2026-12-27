@@ -15,6 +15,8 @@
 
 > ⚠️ **W111 (app v5.43.0.0)** : nouvelle colonne U « Plein partiel » (`Oui` ou vide, en-tête créé automatiquement) et nouveau fichier `Conso.gs`, généré par `npm run sync:conso`. **Redéployer le script avant de publier l'app** : l'ancienne version ignore la case sans le signaler.
 
+> ⚠️ **X73 (app v5.55.1.0)** : `deleteAccount` efface aussi les lignes du compte dans `Depenses_journal`. Actif **après un redéploiement** (*Nouvelle version*).
+
 ---
 
 ## Configuration requise
