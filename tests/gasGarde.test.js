@@ -221,9 +221,24 @@ describe('Depenses.gs — dates normalisées, LWW et journal append-only', () =>
 
 describe('handleDeleteAccount — purge complète du compte, et de lui seul (X73)', () => {
   const AUTRE = 'autre@example.com';
-  let g, verrous;
+  let g, verrous, drive;
   // Bac à sable minimal : deleteRow agit vraiment (interdit ailleurs) ; en-têtes complets.
   const supprimable = sh => { sh.getLastColumn = () => (sh.data[0] || []).length; sh.deleteRow = r => { sh.data.splice(r - 1, 1); }; };
+  const lien = id => 'https://drive.google.com/file/d/' + id + '/view';
+  const iter = l => { let i = 0; return { hasNext: () => i < l.length, next: () => l[i++] }; };
+  /** Dossier des tickets simulé : `ops` = opérations faites sur chaque fichier, dans l'ordre. */
+  const fakeDrive = ids => {
+    const ops = {}, pannes = new Set();
+    const fichiers = ids.map(id => {
+      ops[id] = [];
+      return { getId: () => id,
+        setSharing: (a, p) => { if (pannes.has(id)) throw new Error('panne'); ops[id].push(a + '/' + p); },
+        setTrashed: v => { ops[id].push('corbeille:' + v); } };
+    });
+    return { ops, pannes, app: {
+      Access: { PRIVATE: 'PRIVATE' }, Permission: { VIEW: 'VIEW' },
+      getFoldersByName: n => iter(n === 'Suivi E85 - Tickets' ? [{ getFiles: () => iter(fichiers) }] : []) } };
+  };
   const contenu = () => JSON.stringify(Object.values(g.sheets).map(s => s.data));
 
   beforeEach(() => {
@@ -236,6 +251,10 @@ describe('handleDeleteAccount — purge complète du compte, et de lui seul (X73
     const pleins = vm.runInContext('HEADERS', g.ctx).slice();
     const plein = email => { const l = pleins.map(() => ''); l[14] = 'id-' + email; l[18] = email; return l; };
     imp.data.push(pleins, plein(AUTRE), plein(EMAIL));
+    imp.data[1][15] = lien('photoAutre');
+    imp.data[2][15] = lien('photoProprio');
+    drive = fakeDrive(['photoAutre', 'photoProprio']);
+    g.ctx.DriveApp = drive.app;
     const par = g.ss.insertSheet('Parametres');
     par.data.push(['cle', 'valeur', 'modifie_le', 'email'], ['kit_prix', 1, 1, AUTRE], ['kit_prix', 2, 1, EMAIL]);
     const push = g.ss.insertSheet('_PushSubs');
@@ -252,12 +271,45 @@ describe('handleDeleteAccount — purge complète du compte, et de lui seul (X73
 
   it('un autre compte : ses lignes partent partout, celles du propriétaire restent', () => {
     const r = g.json(g.ctx.handleDeleteAccount(g.ss, AUTRE));
-    expect(r).toEqual({ success: true, deleted: { pleins: 1, params: 1, push: 1, depenses: 1, journal: 2 } });
+    expect(r).toEqual({ success: true, deleted: { pleins: 1, params: 1, push: 1, depenses: 1, journal: 2, photos: 1 } });
+    // X77 — partage coupé AVANT la corbeille, photo de l'autre compte intacte
+    expect(drive.ops).toEqual({ photoAutre: ['PRIVATE/VIEW', 'corbeille:true'], photoProprio: [] });
     expect(contenu()).not.toContain(AUTRE);
     expect(g.sheets.Depenses_journal.data.slice(1).map(l => [l[1], l[3]]))
       .toEqual([[EMAIL, 'creation'], [EMAIL, 'suppression']]);
     expect(g.sheets.Depenses.data).toHaveLength(2);
     expect(verrous).toEqual(['pris', 'rendu']);
+  });
+
+  it('photo non retirée : échec signalé, son plein est gardé et la relance termine (X77)', () => {
+    drive.pannes.add('photoAutre');
+    expect(g.json(g.ctx.handleDeleteAccount(g.ss, AUTRE))).toMatchObject({ success: false, deleted: { pleins: 0, photos: 0 } });
+    expect(contenu()).toContain('photoAutre');
+    drive.pannes.clear();
+    expect(g.json(g.ctx.handleDeleteAccount(g.ss, AUTRE))).toMatchObject({ success: true, deleted: { pleins: 1, photos: 1 } });
+    expect(contenu()).not.toContain(AUTRE);
+  });
+
+  it('Drive injoignable : échec signalé, aucun lien perdu', () => {
+    g.ctx.DriveApp = { getFoldersByName: () => { throw new Error('Drive'); } };
+    expect(g.json(g.ctx.handleDeleteAccount(g.ss, AUTRE)).success).toBe(false);
+    expect(contenu()).toContain('photoAutre');
+  });
+
+  it('photo déjà absente du dossier : la suppression du compte aboutit', () => {
+    g.ctx.DriveApp = fakeDrive([]).app;
+    expect(g.json(g.ctx.handleDeleteAccount(g.ss, AUTRE))).toMatchObject({ success: true, deleted: { pleins: 1, photos: 0 } });
+  });
+
+  it('photo remplacée en modifiant un plein : l’ancienne est retirée', () => {
+    g.ctx.uploadTicketPhoto_ = b64 => ({ url: b64 ? lien('nouvelle') : '', error: '' });
+    g.ctx.nowIso_ = () => '2026-12-27T08:00:00';
+    const maj = photo => g.json(g.ctx.handleUpdatePlein(g.ss, { sync_id: 'id-' + AUTRE, type: 'E85', km: 1, litres: 1, prix: 1, ticketPhoto: photo }, AUTRE));
+    expect(maj(undefined).success).toBe(true);
+    expect(drive.ops.photoAutre).toEqual([]);          // sans nouvelle photo : rien ne bouge
+    expect(maj('abc').photoUrl).toBe(lien('nouvelle'));
+    expect(drive.ops.photoAutre).toEqual(['PRIVATE/VIEW', 'corbeille:true']);
+    expect(drive.ops.photoProprio).toEqual([]);
   });
 
   it('journal absent : succès, sans créer l’onglet', () => {

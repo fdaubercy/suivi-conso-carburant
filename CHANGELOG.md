@@ -4,6 +4,12 @@ Toutes les modifications notables de ce projet sont documentées ici.
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
+## [5.57.1.0] — 2026-12-27
+
+### Fixed
+- **Photos de tickets d'un compte supprimé (X77)** : elles restaient dans Google Drive, lisibles par toute personne ayant le lien. La suppression de compte coupe maintenant ce partage puis met les photos à la corbeille, que Google vide après 30 jours. Si une photo ne peut pas être retirée, l'app le signale et la suppression peut être relancée. **Redéploiement du script Google nécessaire.**
+- **Photo remplacée** : quand une nouvelle photo est jointe à un plein, l'ancienne est retirée de la même façon. Plus rien ne la reliait au compte.
+
 ## [5.57.0.3] — 2026-12-27
 
 ### Fixed

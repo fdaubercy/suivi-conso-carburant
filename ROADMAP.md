@@ -101,7 +101,7 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 
 | # | Idée | Pourquoi |
 |---|---|---|
-| X77 | **Photos de tickets à la suppression de compte** — `purgerCompte_` efface les lignes des pleins (dont l'URL en colonne P), mais les photos restent dans le dossier Drive « Suivi E85 - Tickets », lisibles par toute personne qui a le lien. Mettre à la corbeille les fichiers des pleins du compte avant d'effacer ses lignes. | La suppression de compte annonce l'effacement de toutes les données. |
+| _(aucune en attente)_ | | |
 
 ### 📋 Onglets Google Sheets
 
@@ -129,6 +129,7 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 
 | Version | Idée |
 |---|---|
+| v5.57.1.0 | **Photos de tickets à la suppression de compte (X77)** — `retirerPhotosTickets_` coupe le partage par lien puis met à la corbeille les photos du compte supprimé, et l'ancienne photo d'un plein quand elle est remplacée. |
 | v5.57.0.3 | **Diagnostic de synchro Excel** — `SyncDiagnose` ne compte plus la ligne d'en-têtes de `GS_Pleins` comme un plein. |
 | v5.57.0.1 | **Dernières lectures directes du Google Sheet retirées (W105)** — liste des véhicules (`js/vehicules.js`) servie par la seule synchro du compte, macro `DiagnosticImport` branchée sur `SyncDiagnose` ; un test empêche d'en réintroduire. |
 | v5.57.0.0 | **Prix station des pleins saisis hors ligne (W110)** — à l'envoi de la file, prix absents complétés par les relevés de la station à la date du plein, 7 jours d'écart au plus (`js/offline.js`). |
