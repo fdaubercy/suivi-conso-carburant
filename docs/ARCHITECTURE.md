@@ -27,6 +27,7 @@ Un classeur **Excel `.xlsm`** se synchronise de façon bidirectionnelle avec le 
 | `entretien.js` / `entretienUI.js` | W123 — rappels d'entretien ; champ `entretiens` de la map `conversion_veh`, dernière fois lue dans les dépenses |
 | `derive.js` | W120 — alerte de conso anormale par véhicule et carburant, à partir des mesures de `conso.js` ; seuils en tête de fichier |
 | `fiabilite.js` | W119 — fourchette à 90 % et niveau de confiance de l'économie E85 ; reçoit les totaux de `computeStats`, ne recalcule ni surconso ni économie |
+| `simulateur.js` | W124 — date de rentabilité simulée ; reçoit de `stats.js` la conso, le modèle de référence et la couverture (W115), ne les recalcule pas |
 | `detour.js` | W118 — gain net d'une station par rapport à la plus proche, trajet déduit (utilisé par `cartealentour.js` et `geo.js`) |
 | `rentabilite.js` | W117 — prix d'équilibre de l'E85 (écran Saisie), avec le modèle de `statsParams.js` |
 | `stats.js` | KPIs live, sparkline multi-carburant, prédiction prochain plein |
