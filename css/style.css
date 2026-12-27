@@ -2306,6 +2306,23 @@ body.map-fs-open { overflow: hidden; }
   font:inherit;font-size:12px;font-weight:600;color:var(--text);background:transparent;border:1px solid currentColor;}
 .derive-masquee .derive-btn{margin:0 0 0 6px;}
 
+/* W119 : indice de confiance et fourchette de l'économie */
+.fiab{margin-top:6px;padding:0 10px;border-radius:8px;font-size:12px;line-height:1.45;border:1px solid rgba(125,125,125,.3);}
+.fiab-tete{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;padding:10px 0;}
+.fiab summary{cursor:pointer;list-style:none;}
+.fiab summary::-webkit-details-marker{display:none;}
+.fiab summary::after{content:'Détail ▾';margin-left:auto;color:var(--text-muted-strong);}
+.fiab[open] summary::after{content:'Fermer ▴';}
+.fiab-points{letter-spacing:1px;}
+.fiab.elevee .fiab-points{color:var(--green-text);}
+.fiab.moyenne .fiab-points{color:var(--amber-text);}
+.fiab.faible .fiab-points{color:var(--red-text);}
+.fiab-tete b{white-space:nowrap;font-variant-numeric:tabular-nums;}
+.fiab ul{margin:0;padding-left:18px;}
+.fiab li{margin-bottom:4px;}
+.fiab p{margin:6px 0;}
+.fiab .fiab-note{color:var(--text-muted-strong);padding-bottom:4px;}
+
 /* W83/W84 — Carte « Bilan Google Sheets » */
 .bilan-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;}
 .bilan-btn{flex:1 1 auto;min-width:150px;padding:9px 12px;border-radius:8px;cursor:pointer;
