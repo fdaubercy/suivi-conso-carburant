@@ -26,6 +26,7 @@ Un classeur **Excel `.xlsm`** se synchronise de façon bidirectionnelle avec le 
 | `conso.js` | W111 — LE calcul de conso plein à plein (mesures, moyennes, surconso, km d'une période). Aucun autre module ne recalcule une conso |
 | `entretien.js` / `entretienUI.js` | W123 — rappels d'entretien ; champ `entretiens` de la map `conversion_veh`, dernière fois lue dans les dépenses |
 | `derive.js` | W120 — alerte de conso anormale par véhicule et carburant, à partir des mesures de `conso.js` ; seuils en tête de fichier |
+| `suppression.js` | W127 — suppressions de pleins en attente (10 s) : le plein est masqué, `deletePlein` part à la fin du délai, à la fermeture ou à l'ouverture suivante |
 | `simulateur.js` | W124 — date de rentabilité simulée ; reçoit de `stats.js` la conso, le modèle de référence et la couverture (W115), ne les recalcule pas |
 | `detour.js` | W118 — gain net d'une station par rapport à la plus proche, trajet déduit (utilisé par `cartealentour.js` et `geo.js`) |
 | `rentabilite.js` | W117 — prix d'équilibre de l'E85 (écran Saisie), avec le modèle de `statsParams.js` |
