@@ -15,7 +15,7 @@ vi.mock('../js/ui.js', () => ({
   setAutreStatus: vi.fn(), hideCpSearch: vi.fn(), setSubmitState: vi.fn(),
   showFeedback: vi.fn(), computeTriplet: vi.fn(), clearFieldWarnings: vi.fn(), deverrouillerScan: vi.fn(),
 }));
-vi.mock('../js/carburant.js', () => ({ _buildTypeToggle: vi.fn(), _updateHeaderBadges: vi.fn() }));
+vi.mock('../js/carburant.js', () => ({ _buildTypeToggle: vi.fn(), _updateHeaderBadges: vi.fn(), setType: vi.fn() }));
 vi.mock('../js/prix.js', () => ({
   fetchPricesNearUser: vi.fn(), fetchPricesAtCoords: vi.fn(),
   fetchNearestE85Price: vi.fn(() => Promise.resolve(null)),

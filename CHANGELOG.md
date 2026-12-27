@@ -15,6 +15,17 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 - **Seuils effacés à chaque mise à jour de l'app** : le cache lu par les notifications de prix n'est plus supprimé avec l'ancienne version.
 - **Icône des notifications** : PNG au lieu du SVG.
 
+## [5.57.3.0] — 2026-12-27
+
+### Fixed
+- **Brouillon restauré** : le prix au litre était effacé au retour dans l'app. Il est maintenant conservé avec les autres champs.
+- **Pleins envoyés après coup** (hors ligne ou session expirée) : l'historique, les statistiques et l'accueil se mettent à jour dès l'envoi, sans recharger l'app.
+- **Modification refusée par le script** : le bouton garde « Mettre à jour le plein » au lieu de repasser à « Enregistrer le plein ».
+
+### Added
+- **Tests de la saisie d'un plein (W112)** : `tests/e2e.spec.js` réécrit, 14 scénarios de l'accueil à l'historique (envoi, hors ligne, réponse perdue, doublon, kilométrage, modification, brouillon, session). Le script Google est simulé et les données envoyées sont vérifiées.
+- **CI** : job bloquant « Saisie d'un plein (Playwright) », avec `tests/prix-historique.spec.js`. Rapport joint en cas d'échec.
+
 ## [5.57.2.0] — 2026-12-27
 
 ### Changed

@@ -100,7 +100,6 @@ if (persoAllowed()) prewarmServerStats(state.currentVehiculeNom || '');
 setTimeout(() => {
   const d = restoreDraft();
   if (d) {
-    if (d.type && typeof window.setType === 'function') window.setType(d.type);
     showFeedback('info', '📝 Brouillon restauré', 'Vos données précédentes ont été récupérées.');
   }
 }, 800);

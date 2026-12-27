@@ -1,11 +1,9 @@
 /**
  * E2E Playwright — W60 : rendu du prix historique à la saisie (date passée).
  *
- * NB : le déclenchement par le listener #fDate dépend de l'init complète de
- * l'app, qui n'aboutit pas en headless (limitation préexistante : la suite
- * e2e.spec.js échoue au même stade). On exerce donc la VRAIE fonction du
- * module (applyHistPriceToForm) sur la VRAIE page + CSS, ce qui valide le
- * rendu (champ prix + note) et produit la capture. La logique pure est par
+ * On exerce la VRAIE fonction du module (applyHistPriceToForm) sur la VRAIE
+ * page + CSS, ce qui valide le rendu (champ prix + note) et produit la capture.
+ * Le parcours de saisie complet est dans e2e.spec.js. La logique pure est par
  * ailleurs couverte de façon déterministe par tests/prix-historique.test.js.
  */
 import { test, expect } from '@playwright/test';

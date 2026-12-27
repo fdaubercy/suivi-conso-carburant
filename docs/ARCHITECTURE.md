@@ -85,5 +85,5 @@ Un classeur **Excel `.xlsm`** se synchronise de façon bidirectionnelle avec le 
 
 ## Tests
 - **Vitest** (`tests/*.test.js`) — env `node` par défaut ; suites DOM avec `// @vitest-environment jsdom` en tête.
-- **Playwright** (`tests/e2e.spec.js`) — 5 scénarios E2E, mock GAS via `page.route()`.
-- **CI GitHub Actions** (`ci.yml`) : bloque sur ESLint + Vitest ; couverture et `npm audit` non-bloquants.
+- **Playwright** (`tests/e2e.spec.js`) — 14 scénarios de saisie d'un plein, mock GAS via `page.route()`.
+- **CI GitHub Actions** (`ci.yml`) : bloque sur ESLint, Vitest, l'audit a11y et la saisie d'un plein (job `e2e`) ; couverture et `npm audit` non-bloquants.
