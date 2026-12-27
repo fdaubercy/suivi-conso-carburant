@@ -10,7 +10,7 @@
    Source prix : API live data.economie.gouv.fr (les 3 carburants en une requête →
    le changement de carburant re-trie sans re-fetch ; le rayon, lui, re-fetch).
 ─────────────────────────────────────────────────────────────────────────────── */
-import { FUEL_CONFIG, FUEL_KEYS, FUEL_SELECT } from './config.js';
+import { FUEL_CONFIG, FUEL_KEYS, FUEL_SELECT, PRIX_API } from './config.js';
 import { state } from './state.js';
 import { haversine, escHtml, getCoords, stationSubLabel, composeStationName, resolveEnseigne } from './utils.js';
 import { renderMiniMap } from './carte.js';
@@ -18,10 +18,13 @@ import { loadGmapRender, gmapRenderCached } from './gmaprenderLazy.js';
 import { detectBrand } from './brand.js';
 import { showStationPopup } from './itineraire.js';
 import { enrichStationsBulk, cancelOsmEnrich } from './osm.js';
+import { analyserDetours, buildDetour, etiquetteDetour } from './detour.js';
 
 const RADIUS_KEY     = 'suivi_carbu_alentour_radius';
 const RADII          = [5000, 10000, 15000, 20000];
 const DEFAULT_RADIUS = 15000;
+const PAGE           = 100;   // maximum de l'API par requête
+const MAX_STATIONS   = 500;
 const AL_FUELS       = ['E85', 'GAZOLE', 'SP98'];   // mêmes carburants que la carte habituelles
 
 let _radius   = _loadRadius();
@@ -72,14 +75,14 @@ function _topHtml(cfg) {
 
 /** Une ligne station (utilisée pour le top 3 et la liste). Le span médaille est
  *  toujours rendu (vide hors top 3) → top 3 et liste partagent la même grille. */
-function _itemHtml(s, fuel, rank) {
+function _itemHtml(s, fuel, detours, rank) {
   const medals = ['🥇', '🥈', '🥉'];
   const prix = s.prices?.[fuel];
   const badge = `<span class="al-medal">${rank != null ? (medals[rank] || '') : ''}</span>`;
   return `<div class="al-item${rank != null ? ' top' : ''}">
     ${badge}
     <span class="al-name"><strong>${escHtml(s.name)}</strong><span class="al-sub">${escHtml(s.sub || '')}</span></span>
-    <span class="al-prix">${prix != null ? Number(prix).toFixed(3) + ' €/L' : '—'}</span>
+    <span class="al-prix">${prix != null ? Number(prix).toFixed(3) + ' €/L' : '—'}${etiquetteDetour(detours, s)}</span>
     <span class="al-dist">${_distLabel(s.dist)}</span>
     <a class="al-map-btn" href="https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lon}" target="_blank" rel="noopener" title="Itinéraire">🗺️</a>
   </div>`;
@@ -128,6 +131,23 @@ function _renderOsm(sorted, fuel, top3) {
   renderMiniMap('alentourStationMap', state.userLat, state.userLon, pts, { radiusM: _radius, highlightIdxs: hi, fitStationsOnly: true });
 }
 
+/** Bandeau du détour (W118), top 3 et reste des stations. */
+function _renderListes(card, sorted) {
+  const detours = analyserDetours(sorted, _fuel);
+  const rest = sorted.slice(3);
+  card.querySelector('.al-detour').innerHTML = buildDetour(detours, _fuel);
+  card.querySelector('.al-top3').innerHTML = sorted.slice(0, 3).map((s, i) => _itemHtml(s, _fuel, detours, i)).join('');
+  card.querySelector('#alentourList').innerHTML = rest.length
+    ? rest.map(s => _itemHtml(s, _fuel, detours)).join('')
+    : (sorted.length ? '<p class="al-empty">Aucune autre station.</p>' : '');
+}
+
+/** W118 : recalcule les détours une fois les pleins chargés, sans toucher à la carte. */
+export function refreshAlentourDetours() {
+  const card = _card();
+  if (_stations.length && card?.querySelector('.al-detour')) _renderListes(card, _sortedFor(_fuel));
+}
+
 /** (Re)construit la carte alentour (squelette persistant : seul le contenu dynamique change). */
 function _render(status) {
   const card = _card();
@@ -138,6 +158,7 @@ function _render(status) {
   if (!card.querySelector('#alentourStationMap')) {
     card.innerHTML =
         '<div class="al-top"></div>'
+      + '<div class="al-detour"></div>'
       + '<div class="al-top3"></div>'
       + '<div class="map-fs-wrap" id="alentourMapFsWrap">'
       +   '<div id="alentourStationMap" class="static-map"></div>'
@@ -154,13 +175,7 @@ function _render(status) {
   card.querySelector('.al-top').innerHTML = _topHtml(cfg);
 
   const sorted = _sortedFor(_fuel);
-  const top3   = sorted.slice(0, 3);
-  const rest   = sorted.slice(3);
-
-  card.querySelector('.al-top3').innerHTML = top3.map((s, i) => _itemHtml(s, _fuel, i)).join('');
-  card.querySelector('#alentourList').innerHTML = rest.length
-    ? rest.map(s => _itemHtml(s, _fuel)).join('')
-    : (sorted.length ? '<p class="al-empty">Aucune autre station.</p>' : '');
+  _renderListes(card, sorted);
 
   const statusEl = card.querySelector('#alentourStatus');
   if (status) { statusEl.textContent = status; statusEl.hidden = false; }
@@ -187,20 +202,25 @@ function _ensurePosition() {
   });
 }
 
-/** Fetch des stations vendant l'un des 3 carburants dans le rayon (une requête, tous prix). */
+/** Fetch des stations vendant l'un des 3 carburants dans le rayon (tous prix). */
 async function _fetchStations(lat, lon) {
   const anyFuel = AL_FUELS.map(k => FUEL_CONFIG[k].apiField + ' is not null').join(' or ');
-  const resp = await fetch(
-    'https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/prix-des-carburants-en-france-flux-instantane-v2/records?' +
-    new URLSearchParams({
+  // Résultats non triés par distance : on lit toutes les pages, sinon la station la plus
+  // proche (référence du détour, W118) peut manquer dans une zone dense.
+  const results = [];
+  for (let offset = 0; offset < MAX_STATIONS; offset += PAGE) {
+    const resp = await fetch(PRIX_API + '?' + new URLSearchParams({
       where:  `(${anyFuel}) and distance(geom, geom'POINT(${lon} ${lat})', ${_radius}m)`,
       select: FUEL_SELECT,
-      limit:  100
-    })
-  );
-  if (!resp.ok) throw new Error('HTTP ' + resp.status);
-  const data = await resp.json();
-  return (data.results || [])
+      limit:  PAGE,
+      offset,
+    }));
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const page = (await resp.json()).results || [];
+    results.push(...page);
+    if (page.length < PAGE) break;
+  }
+  return results
     .filter(r => getCoords(r))
     .map(r => {
       const c = getCoords(r);

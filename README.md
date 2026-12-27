@@ -179,6 +179,12 @@ Sous le choix du carburant, l'écran Saisie affiche **« E85 rentable jusqu'à X
 - Si la station n'affiche pas le carburant de référence, le prix le moins cher du secteur sert de référence (relevé de 7 jours au plus).
 - Le calcul porte sur le carburant seul : le coût de la conversion est suivi dans Stats.
 
+### Détour rentable ou non (W118)
+Dans la carte « autour de moi » et le comparateur E85, chaque station est comparée à **la plus proche** qui vend le même carburant : gain net = litres × écart de prix − carburant des kilomètres en plus.
+- Litres : médiane des 10 derniers pleins complets du véhicule. Conso : mesurée plein à plein ; à défaut, E85 et SP98 se déduisent l'un de l'autre avec la surconso.
+- Kilomètres : aller-retour depuis la position, distance à vol d'oiseau × 1,3. L'usure et le temps ne sont pas comptés.
+- Rentable à partir de 0,50 € net. Il faut choisir un véhicule et avoir au moins deux pleins complets avec kilométrage.
+
 ### 📅 Prix historique pour une date passée (W60)
 Le prix live (ci-dessus) reflète **aujourd'hui** — faux pour un plein saisi à une date antérieure. Dès qu'une **date ≠ aujourd'hui** est choisie, le champ **Prix** est rempli depuis `_PrixHistory` (relevé quotidien ~7h, cf. § *Prix payé vs moins cher du secteur*) :
 - **prix de la station sélectionnée** ce jour-là (relevé exact) ;
@@ -417,6 +423,7 @@ suivi-conso-carburant/
 │   ├── itineraire.js                # Popup infos station + itinéraire Waze/Google Maps (S11)
 │   ├── carburant.js                 # Toggle type de carburant + badges header
 │   ├── prix.js                      # API prix carburants
+│   ├── detour.js                    # Détour rentable ou non, Carte et comparateur (W118)
 │   ├── rentabilite.js               # Prix d'équilibre de l'E85, écran Saisie (W5, W117)
 │   ├── geo.js                       # Géoloc + liste stations proches + W30 comparateur + W31 cache localStorage
 │   ├── recherche.js                 # Recherche manuelle ville/CP/adresse (W63 géocodage BAN)

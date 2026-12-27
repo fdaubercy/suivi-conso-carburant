@@ -8,6 +8,7 @@ import { enrichStationsBulk, cancelOsmEnrich } from './osm.js';
 import { showMap } from './carte.js';
 import { _buildTypeToggle, _updateHeaderBadges } from './carburant.js';
 import { fetchPricesAtCoords } from './prix.js';
+import { analyserDetours, buildDetour, etiquetteDetour } from './detour.js';
 
 /* ─── W31 — Cache géoloc localStorage ─── */
 const GEO_CACHE_KEY = 'suivi_e85_last_geo';
@@ -89,7 +90,7 @@ export async function searchNearby(lat, lon, btn) {
       new URLSearchParams({
         where:  `${cfg.apiField} is not null and distance(geom, geom'POINT(${lon} ${lat})', 8000m)`,
         select: FUEL_SELECT,
-        limit:  40
+        limit:  100   // assez pour que la plus proche y soit toujours (W118)
       })
     );
     if (!resp.ok) throw new Error('HTTP ' + resp.status);
@@ -189,19 +190,28 @@ export function renderComparateur(stations) {
     return pa !== pb ? pa - pb : (a.dist || 0) - (b.dist || 0);
   });
 
+  const detours = analyserDetours(withE85, 'E85');   // W118
+
   const rows = sorted.map((s, idx) => {
     const prix = parseFloat(s.prices.E85).toFixed(3);
     const dist = s.dist == null ? '—' : s.dist < 1000 ? s.dist + ' m' : (s.dist/1000).toFixed(1) + ' km';
     const best = idx === 0 ? ' class="comp-best"' : '';
-    return `<tr${best}><td class="comp-name">${escHtml(s.name)}</td><td class="comp-prix">${prix} €/L</td><td class="comp-dist">${dist}</td></tr>`;
+    return `<tr${best}><td class="comp-name">${escHtml(s.name)}</td><td class="comp-prix">${prix} €/L${etiquetteDetour(detours, s)}</td><td class="comp-dist">${dist}</td></tr>`;
   }).join('');
 
   card.innerHTML = `<p class="section-title">🏆 Comparateur E85 (${sorted.length} station${sorted.length > 1 ? 's' : ''})</p>
+    ${buildDetour(detours, 'E85')}
     <table class="comp-table">
       <thead><tr><th>Station</th><th>E85 €/L</th><th>Dist.</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>`;
   card.hidden = false;
+}
+
+/** W118 : le calcul du détour dépend du véhicule. */
+export function refreshComparateur() {
+  const card = document.getElementById('comparateurCard');
+  if (card && !card.hidden) renderComparateur(state._geoStations.length ? state._geoStations : state._nearbyStations);
 }
 
 /** Met à jour le nom affiché d'une station de la liste sans tout re-rendre
