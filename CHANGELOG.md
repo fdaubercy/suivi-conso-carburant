@@ -4,6 +4,11 @@ Toutes les modifications notables de ce projet sont documentées ici.
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
+## [5.56.0.0] — 2026-12-27
+
+### Added
+- **Consommation été / hiver (W121)** : nouvelle carte dans Stats, par véhicule et par carburant. Elle compare les L/100 km de novembre à mars à ceux du reste de l'année et donne l'écart en pourcentage et en litres. Un écart qui reste dans la variation normale d'un plein à l'autre est signalé comme non concluant. Il faut 3 mesures dans chaque saison avec le même carburant ; sinon la carte dit combien de pleins manquent. App seule : aucun redéploiement du script Google.
+
 ## [5.55.1.0] — 2026-12-27
 
 ### Fixed

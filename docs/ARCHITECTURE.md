@@ -28,6 +28,7 @@ Un classeur **Excel `.xlsm`** se synchronise de façon bidirectionnelle avec le 
 | `reservoir.js` / `reservoirUI.js` | W122 — autonomie prudente et part d'E85 dans le réservoir (tuile de l'accueil), d'après la contenance de `fiche.js` et les mesures de `conso.js` |
 | `derive.js` | W120 — alerte de conso anormale par véhicule et carburant, à partir des mesures de `conso.js` ; seuils en tête de fichier |
 | `fiabilite.js` | W119 — fourchette à 90 % et niveau de confiance de l'économie E85 ; reçoit les totaux de `computeStats`, ne recalcule ni surconso ni économie |
+| `saison.js` | W121 — conso été / hiver par véhicule et carburant ; mois d'hiver de `derive.js`, marge statistique de `fiabilite.js` |
 | `suppression.js` | W127 — suppressions de pleins en attente (10 s) : le plein est masqué, `deletePlein` part à la fin du délai, à la fermeture ou à l'ouverture suivante |
 | `simulateur.js` | W124 — date de rentabilité simulée ; reçoit de `stats.js` la conso, le modèle de référence et la couverture (W115), ne les recalcule pas |
 | `detour.js` | W118 — gain net d'une station par rapport à la plus proche, trajet déduit (utilisé par `cartealentour.js` et `geo.js`) |
