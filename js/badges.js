@@ -4,6 +4,7 @@
    • ⚙️ Réglages   : point — alertes prix non configurées (aucun carburant activé),
                      ou entretien proche ou dépassé (W123)
    • 📜 Historique : compteur — pleins importés non encore consultés (persistant)
+   • 📊 Stats      : point — consommation anormale du véhicule affiché (W120)
    • 🗺️ Carte      : point — un « moins cher du secteur » a été relevé aujourd'hui
 
    Le badge Historique est un compteur permanent : il ne se vide qu'à l'ouverture
@@ -13,6 +14,8 @@
 
 import { HIST_SEEN_KEY, CARTE_SEEN_KEY } from './config.js';
 import { getAllRecords } from './historique.js';
+import { derivesEnCours } from './derive.js';
+import { state } from './state.js';
 import { getSectorToday } from './secteur.js';
 import { aEntretienAFaire } from './entretienUI.js';
 import { isSupported, getPermission, isAnyEnabled } from './notifications.js';
@@ -39,11 +42,14 @@ function _setBadge(name, show, text) {
   }
 }
 
-/** Recalcule et applique les trois pastilles. */
+/** Recalcule et applique les pastilles. */
 export function refreshBadges() {
   // ⚙️ Réglages — alertes non configurées (et notifications possibles).
   const paramsShow = isSupported() && getPermission() !== 'denied' && !isAnyEnabled();
   _setBadge('params', paramsShow || aEntretienAFaire());
+
+  // 📊 Stats — dérive de conso non masquée.
+  _setBadge('stats', derivesEnCours(getAllRecords(), state.currentVehiculeNom).some(d => !d.masquee));
 
   // 📜 Historique — nouveaux pleins depuis la dernière consultation.
   const total = getAllRecords().length;
