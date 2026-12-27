@@ -1,5 +1,5 @@
 /* ─── Configuration globale ─── */
-export const APP_VERSION       = '5.48.1.0';
+export const APP_VERSION       = '5.49.0.0';
 export const GAS_URL           = 'https://script.google.com/macros/s/AKfycbwIyCfZVTpDOGBANtFcHECcCdbg4J4t377pKQjIJ0NJYFT9FMjZm5_6XOsyQAas8jeTyA/exec';
 
 // ─── U7 — Authentification « Se connecter avec Google » (Google Identity Services) ───
@@ -77,6 +77,7 @@ export const STATION_SORT_KEY  = 'suivi_e85_station_sort';   // W36 — tri cart
 export const PINNED_STATIONS_KEY = 'suivi_e85_pinned_stations'; // W53 — stations épinglées manuellement (📌, JSON tableau de noms)
 export const CSV_SEP_KEY        = 'suivi_e85_csv_sep';       // W54 — séparateur d'export CSV : ';' (Excel FR) | ',' (anglo)
 export const HIST_SEEN_KEY     = 'suivi_e85_hist_seen';      // W45 — nb de pleins déjà consultés (badge Historique)
+export const DERIVE_VU_KEY     = 'suivi_e85_derive_vu';      // W120 — alertes de conso masquées { véhicule|carburant: instant }
 export const CARTE_SEEN_KEY    = 'suivi_e85_carte_seen';     // W45 — jour de dernière ouverture de la Carte (badge secteur)
 export const START_VIEW_KEY    = 'suivi_e85_start_view';     // U4 — vue d'ouverture : 'accueil' | 'saisie' | 'last'
 export const LAST_VIEW_KEY     = 'suivi_e85_last_view';      // U4/U5 — dernière vue consultée (pour 'last' + tuile « reprendre »)
