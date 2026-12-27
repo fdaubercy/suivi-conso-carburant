@@ -7,15 +7,16 @@
    résumé serveur, le rendu DOM du rapport mensuel et le câblage des réglages. Il
    ré-exporte l'API publique historique pour main.js et les tests. */
 import { state } from './state.js';
-import { FUEL_CONFIG, CO2_E85_PER_L } from './config.js';
+import { FUEL_CONFIG, CO2_E85_PER_L, VEHICULE_DIESEL_REF_KEY } from './config.js';
 import { getAllRecords } from './historique.js';
 import { renderComparatif } from './comparatif.js';
 import { getCachedServerStats, getServerStats } from './statsApi.js';
 import { isAuthed } from './auth.js';
-import { computeConsoMoy } from './refmodel.js';
+import { computeConsoMoy, mesuresConso } from './refmodel.js';
 import { estConverti, getFiche } from './fiche.js';
 import { getDepenses, getDepensesTotal, estDepenseE85 } from './depenses.js';
 import { computeCouverture, buildCouverture } from './couverture.js';
+import { computeFiabilite, buildFiabilite } from './fiabilite.js';
 import { derivesEnCours, buildDerives } from './derive.js';
 import { refreshDashboard, sheetEditUrl } from './dashboardApi.js';
 import { MONTHS_WINDOW, matchType, refShortOf,
@@ -148,6 +149,18 @@ function computeStats() {
     debutE85: e85Dates[0] || null,
   }) : null;
 
+  // W119 — fourchette et indice de confiance de l'économie.
+  const vehDiesel = localStorage.getItem(VEHICULE_DIESEL_REF_KEY) || '';
+  const fiabilite = sansE85 ? null : computeFiabilite({
+    mesures: mesuresConso(byVeh),
+    mesuresDiesel: rm.isDiesel && vehDiesel
+      ? mesuresConso(getAllRecords().filter(r => (r['Véhicule'] || r['Vehicule'] || '') === vehDiesel)) : [],
+    isDiesel: rm.isDiesel, surconso: surconsoVsRef(rm.ratioConso),
+    coutE85: totCoutE85, coutRef: totCoutRefEquiv, conversion: coutTotalConversion,
+    pleins: e85Pleins.map(r => ({ litres: Number(r['Nb. Litres']), prixRef: Number(r[refCol]) || 0 })),
+    nbVehicules: new Set(byVeh.map(r => r['Véhicule'] || r['Vehicule'] || '')).size,
+  });
+
   return {
     fuelKey,
     fuelShort: fuelCfg?.short || '',
@@ -162,6 +175,7 @@ function computeStats() {
     coutTotalConversion,
     sansE85,
     couverture,
+    fiabilite,
     entretienCourant: veh ? getDepensesTotal(veh, 'courant') : 0,
     surconso,
     refKey: rm.refKey,
@@ -230,6 +244,7 @@ export function renderStats() {
     ? `${s.nbPleins} plein${s.nbPleins > 1 ? 's' : ''} sur les ${MONTHS_WINDOW} derniers mois`
     : `Aucun plein depuis ${MONTHS_WINDOW} mois${s.dernierPlein ? ` (dernier le ${s.dernierPlein.toLocaleDateString('fr-FR')})` : ''}`;
 
+  const fiabOuverte = !!el.querySelector('details.fiab')?.open;   // garder le détail déplié
   el.innerHTML = `
     <div class="stats-grid">
       <div class="stat">${consoCell}</div>
@@ -243,6 +258,7 @@ export function renderStats() {
     </div>
     <div class="stats-sub">${activite} · ${s.vehiculeName}</div>
     ${netBloc}
+    ${buildFiabilite(s.fiabilite, s.isDieselRef ? s.refShort : 'SP98', fiabOuverte)}
     ${!s.couverture && s.entretienCourant > 0 ? `<div class="stats-sub">🧾 Entretien courant : ${s.entretienCourant.toFixed(0)} € (hors calcul E85)</div>` : ''}
     ${s.sansE85 ? '' : buildRentaBar(s)}
     ${buildCouverture(s.couverture)}
