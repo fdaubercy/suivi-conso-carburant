@@ -2677,3 +2677,28 @@ select.depense-cat option, select.depense-cat optgroup { background: var(--white
 .home-entretien--depasse .hr-main { color: var(--red-text); }
 [data-theme="dark"] .entretien-etat--depasse,
 [data-theme="dark"] .home-entretien--depasse .hr-main { color: #fecaca; }
+
+/* W122 : autonomie et mélange du réservoir (accueil) */
+.home-reservoir {
+  display: block; width: calc(100% - 32px); margin: 12px 16px 0; padding: 12px 14px;
+  text-align: left; font-family: inherit; color: var(--text);
+  border: 1px solid var(--border); border-radius: var(--radius); background: var(--white);
+}
+button.home-reservoir, .home-reservoir > summary { cursor: pointer; }
+.home-reservoir > summary { position: relative; display: block; padding-right: 22px; list-style: none; }
+.home-reservoir > summary::-webkit-details-marker { display: none; }
+.home-reservoir > summary::after {
+  content: ''; position: absolute; right: 4px; top: 6px; width: 7px; height: 7px;
+  border: solid var(--text-muted-strong); border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+.home-reservoir[open] > summary::after { top: 10px; transform: rotate(225deg); }
+.home-reservoir .hr-main { font-size: 14px; font-weight: 700; }
+.home-reservoir .hr-sub { display: block; margin-top: 2px; font-size: 12px; color: var(--text-muted-strong); overflow-wrap: anywhere; }
+.reservoir-detail { margin-top: 10px; font-size: 12.5px; line-height: 1.45; }
+.reservoir-detail p { margin: 6px 0 0; }
+.reservoir-km { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-weight: 600; }
+.reservoir-km .seuil-input { width: 110px; }
+.reservoir-reste { font-size: 14px; font-weight: 700; }
+.reservoir-reste:empty { display: none; }
+.reservoir-reste.ok { color: var(--green-text); }
+.reservoir-reste.warn { color: var(--amber-text); }
