@@ -11,10 +11,10 @@ import { chargerVehicules, onVehiculeChange, confirmerAjoutVehicule, setCurrentV
 import { showPinLabel, hideMap, initMapInteractions } from './carte.js';
 import { initMapFullscreen } from './mapfullscreen.js';
 import { initStationsMapInteractions, renderStationsCard } from './stationsmap.js';
-import { initAlentour, renderAlentour } from './cartealentour.js';
+import { initAlentour, renderAlentour, refreshAlentourDetours } from './cartealentour.js';
 import { _buildTypeToggle, setType, registerPriceCallback, initTypeToggle } from './carburant.js';
 import { fetchPricesNearUser, fetchPricesByCP } from './prix.js';
-import { geolocate, pickStation, highlightNearbyItem, initNearbyList } from './geo.js';
+import { geolocate, pickStation, highlightNearbyItem, initNearbyList, refreshComparateur } from './geo.js';
 import { onAutreInput, setRadius } from './recherche.js';
 import { onStationChange, onKmInput, submitForm, checkDuplicate, saveDraft, restoreDraft, initVoiceKm, beginEditPlein, cancelEditPlein, onLitresInput, proposerCarburant } from './formulaire.js';
 import { chargerStations, mergeHistoryStations } from './stations.js';
@@ -111,6 +111,7 @@ if (persoAllowed()) chargerHistorique().then(() => {
   renderHomeResume();
   renderStats();
   updateRentabilite();   // W117 : surconso mesurée disponible
+  refreshAlentourDetours(); refreshComparateur();   // W118
 
   // W38 — prix secteur : charge le snapshot quotidien puis enrichit l'historique
   loadSectorPrices().then(() => {
@@ -184,6 +185,7 @@ window.addEventListener('auth-changed', () => {
     renderHomeResume();
     renderStats();
     updateRentabilite();
+    refreshAlentourDetours(); refreshComparateur();   // W118
   });
   prewarmServerStats(state.currentVehiculeNom || '');
   syncParametres();
@@ -390,6 +392,7 @@ window.addEventListener('vehicule-changed', () => {
   refreshBadges();        // W120 : pastille Stats du véhicule affiché
   renderWrapped();        // bilan annuel (périmètre véhicule)
   renderStationsCard();   // carte stations (carburant par défaut du véhicule)
+  refreshComparateur();   // W118 : gain net des détours
   if (_curView === 'carte') renderAlentour();   // D3 — re-trie l'alentour sur le carburant du véhicule
   // Historique complet : suit le véhicule global (source = state, pas le select masqué
   // dont les options ne sont peuplées qu'à l'ouverture de l'historique complet).
@@ -418,6 +421,7 @@ function refreshAfterPlein() {
     renderHomeResume();
     renderStats();
     updateRentabilite();
+    refreshAlentourDetours(); refreshComparateur();   // W118
     onKmInput();   // W126 : suggestion recalculée avec le nouveau plein
     // Prix secteur : ré-enrichit l'historique (écart payé/secteur) et la sparkline.
     loadSectorPrices().then(() => {

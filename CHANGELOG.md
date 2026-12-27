@@ -4,6 +4,14 @@ Toutes les modifications notables de ce projet sont documentées ici.
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
+## [5.51.0.0] — 2026-12-27
+
+### Added
+- **Détour rentable ou non (W118)** : dans « Les moins chers autour de moi » (Carte) et dans le comparateur E85 (Saisie), un bandeau nomme la station au meilleur gain net, ou dit d'aller au plus près. Chaque station affiche son gain ou sa perte par rapport à la plus proche : différence de prix sur un plein habituel, moins le carburant de l'aller-retour en plus. Le volume et la consommation sont ceux du véhicule choisi. App seule : aucun redéploiement du script Google.
+
+### Fixed
+- **Stations manquantes en zone dense** : la carte « autour de moi » s'arrêtait à 100 stations, sans garantie d'y trouver la plus proche. Elle lit maintenant jusqu'à 500 stations ; la recherche « Ma position » passe de 40 à 100.
+
 ## [5.49.0.0] — 2026-12-27
 
 ### Added
