@@ -350,6 +350,37 @@ describe('Modification d’un plein — prix d’origine conservés', () => {
   });
 });
 
+describe('Kilométrage estimé (W126)', () => {
+  const plein = (Date, km) => ({ Date, 'Km compteur': km });
+  beforeEach(() => {
+    state.currentVehiculeNom = '';
+    H.records = [plein('2026-01-01', 10000), plein('2026-01-15', 10500), plein('2026-02-01', 11000)];
+    H.maxKm = 11000;
+  });
+
+  it('suggéré en texte grisé, jamais inscrit dans le champ', () => {
+    onKmInput();
+    const km = document.getElementById('fKm');
+    expect(km.value).toBe('');
+    expect(km.placeholder).toMatch(/^≈ 11.500$/);
+    expect(document.getElementById('kmWarn').textContent).toMatch(/Dernier plein : 11.000 km · estimé : 11.500 km/);
+  });
+
+  it('enregistrer sans taper le km est refusé', async () => {
+    onKmInput();
+    fill('fDate', '2026-06-01'); fill('fLitres', '30'); fill('fPrix', '0.799');
+    document.getElementById('stationSel').value = 'Total - Lyon';
+    await submitForm();
+    expect(showFeedback).toHaveBeenLastCalledWith('error', 'Champs manquants', expect.any(String));
+  });
+
+  it('trop peu de pleins : seul le minimum est indiqué', () => {
+    H.records = H.records.slice(-1);
+    onKmInput();
+    expect(document.getElementById('fKm').placeholder).toMatch(/^≥ 11.000$/);
+  });
+});
+
 describe('Session Google expirée', () => {
   beforeEach(() => { A.enabled = true; A.authed = false; A.expiree = 'a@b.fr'; global.fetch = vi.fn(); });
   const reseau = v => Object.defineProperty(navigator, 'onLine', { value: v, configurable: true });

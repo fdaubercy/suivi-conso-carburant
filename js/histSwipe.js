@@ -3,8 +3,8 @@
 
    Un balayage horizontal gauche sur une carte de plein fait glisser son contenu
    et révèle le tiroir d'actions (✏️ Modifier · 📤 Partager · 🗑️ Supprimer). Un
-   balayage droit (ou un tap ailleurs) referme. Tactile uniquement : le tap et le
-   clavier restent les accès universels à l'édition (cf. historique.js).
+   balayage droit (ou un tap ailleurs) referme. Tactile uniquement : à la souris
+   le tiroir est toujours visible, au clavier il s'ouvre au focus (style.css, W126).
 
    Découplé du swipe INTER-ONGLETS (swipe.js) : `.hist-item` est exclu de sa liste
    NO_SWIPE pour que les deux gestes ne se déclenchent pas ensemble.
