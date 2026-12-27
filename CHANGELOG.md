@@ -4,6 +4,11 @@ Toutes les modifications notables de ce projet sont documentées ici.
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
+## [5.57.0.3] — 2026-12-27
+
+### Fixed
+- **Excel — décompte du diagnostic de synchro** (`modSyncDiag.SyncDiagnose`, lancé aussi par `DiagnosticImport`) : la ligne d'en-têtes de `GS_Pleins` n'est plus comptée comme un plein modifié à envoyer. La synchro elle-même ignorait déjà cette ligne.
+
 ## [5.57.0.2] — 2026-12-27
 
 ### Changed
