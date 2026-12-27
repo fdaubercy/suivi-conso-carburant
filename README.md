@@ -449,6 +449,7 @@ suivi-conso-carburant/
 │   ├── statsParams.js               # W87 réglages localStorage + helpers de calcul partagés (feuille du graphe de deps)
 │   ├── statsCharts.js               # W87 jauges/tuiles/graphes CO₂/budget/rentabilité (W40/W51/W55/W89) + calcul rapport mensuel
 │   ├── entretien.js                 # W123 échéances d'entretien (km, mois), rangées dans `conversion_veh`
+│   ├── entretienCalcul.js           # W128 calcul des échéances, source de Entretien.gs
 │   ├── entretienUI.js               # W123 bloc Entretien des Réglages et rappels de l'accueil
 │   ├── couverture.js                # W115 économie E85 face à tous les frais du véhicule (conversion + dépenses courantes)
 │   ├── simulateur.js                # W124 simulateur de date de rentabilité (prix de l'E85, km par an)
@@ -525,7 +526,9 @@ suivi-conso-carburant/
 │           ├── Conso.gs             # W111 généré depuis js/conso.js (npm run sync:conso)
 │           ├── RapportMensuel.gs    # X16 trigger 1er du mois → MailApp.sendEmail() bilan mensuel
 │           ├── RefreshPrix.gs       # S8/W38 trigger quotidien ~7h → _PrixHistory + scan 15 km autour LAST_GEO + SECTOR_BEST_TODAY
-│           ├── WebPush.gs           # S10 Web Push VAPID (ES256/P-256 pur JS) — alerte prix E85 bas
+│           ├── Entretien.gs         # W128 généré depuis js/entretienCalcul.js (npm run sync:conso)
+│           ├── RappelsEntretien.gs  # W128 rappels d'entretien de la push du matin
+│           ├── WebPush.gs           # S10 Web Push VAPID (ES256/P-256) — prix bas et rappels d'entretien
 │           ├── index.html           # Page HTML servie par GAS (standalone)
 │           └── GAS_UPDATE.md        # Doc : actions doPost, schéma 16 cols, migrations
 │
@@ -812,7 +815,7 @@ Refonte (Phase 2) faisant de l'onglet visuel l'unique tableau de bord, **entièr
 | `testRefreshPrix()` | Lance le refresh immédiatement |
 | `supprimerTriggerRefreshPrix()` | Désactive le refresh |
 
-**Notification push (S10)** — module `Google Apps Script/WebPush.gs` : quand le refresh détecte un prix E85 **≤ seuil** (`SEUIL_PUSH_E85`, défaut 0,700 €/L), une **Web Push VAPID** est envoyée aux appareils abonnés **même app fermée**. Push **sans payload** (le Service Worker récupère le détail via `?action=lowprice`) ; le JWT **ES256 / P-256** est signé via la librairie **jsrsasign** chargée à la volée (Apps Script ne supportant pas `BigInt`).
+**Notification push (S10)** — module `Google Apps Script/WebPush.gs` : quand le refresh détecte un prix E85 **≤ seuil** (`SEUIL_PUSH_E85`, défaut 0,700 €/L), une **Web Push VAPID** est envoyée aux appareils abonnés **même app fermée**. Push **sans payload** (le Service Worker lit les textes préparés pour l'appareil via `?action=pushMessages`) ; le JWT **ES256 / P-256** est signé via la librairie **jsrsasign** chargée à la volée (Apps Script ne supportant pas `BigInt`).
 
 Mise en place (une fois) :
 
@@ -821,6 +824,8 @@ Mise en place (une fois) :
 3. Activer le toggle **🔔 Alertes prix E85** dans l'app (abonnement envoyé à GAS → onglet `_PushSubs`).
 4. (Optionnel) Propriétés du script : `VAPID_SUBJECT` (`mailto:…`), `SEUIL_PUSH_E85`.
 5. Tester : `testEnvoyerPush()`.
+
+**Rappels d'entretien (W128)** : la même push du matin annonce les opérations proches ou dépassées des comptes qui ont activé « Notification sur cet appareil » (Réglages, bloc Entretien). Chaque opération est annoncée une fois quand elle devient proche, une fois quand elle est dépassée. Colonnes J à L de `_PushSubs` : `Entretien`, `EntretienVus`, `Attente`.
 
 > Sans clé VAPID configurée, le push est désactivé et seules les **alertes locales** (app ouverte) restent actives.
 

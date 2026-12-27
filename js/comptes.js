@@ -31,6 +31,7 @@ export const CLES_COMPTE = [
   DEPENSES_KEY, CONV_BY_VEH_KEY, PINNED_STATIONS_KEY, HIST_SEEN_KEY, DERIVE_VU_KEY, DRAFT_KEY,
   'notif_E85_seuil', 'notif_GAZOLE_seuil', 'notif_SP98_seuil',
   'notif_E85_enabled', 'notif_GAZOLE_enabled', 'notif_SP98_enabled',
+  'notif_ENTRETIEN_enabled',                // W128 : réglage de l'appareil, propre au compte
   'notif_e85_enabled', 'notif_e85_seuil',   // ancien schéma, relu par notifications.js
 ];
 /** Caches rechargés depuis le serveur : effacés, jamais rangés. */

@@ -128,6 +128,7 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 
 | Version | Idée |
 |---|---|
+| v5.58.0.0 | **Rappels d'entretien en notification (W128)** — la push du matin (S10) porte aussi les opérations proches ou dépassées, une annonce par étape ; calcul partagé app / script (`js/entretienCalcul.js` → `Entretien.gs`), activation par appareil avec notification d'essai. |
 | v5.57.2.0 | **Icônes PNG de l'app installée (W85)** — 192 et 512 px, variantes maskable et icône iOS de 180 px, générées depuis `icon.svg` par `npm run icons`. |
 | v5.57.1.0 | **Photos de tickets à la suppression de compte (X77)** — `retirerPhotosTickets_` coupe le partage par lien puis met à la corbeille les photos du compte supprimé, et l'ancienne photo d'un plein quand elle est remplacée. |
 | v5.57.0.3 | **Diagnostic de synchro Excel** — `SyncDiagnose` ne compte plus la ligne d'en-têtes de `GS_Pleins` comme un plein. |

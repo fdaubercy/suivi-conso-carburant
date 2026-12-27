@@ -35,7 +35,7 @@ import { initWrapped, renderWrapped } from './wrapped.js';
 import { initScanner }       from './scanPhotos.js';
 import { initPWA }           from './pwa.js';
 import { initOffline, syncQueue } from './offline.js';
-import { initNotifications, updateNotifUI, registerPushSubscription } from './notifications.js';
+import { initNotifications, updateNotifUI, registerPushSubscription, isPushVoulu } from './notifications.js';
 import { syncParametres, initCompteUI } from './parametres.js';
 import { initIntegriteUI } from './integrite.js';
 import { initRouter, navigate } from './router.js';
@@ -159,7 +159,7 @@ window.addEventListener('parametres-synced', e => {
   if (changed.some(c => c.startsWith('seuil_'))) {
     updateNotifUI();
     refreshBadges();
-    registerPushSubscription();   // re-propage les seuils au cache / serveur push
+    if (isPushVoulu()) registerPushSubscription();   // re-propage les seuils au cache / serveur push
   }
   refreshConversionInputs();      // W91 — les valeurs globales legacy servent de repli
   refreshEntretien();
@@ -208,6 +208,7 @@ window.addEventListener('auth-changed', () => {
   syncParametres();
   syncDepenses();   // W91b — récupère/pousse les dépenses du compte connecté
   syncQueue();
+  if (isAuthed() && isPushVoulu()) registerPushSubscription();   // W128 — rattache l'appareil au compte
 });
 
 /* ─── T2 — Handlers statiques (addEventListener) ─── */

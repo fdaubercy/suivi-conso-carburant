@@ -543,6 +543,20 @@
     </div>
     <p class="notif-sub" style="margin-top:6px">Les intervalles sont les vôtres : reprenez ceux du carnet d'entretien de votre véhicule. La dernière fois est lue dans les dépenses dont l'intitulé contient le nom de l'opération : « Révision + vidange » compte pour les deux. Le kilométrage actuel est celui du dernier plein.</p>
   </div>
+  <!-- W128 : rappels reçus sans ouvrir l'app -->
+  <div class="param-group">
+    <div class="notif-row">
+      <div>
+        <span class="notif-label" id="entretienNotifLabel">Notification sur cet appareil</span>
+        <span class="notif-sub">Le matin, sans ouvrir l'app, quand une opération devient proche puis quand elle est dépassée. Vaut pour tous vos véhicules.</span>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="entretienNotif" aria-labelledby="entretienNotifLabel">
+        <span class="switch-track"></span>
+      </label>
+    </div>
+    <p class="notif-sub" id="entretienNotifEtat" role="status" hidden></p>
+  </div>
 </div>
 
 <!-- ─── Conversion E85 : coût total + référence + projection (X67/X68/X69) ─── -->
