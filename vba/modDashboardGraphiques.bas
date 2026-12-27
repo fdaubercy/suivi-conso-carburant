@@ -5,7 +5,7 @@ Attribute VB_Name = "modDashboardGraphiques"
 '  CHARTE GRAPHIQUE DE L'APP (bleu nuit / vert E85 / bleu SP98 / ambre).
 '
 '  ? Ce module est NON DESTRUCTIF : il ne modifie AUCUNE cellule ni formule.
-'    Il ne fait que (1) recolorer + restyler les 11 graphiques existants,
+'    Il ne fait que (1) recolorer + restyler les graphiques de la partie Détails,
 '    (2) les ranger en grille, (3) poser un bandeau d'en-tête + des cartes KPI
 '    sous forme de FORMES flottantes (préfixe "dash_") qu'il recrée à chaque appel.
 '  ? Rejouable : relance-le quand tu veux, il efface ses propres formes d'abord.
@@ -30,18 +30,19 @@ Private Const SEG_BAND As Single = 76          ' X39 : hauteur bande segments pa
 Private Const COL_LIST_VEH  As Long = 52       ' colonne technique AZ (liste véhicules)
 Private Const COL_LIST_FUEL As Long = 53       ' colonne technique BA (liste carburants)
 
-'---- Palette (miroir de css/style.css de l'app) ---------------------------
-Private Function cBlueDark() As Long:  cBlueDark = RGB(27, 58, 92):    End Function
-Private Function cBlueMid() As Long:   cBlueMid = RGB(46, 117, 182):   End Function
-Private Function cBlueLight() As Long: cBlueLight = RGB(230, 241, 251): End Function
-Private Function cGreen() As Long:     cGreen = RGB(29, 158, 117):     End Function
-Private Function cAmber() As Long:     cAmber = RGB(240, 165, 0):      End Function
-Private Function cRed() As Long:       cRed = RGB(226, 75, 74):        End Function
-Private Function cText() As Long:      cText = RGB(26, 26, 26):        End Function
-Private Function cMuted() As Long:     cMuted = RGB(107, 114, 128):    End Function
-Private Function cBorder() As Long:    cBorder = RGB(214, 222, 232):   End Function
-Private Function cGrid() As Long:      cGrid = RGB(228, 234, 242):     End Function
-Private Function cWhite() As Long:     cWhite = RGB(255, 255, 255):    End Function
+'---- Palette : modTableauPro.Teinte (mode clair ou sombre, W125) -----------
+Private Function cBandeau() As Long:   cBandeau = RGB(27, 58, 92):     End Function
+Private Function cBlueMid() As Long:   cBlueMid = modTableauPro.Teinte("bleu"):    End Function
+Private Function cGreen() As Long:     cGreen = modTableauPro.Teinte("vert"):      End Function
+Private Function cAmber() As Long:     cAmber = modTableauPro.Teinte("ambre"):     End Function
+Private Function cRed() As Long:       cRed = modTableauPro.Teinte("rouge"):       End Function
+Private Function cSlate() As Long:     cSlate = modTableauPro.Teinte("ardoise"):   End Function
+Private Function cText() As Long:      cText = modTableauPro.Teinte("encre"):      End Function
+Private Function cMuted() As Long:     cMuted = modTableauPro.Teinte("discret"):   End Function
+Private Function cBorder() As Long:    cBorder = modTableauPro.Teinte("bord"):     End Function
+Private Function cGrid() As Long:      cGrid = modTableauPro.Teinte("grille"):     End Function
+Private Function cCarte() As Long:     cCarte = modTableauPro.Teinte("carte"):     End Function
+Private Function cPage() As Long:      cPage = modTableauPro.Teinte("page"):       End Function
 
 '---- Geometrie de la planche (en points) ----
 Private Function L0() As Single:      L0 = 10:           End Function   ' marge gauche
@@ -99,8 +100,8 @@ Public Sub MAJ_Dashboard_Graphiques()
     StyleAllCharts ws
 
     Dim topCharts As Single
-    topCharts = BuildHeaderAndKPIs(ws)   ' renvoie le Top où commencer la grille
-    LayoutCharts ws, topCharts
+    topCharts = BuildHeaderAndKPIs(ws)   ' renvoie le Top où commencer les détails
+    LayoutCharts ws, topCharts, modTableauPro.DetailsOuverts()
 
     ' X39 : segments (filtres) dans la bande reservee sous la banniere, au 1er plan
     On Error Resume Next
@@ -152,7 +153,9 @@ End Sub
 '  2. Préparation de la feuille (canvas propre)
 '---------------------------------------------------------------------------
 Private Sub PrepareSheet(ws As Worksheet)
-    ws.Tab.color = cBlueDark
+    ws.Tab.color = cBandeau
+    ws.Cells.Interior.color = cPage
+    ws.Cells.Borders.LineStyle = xlNone
     ws.Activate
     On Error Resume Next
     ActiveWindow.DisplayGridlines = False
@@ -166,18 +169,22 @@ End Sub
 '---------------------------------------------------------------------------
 Private Sub StyleAllCharts(ws As Worksheet)
     Dim co As ChartObject
+    If Not modTableauPro.DetailsOuverts() Then Exit Sub   ' W125 : masqués, donc inutile
     For Each co In ws.ChartObjects
-        On Error Resume Next
-        co.RoundedCorners = True      ' coins arrondis : propriété du ChartObject
-        On Error GoTo 0
-        StyleOneChart co.Chart
+        If Left$(co.name, 3) <> "gp_" Then                ' gp_* : stylés par modTableauPro
+            On Error Resume Next
+            co.Visible = True
+            co.RoundedCorners = True      ' coins arrondis : propriété du ChartObject
+            On Error GoTo 0
+            StyleOneChart co.Chart
+        End If
     Next co
 End Sub
 
 Private Sub StyleOneChart(ch As Chart)
     On Error Resume Next
     ' — Cadre & fond —
-    ch.ChartArea.Format.fill.ForeColor.RGB = cWhite
+    ch.ChartArea.Format.fill.ForeColor.RGB = cCarte
     ch.ChartArea.Format.Line.visible = msoFalse
     ch.ChartArea.Border.LineStyle = xlNone
     ch.PlotArea.Format.fill.visible = msoFalse
@@ -193,7 +200,7 @@ Private Sub StyleOneChart(ch As Chart)
         ch.ChartTitle.Font.name = FONT_UI
         ch.ChartTitle.Font.Size = 11
         ch.ChartTitle.Font.bold = True
-        ch.ChartTitle.Font.color = cBlueDark
+        ch.ChartTitle.Font.color = cText
     End If
 
     ' — Axes & quadrillage —
@@ -248,7 +255,7 @@ Private Sub ColorSeries(s As Series, idx As Long)
     ElseIf InStr(nm, "sp98") > 0 Or InStr(nm, "s98") > 0 Then
         c = cBlueMid
     ElseIf InStr(nm, "gazole") > 0 Or InStr(nm, "diesel") > 0 Then
-        c = cBlueDark
+        c = cSlate
     ElseIf InStr(nm, "sp95") > 0 Or InStr(nm, "e10") > 0 Then
         c = RGB(96, 165, 250)
     ElseIf InStr(nm, "objectif") > 0 Or InStr(nm, "cible") > 0 Then
@@ -269,6 +276,9 @@ Private Sub ColorSeries(s As Series, idx As Long)
         c = ChoosePalette(idx)
     End If
 
+    ' Marqueurs AVANT les couleurs : poser leur style efface celles d'un graphique neuf
+    s.MarkerStyle = xlMarkerStyleCircle
+    s.MarkerSize = 5
     ' Remplissage (barres / aires / parts) ET trait (courbes)
     s.Format.fill.ForeColor.RGB = c
     s.Format.fill.visible = msoTrue
@@ -278,9 +288,7 @@ Private Sub ColorSeries(s As Series, idx As Long)
 
     ' Marqueurs de courbe
     s.MarkerForegroundColor = c
-    s.MarkerBackgroundColor = cWhite
-    s.MarkerStyle = xlMarkerStyleCircle
-    s.MarkerSize = 5
+    s.MarkerBackgroundColor = cCarte
     On Error GoTo 0
 End Sub
 
@@ -313,7 +321,7 @@ Private Function ChoosePalette(idx As Long) As Long
         Case 0: ChoosePalette = cGreen
         Case 1: ChoosePalette = cBlueMid
         Case 2: ChoosePalette = cAmber
-        Case 3: ChoosePalette = cBlueDark
+        Case 3: ChoosePalette = cSlate
     End Select
 End Function
 
@@ -349,16 +357,6 @@ Private Function BuildHeaderAndKPIs(ws As Worksheet) As Single
     Dim b As BilanE85
     modCouverture.LireBilan b
 
-    Dim vConso As Double, vCoutKm As Double, vCo2 As Double
-    Dim vPleins As Double, vKm As Double, vLitres As Double, vPctE85 As Double
-    vConso = ds.conso
-    vCoutKm = ds.coutKm100 / 100          ' la carte COÛT multiplie par 100
-    vCo2 = ds.co2
-    vPleins = ds.nbPleins
-    vKm = ds.km
-    vLitres = ds.litres
-    vPctE85 = ds.pctE85
-
     ' -- Bandeau d'en-tête (pleine largeur, juste sous la navbar horizontale) --
     Dim rowsBottom As Single: rowsBottom = ws.Range("A7").top
     Dim ht As Single: ht = NavbarBottom(ws) + 3   ' +10px ecart blanc sous navbar
@@ -378,62 +376,70 @@ Private Function BuildHeaderAndKPIs(ws As Worksheet) As Single
     On Error Resume Next
     bandH = modFiltres.SegBandHeight()                          ' X39 : hauteur auto selon items
     On Error GoTo 0
-    Dim kpiTop As Single: kpiTop = rowsBottom + 2 + bandH   ' X39 : reserve la bande segments
-    Dim kpiH As Single: kpiH = 78
-    Dim cardW As Single: cardW = (WTOT - 3 * gap) / 4
+    Dim cmdTop As Single: cmdTop = rowsBottom + 6 + bandH   ' X39 : reserve la bande segments
+    modTableauPro.PoserCommandes ws, L0, cmdTop, WTOT       ' W125 : periode, lissage, mode
+
+    ' -- W125 : comparaison avec la periode precedente de meme longueur --
+    Dim a1 As Double, a2 As Double, p1 As Double, p2 As Double, sNom As String, aAvant As Boolean
+    Dim dsA As DashStats, dsP As DashStats
+    aAvant = modTableauPro.PeriodesComparees(perDeb, perFin, a1, a2, p1, p2, sNom)
+    If aAvant Then
+        modDashboardKPI.ComputeDashboardStats selVeh, selFuel, dsA, a1, a2, anneeSel
+        modDashboardKPI.ComputeDashboardStats selVeh, selFuel, dsP, p1, p2, anneeSel
+    End If
+
+    ' -- Cinq cartes --
+    Dim kpiTop As Single: kpiTop = cmdTop + 24 + gap
+    Dim kpiH As Single: kpiH = 92
+    Dim cardW As Single: cardW = (WTOT - 4 * gap) / 5
     Dim x As Single: x = L0
+    Dim filtre As Boolean: filtre = (perDeb > 0 Or perFin > 0)
+    Dim eco As Double: eco = b.brute
+    If filtre Then eco = modTableauPro.EconomieEntre(perDeb, IIf(perFin > 0, perFin, CDbl(Date)))
 
-    ' Sous-titre commun : périmètre de filtrage (X33)
-    Dim sScope As String
-    sScope = SelLabel(selVeh, "tous véhicules") & " · " & SelLabel(selFuel, "tous carburants")
-
-    AddKpiCard ws, x, kpiTop, cardW, kpiH, cGreen, "CONSO MOYENNE", _
-               Format(vConso, "0.0"), "L / 100 km · " & sScope
+    AddKpiCard ws, x, kpiTop, cardW, kpiH, "Économie E85", Eur(eco), _
+               IIf(filtre, "sur la période", "cumul, " & SelLabel(b.vehicule, "tous véhicules"))
+    If aAvant Then AddEcart ws, x, kpiTop, cardW, modTableauPro.EconomieEntre(a1, a2), modTableauPro.EconomieEntre(p1, p2), True, sNom
+    modTableauPro.PoserMiniCourbe ws, "eco", x + cardW - 78, kpiTop + 14, 64, 28
     x = x + cardW + gap
-    AddKpiCard ws, x, kpiTop, cardW, kpiH, cBlueMid, "COÛT AUX 100 KM", _
-               Format(vCoutKm * 100, "0.00") & " €", sScope
+    AddKpiCard ws, x, kpiTop, cardW, kpiH, "Consommation", Format(ds.conso, "0.0"), "L/100 km, " & SelLabel(selFuel, "tous carburants")
+    If aAvant Then AddEcart ws, x, kpiTop, cardW, dsA.conso, dsP.conso, False, sNom
+    modTableauPro.PoserMiniCourbe ws, "conso", x + cardW - 78, kpiTop + 14, 64, 28
     x = x + cardW + gap
-    ' RENTABILITÉ KIT E85 (X47) : reprend les indicateurs de « Suivi Carburant »
-    '  (éco cumulée B11, coût total de conversion N11) : cumul depuis la conversion,
-    '  donc indépendant du filtre Période.
-    Dim progKit As Double
-    If b.aE85 Then progKit = 1
-    If b.aE85 And b.conversion > 0 Then progKit = Application.Max(0, Application.Min(1, b.brute / b.conversion))
-    AddKpiCardKit ws, x, kpiTop, cardW, kpiH, cGreen, "RENTABILITÉ KIT E85", _
-                  b.brute, b.conversion, progKit, SelLabel(b.vehicule, "tous véhicules")
+    AddKpiCard ws, x, kpiTop, cardW, kpiH, "Coût aux 100 km", Format(ds.coutKm100, "0.00") & " " & ChrW(8364), SelLabel(selFuel, "tous carburants")
+    If aAvant Then AddEcart ws, x, kpiTop, cardW, dsA.coutKm100, dsP.coutKm100, False, sNom
     x = x + cardW + gap
-    AddKpiCard ws, x, kpiTop, cardW, kpiH, cAmber, "CO2 ÉVITÉ", _
-               Format(vCo2, "0") & " kg", "vs réf. · objectif " & ds.annee & " : " & Format(ds.co2Annee, "0") & " / " & Format(vObjCo2, "0") & " kg"
+    AddKpiCard ws, x, kpiTop, cardW, kpiH, "CO" & ChrW(8322) & " évité", Format(ds.co2, "#,##0") & " kg", _
+               ds.annee & " : " & Format(ds.co2Annee, "0") & " kg sur " & Format(vObjCo2, "0") & " visés"
+    If aAvant Then AddEcart ws, x, kpiTop, cardW, dsA.co2, dsP.co2, True, sNom
+    x = x + cardW + gap
+    AddCarteFrais ws, x, kpiTop, cardW, kpiH, b
 
-    ' -- W116 : bilan de la conversion + frais du véhicule couverts --
-    Dim k2Top As Single: k2Top = kpiTop + kpiH + gap
-    Dim k2H As Single: k2H = 92
-    Dim w2 As Single: w2 = (WTOT - gap) / 2
-    AddBilanCard ws, L0, k2Top, w2, k2H, b
-    AddCouvertureCard ws, L0 + w2 + gap, k2Top, w2, k2H, b
+    ' -- Graphiques principaux + bilan a droite de la grande courbe --
+    Dim grTop As Single: grTop = kpiTop + kpiH + gap
+    Dim largeurBilan As Single: largeurBilan = (WTOT - 2 * gap) / 3
+    Dim basGr As Single
+    basGr = modTableauPro.PoserGraphiques(ws, L0, grTop, WTOT, gap, largeurBilan)
+    AddBilanCard ws, L0 + WTOT - largeurBilan, grTop, largeurBilan, 290, b
 
-    ' -- Bandeau méta (ligne 1 : volumétrie) --
-    Dim metaTop As Single: metaTop = k2Top + k2H + gap
-    Dim metaTxt As String
-    metaTxt = "Période : " & LibellePeriode(perDeb, perFin) & "      ·      " & _
-              "Pleins : " & Format(vPleins, "0") & "      ·      " & _
-              "Distance : " & Format(vKm, "# ##0") & " km      ·      " & _
-              "Carburant : " & Format(vLitres, "#0.0") & " L      ·      " & _
-              "% pleins E85 : " & Format(vPctE85, "0 %")
-    AddMetaStrip ws, L0, metaTop, WTOT, 26, metaTxt
+    ' -- Partie Details --
+    modTableauPro.PoserBarreDetails ws, L0, basGr + gap, WTOT
+    Dim metaTop As Single: metaTop = basGr + gap + 26 + gap
+    BuildHeaderAndKPIs = metaTop
+    If Not modTableauPro.DetailsOuverts() Then Exit Function
 
-    ' -- Bandeau méta (ligne 2 : valeurs fusionnées de l'ancien tableau de bord) --
+    Dim sep As String: sep = "      ·      "
+    AddMetaStrip ws, L0, metaTop, WTOT, 26, _
+        "Période : " & LibellePeriode(perDeb, perFin) & sep & "Pleins : " & Format(ds.nbPleins, "0") & sep & _
+        "Distance : " & Format(ds.km, "# ##0") & " km" & sep & "Carburant : " & Format(ds.litres, "#0.0") & " L" & sep & _
+        "Pleins E85 : " & Format(ds.pctE85, "0 %")
+    Dim sDate As String: sDate = "aucun"
+    If ds.dateDernier > DateSerial(1900, 1, 1) Then sDate = Format(ds.dateDernier, "dd/mm/yyyy")
     Dim metaTop2 As Single: metaTop2 = metaTop + 26 + 4
-    Dim sDate As String
-    If ds.dateDernier > DateSerial(1900, 1, 1) Then sDate = Format(ds.dateDernier, "dd/mm/yyyy") Else sDate = "—"
-    Dim sStation As String
-    If Len(Trim$(ds.stationTop)) > 0 Then sStation = ds.stationTop Else sStation = "—"
-    Dim metaTxt2 As String
-    metaTxt2 = "Dépense totale : " & Format(ds.depense, "# ##0") & " €      ·      " & _
-               "Prix moyen " & SelLabel(selFuel, "E85") & " : " & Format(ds.prixMoyen, "0.000") & " €/L      ·      " & _
-               "Dernier plein : " & sDate & "      ·      " & _
-               "Station préférée : " & sStation
-    AddMetaStrip ws, L0, metaTop2, WTOT, 26, metaTxt2
+    AddMetaStrip ws, L0, metaTop2, WTOT, 26, _
+        "Dépense totale : " & Format(ds.depense, "# ##0") & " " & ChrW(8364) & sep & _
+        "Prix moyen " & SelLabel(selFuel, "E85") & " : " & Format(ds.prixMoyen, "0.000") & " " & ChrW(8364) & "/L" & sep & _
+        "Dernier plein : " & sDate & sep & "Station préférée : " & IIf(Len(Trim$(ds.stationTop)) > 0, ds.stationTop, "aucune")
 
     BuildHeaderAndKPIs = metaTop2 + 26 + gap
 End Function
@@ -443,14 +449,14 @@ Private Sub AddBanner(ws As Worksheet, x As Single, y As Single, w As Single, h 
     Dim bg As Shape
     Set bg = ws.Shapes.AddShape(msoShapeRoundedRectangle, x, y, w, h)
     bg.name = "dash_banner"
-    StyleRect bg, cBlueDark, -1, 6
+    StyleRect bg, cBandeau, -1, 6
     bg.Shadow.visible = msoFalse
 
     ' Titre — GRAND, GRAS, CENTRE dans toute la largeur du bandeau
     Dim T As Shape
     Set T = ws.Shapes.AddTextbox(msoTextOrientationHorizontal, x, y + h / 2 - 26, w, 30)
     T.name = "dash_title"
-    SetText T, "Suivi Consommation Carburant", FONT_UI, 22, True, cWhite, msoAlignCenter
+    SetText T, "Suivi Consommation Carburant", FONT_UI, 22, True, vbWhite, msoAlignCenter
     ' Sous-titre — centre sous le titre
     Dim st As Shape
     Set st = ws.Shapes.AddTextbox(msoTextOrientationHorizontal, x, y + h / 2 + 7, w, 16)
@@ -483,7 +489,7 @@ Private Sub AddBtnLabel(ws As Worksheet, nm As String, txt As String, x As Singl
     Dim s As Shape
     Set s = ws.Shapes.AddTextbox(msoTextOrientationHorizontal, x, y, w, 11)
     s.name = nm
-    SetText s, txt, FONT_UI, 7, False, cWhite, msoAlignCenter
+    SetText s, txt, FONT_UI, 7, False, vbWhite, msoAlignCenter
     s.Placement = xlFreeFloating
     On Error Resume Next
     With s.TextFrame2
@@ -540,8 +546,8 @@ Private Sub StyleParamsPanel(ws As Worksheet)
     Dim rr As Long
     For rr = 2 To 6: ws.rows(rr).RowHeight = 21: Next rr
     With ws.Range("A1:B10")
-        .Interior.color = cWhite
-        .Font.color = cWhite
+        .Interior.color = cPage
+        .Font.color = cPage
         .Borders.LineStyle = xlNone
     End With
     ws.Range("B2:B4").NumberFormat = "0"        ' Budget / CO2 / Annee
@@ -668,38 +674,67 @@ Private Function SelLabel(sel As String, allLabel As String) As String
     End If
 End Function
 
-'---- Carte KPI : rect blanc + barre d'accent + 3 lignes de texte -----------
+'---- Carte KPI : titre, valeur, écart (posé par AddEcart) et précision ------
 Private Sub AddKpiCard(ws As Worksheet, x As Single, y As Single, w As Single, h As Single, _
-                       accent As Long, label As String, value As String, unit As String)
-    Dim card As Shape
-    Set card = ws.Shapes.AddShape(msoShapeRoundedRectangle, x, y, w, h)
-    card.name = "dash_kpi"
-    StyleRect card, cWhite, cBorder, 5
-
-    ' Barre d'accent à gauche
-    Dim bar As Shape
-    Set bar = ws.Shapes.AddShape(msoShapeRectangle, x + 2, y + 6, 4, h - 12)
-    bar.name = "dash_kpibar"
-    StyleRect bar, accent, -1, 0
-
-    ' Label
-    Dim lab As Shape
-    Set lab = ws.Shapes.AddTextbox(msoTextOrientationHorizontal, x + 16, y + 10, w - 24, 14)
-    lab.name = "dash_kpilabel"
-    SetText lab, label, FONT_UI, 9, True, cMuted, msoAlignLeft
-
-    ' Valeur
-    Dim val As Shape
-    Set val = ws.Shapes.AddTextbox(msoTextOrientationHorizontal, x + 15, y + 22, w - 24, 34)
-    val.name = "dash_kpivalue"
-    SetText val, value, FONT_UI, 24, True, accent, msoAlignLeft
-
-    ' Unité
-    Dim un As Shape
-    Set un = ws.Shapes.AddTextbox(msoTextOrientationHorizontal, x + 16, y + 56, w - 24, 14)
-    un.name = "dash_kpiunit"
-    SetText un, unit, FONT_UI, 9, False, cMuted, msoAlignLeft
+                       titre As String, valeur As String, precision As String)
+    AddCadre ws, x, y, w, h, titre
+    AddTexte ws, "dash_kpivalue", x + 14, y + 27, w - 28, 30, valeur, 20, True, cText
+    AddTexte ws, "dash_kpiunit", x + 14, y + h - 17, w - 28, 13, precision, 8, False, cMuted
 End Sub
+
+'---- W125 : écart avec la période précédente. hausseBonne : couleur du sens ----
+Private Sub AddEcart(ws As Worksheet, x As Single, y As Single, w As Single, _
+                     ByVal actuel As Double, ByVal avant As Double, ByVal hausseBonne As Boolean, ByVal nom As String)
+    If actuel <= 0 Or avant <= 0 Then Exit Sub            ' rien de comparable
+    Dim pct As Long: pct = CLng((actuel - avant) / avant * 100)
+    Dim txt As String, coul As Long
+    If pct = 0 Then
+        txt = "stable": coul = cMuted
+    Else
+        txt = IIf(pct > 0, ChrW(9650) & " +", ChrW(9660) & " -") & Abs(pct) & " %"
+        coul = IIf((pct > 0) = hausseBonne, cGreen, cRed)
+    End If
+    AddTexte ws, "dash_ecart", x + 14, y + 58, 58, 14, txt, 9, True, coul
+    AddTexte ws, "dash_ecartnom", x + 72, y + 59, w - 80, 13, nom, 8, False, cMuted
+End Sub
+
+'---- W125 : part des frais couverte par l'économie E85, et date prévue ------
+Private Sub AddCarteFrais(ws As Worksheet, x As Single, y As Single, w As Single, h As Single, ByRef b As BilanE85)
+    If Not b.aE85 Or b.frais <= 0 Then
+        AddKpiCard ws, x, y, w, h, "Frais couverts", "sans objet", "aucun plein E85 ou aucun frais"
+        Exit Sub
+    End If
+    ' Arrondi inférieur : jamais « 100 % » tant que tout n'est pas couvert.
+    AddKpiCard ws, x, y, w, h, "Frais couverts", Int(b.pct * 100) & " %", LibelleCouverture(b)
+    AddJauge ws, x + 14, y + 60, w - 28, b.pct
+End Sub
+
+Private Sub AddJauge(ws As Worksheet, x As Single, y As Single, w As Single, ByVal part As Double)
+    Dim trk As Shape
+    Set trk = ws.Shapes.AddShape(msoShapeRoundedRectangle, x, y, w, 8)
+    trk.name = "dash_kpitrack"
+    StyleRect trk, cGrid, -1, 4
+    Dim fillW As Single: fillW = w * Application.Min(1, part)
+    If fillW < 4 Then Exit Sub
+    Dim fl As Shape
+    Set fl = ws.Shapes.AddShape(msoShapeRoundedRectangle, x, y, fillW, 8)
+    fl.name = "dash_kpifill"
+    StyleRect fl, IIf(part >= 1, cGreen, cAmber), -1, 4
+End Sub
+
+' Date à laquelle tous les frais seront couverts si les deux rythmes se maintiennent.
+Private Function LibelleCouverture(ByRef b As BilanE85) As String
+    Dim j As Double: j = modCouverture.JourCouverture(b, CDbl(Date))
+    If b.solde >= 0 Then
+        LibelleCouverture = Eur(b.solde) & " d'avance"
+    ElseIf j > 0 Then
+        LibelleCouverture = "tout couvert vers " & Format(CDate(j), "mmmm yyyy")
+    ElseIf Not b.aRythme Then
+        LibelleCouverture = "reste " & Eur(-b.solde)
+    Else
+        LibelleCouverture = "pas atteint au rythme actuel"
+    End If
+End Function
 
 ' Libellé de la période filtrée (0 = borne absente).
 Private Function LibellePeriode(ByVal d1 As Double, ByVal d2 As Double) As String
@@ -712,145 +747,65 @@ Private Function Eur(ByVal v As Double) As String
     Eur = Format(v, "#,##0") & " " & ChrW(8364)
 End Function
 
-'---- W116 : fond, barre d'accent et titre d'une carte large ----------------
-Private Sub AddCadre(ws As Worksheet, x As Single, y As Single, w As Single, h As Single, _
-                     accent As Long, titre As String)
+'---- Fond et titre d'une carte ---------------------------------------------
+Private Sub AddCadre(ws As Worksheet, x As Single, y As Single, w As Single, h As Single, titre As String)
     Dim card As Shape
     Set card = ws.Shapes.AddShape(msoShapeRoundedRectangle, x, y, w, h)
     card.name = "dash_kpi"
-    StyleRect card, cWhite, cBorder, 5
-    Dim bar As Shape
-    Set bar = ws.Shapes.AddShape(msoShapeRectangle, x + 2, y + 6, 4, h - 12)
-    bar.name = "dash_kpibar"
-    StyleRect bar, accent, -1, 0
-    AddTexte ws, "dash_kpilabel", x + 16, y + 10, w - 24, 14, titre, 9, True, cMuted
+    StyleRect card, cCarte, -1, 7
+    AddTexte ws, "dash_kpilabel", x + 14, y + 11, w - 28, 15, titre, 10, True, cMuted
 End Sub
 
 Private Sub AddTexte(ws As Worksheet, nom As String, x As Single, y As Single, w As Single, h As Single, _
-                     txt As String, taille As Single, gras As Boolean, couleur As Long)
+                     txt As String, taille As Single, gras As Boolean, couleur As Long, _
+                     Optional alignement As Long = msoAlignLeft)
     Dim t As Shape
     Set t = ws.Shapes.AddTextbox(msoTextOrientationHorizontal, x, y, w, h)
     t.name = nom
-    SetText t, txt, FONT_UI, taille, gras, couleur, msoAlignLeft
+    SetText t, txt, FONT_UI, taille, gras, couleur, alignement
 End Sub
 
-'---- W116 : économie brute / nette / reste à amortir / date ----------------
+'---- W116/W125 : bilan de la conversion et des frais, à droite de la grande courbe
 Private Sub AddBilanCard(ws As Worksheet, x As Single, y As Single, w As Single, h As Single, _
                          ByRef b As BilanE85)
-    AddCadre ws, x, y, w, h, cGreen, "BILAN DE LA CONVERSION E85"
+    AddCadre ws, x, y, w, h, "Bilan de la conversion, " & SelLabel(b.vehicule, "tous véhicules")
     If Not b.aE85 Then
-        AddTexte ws, "dash_kpivalue", x + 16, y + 34, w - 24, 20, "Aucun plein E85 pour ce véhicule", 13, True, cMuted
+        AddTexte ws, "dash_kpivalue", x + 14, y + 40, w - 28, 20, "Aucun plein E85 pour ce véhicule", 12, True, cMuted
         Exit Sub
     End If
-    Dim titres As Variant, v As Variant, c As Variant
-    titres = Array("Économie brute", "Économie nette", "Reste à amortir", _
-                IIf(b.reste > 0, "Amorti vers le", "Amorti le"))
-    v = Array(Eur(b.brute), Eur(b.net), Eur(b.reste), _
-              IIf(b.aDate, Format(b.dateAmorti, "dd/mm/yyyy"), "à venir"))
-    c = Array(cGreen, IIf(b.net < 0, cRed, cGreen), IIf(b.reste > 0, cAmber, cGreen), cBlueDark)
-    Dim i As Long, cw As Single: cw = (w - 24) / 4
-    For i = 0 To 3
-        AddTexte ws, "dash_kpiunit", x + 16 + i * cw, y + 29, cw - 4, 13, CStr(titres(i)), 9, False, cMuted
-        AddTexte ws, "dash_kpivalue", x + 16 + i * cw, y + 42, cw - 4, 24, CStr(v(i)), 16, True, CLng(c(i))
+    Dim titres As Variant, v As Variant, c As Variant, i As Long, yl As Single
+    titres = Array("Économie depuis le premier plein E85", "Coût de la conversion", "Économie nette", _
+                   IIf(b.reste > 0, "Conversion amortie vers le", "Conversion amortie le"), _
+                   "Dépenses courantes, hors carburant", "Total des frais")
+    v = Array(Eur(b.brute), Eur(b.conversion), Eur(b.net), IIf(b.aDate, Format(b.dateAmorti, "dd/mm/yyyy"), "à venir"), _
+              Eur(b.courant), Eur(b.frais))
+    c = Array(cText, cText, IIf(b.net < 0, cRed, cGreen), cText, cText, cText)
+    For i = 0 To 5
+        yl = y + 36 + i * 27
+        AddTexte ws, "dash_kpiunit", x + 14, yl + 2, w - 110, 15, CStr(titres(i)), 9.5, False, cMuted
+        AddTexte ws, "dash_kpivalue", x + w - 100, yl, 86, 18, CStr(v(i)), 11.5, True, CLng(c(i)), msoAlignRight
+        AddFilet ws, x + 14, yl + 21, w - 28
     Next i
-    AddTexte ws, "dash_kpiunit", x + 16, y + h - 20, w - 24, 13, _
-        "Nette = brute moins " & Eur(b.conversion) & " de conversion · cumul depuis le premier plein E85, hors filtre Période", _
-        8, False, cMuted
-End Sub
+    If b.frais <= 0 Then Exit Sub
 
-'---- W116 : économie E85 face à la conversion et aux dépenses courantes ----
-Private Sub AddCouvertureCard(ws As Worksheet, x As Single, y As Single, w As Single, h As Single, _
-                              ByRef b As BilanE85)
-    Dim couvert As Boolean: couvert = (b.solde >= 0)
-    Dim accent As Long: accent = IIf(couvert, cGreen, cAmber)
-    AddCadre ws, x, y, w, h, accent, "FRAIS DU VÉHICULE COUVERTS PAR L'ÉCONOMIE E85"
-    If Not b.aE85 Or b.frais <= 0 Then
-        AddTexte ws, "dash_kpivalue", x + 16, y + 34, w - 24, 20, "Rien à comparer pour ce véhicule", 13, True, cMuted
-        Exit Sub
-    End If
-
-    ' Arrondi inférieur : jamais « 100 % » tant que tout n'est pas couvert.
-    Dim pct As Long: pct = Int(b.pct * 100)
-    AddTexte ws, "dash_kpivalue", x + 16, y + 24, w * 0.42, 22, Eur(b.brute) & " / " & Eur(b.frais), 16, True, accent
-    AddTexte ws, "dash_kpiunit", x + 16 + w * 0.42, y + 30, w * 0.58 - 24, 14, _
-        pct & " % · " & IIf(couvert, Eur(b.solde) & " d'avance", "reste " & Eur(-b.solde) & " à couvrir"), 10, True, cText
-
-    Dim barW As Single: barW = w - 32
-    Dim trk As Shape
-    Set trk = ws.Shapes.AddShape(msoShapeRoundedRectangle, x + 16, y + 48, barW, 8)
-    trk.name = "dash_kpitrack"
-    StyleRect trk, cGrid, -1, 2
-    Dim fillW As Single: fillW = barW * Application.Min(1, b.pct)
-    If fillW >= 2 Then
-        Dim fl As Shape
-        Set fl = ws.Shapes.AddShape(msoShapeRoundedRectangle, x + 16, y + 48, fillW, 8)
-        fl.name = "dash_kpifill"
-        StyleRect fl, accent, -1, 2
-    End If
-
-    Dim detail As String
-    If b.courant > 0 Then
-        detail = "Conversion " & Eur(b.conversion) & " + dépenses courantes " & Eur(b.courant) & ", hors carburant"
-    Else
-        detail = "Aucune dépense courante enregistrée : seule la conversion est comptée"
-    End If
-    AddTexte ws, "dash_kpiunit", x + 16, y + 60, w - 24, 13, detail, 8, False, cMuted
-
-    If b.aRythme And b.courant > 0 Then
-        Dim verdict As String
-        If Not couvert Then verdict = IIf(b.ecoMois > b.courantMois, "L'écart se réduit : ", "L'économie ne rattrape pas les frais : ")
-        AddTexte ws, "dash_kpiunit", x + 16, y + h - 20, w - 24, 13, _
-            verdict & "économie " & Eur(b.ecoMois) & "/mois, dépenses courantes " & Eur(b.courantMois) & "/mois depuis le premier plein E85", _
-            8, False, cMuted
+    yl = y + 36 + 6 * 27 + 4
+    AddTexte ws, "dash_kpiunit", x + 14, yl, w - 28, 15, "Frais couverts à " & Int(b.pct * 100) & " %, " & _
+        IIf(b.solde >= 0, Eur(b.solde) & " d'avance", "reste " & Eur(-b.solde)), 10, True, cText
+    AddJauge ws, x + 14, yl + 19, w - 28, b.pct
+    If b.aRythme Then
+        AddTexte ws, "dash_kpiunit", x + 14, yl + 34, w - 28, 26, "Par mois : " & Eur(b.ecoMois) & " économisés, " & _
+            Eur(b.courantMois) & " de dépenses courantes" & vbLf & _
+            IIf(b.solde < 0, "Au rythme actuel : " & LibelleCouverture(b), ""), 8.5, False, cMuted
     End If
 End Sub
 
-'---- Carte KPI « Rentabilite kit » : eco cumulee / cout kit + barre de progression
-Private Sub AddKpiCardKit(ws As Worksheet, x As Single, y As Single, w As Single, h As Single, _
-                          accent As Long, label As String, _
-                          ecoCumul As Double, kitCost As Double, prog As Double, scope As String)
-    Dim card As Shape
-    Set card = ws.Shapes.AddShape(msoShapeRoundedRectangle, x, y, w, h)
-    card.name = "dash_kpi"
-    StyleRect card, cWhite, cBorder, 5
-
-    Dim bar As Shape
-    Set bar = ws.Shapes.AddShape(msoShapeRectangle, x + 2, y + 6, 4, h - 12)
-    bar.name = "dash_kpibar"
-    StyleRect bar, accent, -1, 0
-
-    Dim lab As Shape
-    Set lab = ws.Shapes.AddTextbox(msoTextOrientationHorizontal, x + 16, y + 8, w - 24, 14)
-    lab.name = "dash_kpilabel"
-    SetText lab, label, FONT_UI, 9, True, cMuted, msoAlignLeft
-
-    Dim val As Shape
-    Set val = ws.Shapes.AddTextbox(msoTextOrientationHorizontal, x + 15, y + 22, w - 24, 24)
-    val.name = "dash_kpivalue"
-    SetText val, Format(ecoCumul, "0") & " " & ChrW(8364) & " / " & Format(kitCost, "0") & " " & ChrW(8364), FONT_UI, 17, True, accent, msoAlignLeft
-
-    ' Barre de progression : piste grise + remplissage proportionnel a prog (0..1)
-    Dim barW As Single: barW = w - 32
-    Dim trk As Shape
-    Set trk = ws.Shapes.AddShape(msoShapeRoundedRectangle, x + 16, y + h - 22, barW, 8)
-    trk.name = "dash_kpitrack"
-    StyleRect trk, cGrid, -1, 2
-    trk.Shadow.visible = msoFalse
-    Dim fillW As Single: fillW = barW * prog
-    If fillW < 2 And prog > 0 Then fillW = 2
-    If fillW > barW Then fillW = barW
-    If fillW > 0 Then
-        Dim fl As Shape
-        Set fl = ws.Shapes.AddShape(msoShapeRoundedRectangle, x + 16, y + h - 22, fillW, 8)
-        fl.name = "dash_kpifill"
-        StyleRect fl, accent, -1, 2
-        fl.Shadow.visible = msoFalse
-    End If
-
-    Dim un As Shape
-    Set un = ws.Shapes.AddTextbox(msoTextOrientationHorizontal, x + 16, y + h - 13, w - 24, 12)
-    un.name = "dash_kpiunit"
-    SetText un, "amorti " & Format(prog, "0 %") & " " & ChrW(183) & " " & scope, FONT_UI, 8, False, cMuted, msoAlignLeft
+Private Sub AddFilet(ws As Worksheet, x As Single, y As Single, w As Single)
+    Dim l As Shape
+    Set l = ws.Shapes.AddLine(x, y, x + w, y)
+    l.name = "dash_filet"
+    l.Line.ForeColor.RGB = cGrid
+    l.Line.Weight = 0.75
+    l.Shadow.visible = msoFalse
 End Sub
 
 '---- Infos parametres (B7/B8) dans le bandeau — bas droite, petite police ---
@@ -892,17 +847,19 @@ Private Sub AddMetaStrip(ws As Worksheet, x As Single, y As Single, w As Single,
     Dim bg As Shape
     Set bg = ws.Shapes.AddShape(msoShapeRoundedRectangle, x, y, w, h)
     bg.name = "dash_meta"
-    StyleRect bg, cBlueLight, -1, 5
+    StyleRect bg, cCarte, -1, 7
     Dim T As Shape
     Set T = ws.Shapes.AddTextbox(msoTextOrientationHorizontal, x + 16, y + 4, w - 32, h - 8)
     T.name = "dash_metatxt"
-    SetText T, txt, FONT_UI, 10.5, False, cBlueDark, msoAlignLeft
+    SetText T, txt, FONT_UI, 10.5, False, cText, msoAlignLeft
 End Sub
 
 '---------------------------------------------------------------------------
-'  5. Disposition des 11 graphiques en grille 3 colonnes
+'  5. Graphiques de la partie Détails, en grille de 3 colonnes
 '---------------------------------------------------------------------------
-Private Sub LayoutCharts(ws As Worksheet, topStart As Single)
+Private Sub LayoutCharts(ws As Worksheet, topStart As Single, ouverts As Boolean)
+    Dim co As ChartObject
+    If Not ouverts Then MasquerDetails ws: Exit Sub
     Dim cols As Long: cols = 3
     Dim chartW As Single: chartW = (WTOT - (cols - 1) * gap) / cols
     Dim chartH As Single: chartH = 196
@@ -911,14 +868,13 @@ Private Sub LayoutCharts(ws As Worksheet, topStart As Single)
     ' Ordre logique souhaité (par mot-clé du titre)
     Dim order As Variant
     order = Array( _
-        "consommation (l/100", "cout mensuel", "evolution du prix", _
-        "comparaison vehicules", "tendance depenses", "co2 evite - cumul", _
+        "comparaison vehicules", "tendance depenses", _
         "rentabilite du kit : economie", "cout au km (c", "projection de rentabilite", _
         "objectif co2 annuel", "budget annuel")
 
     Dim placed As Object: Set placed = CreateObject("Scripting.Dictionary")
     Dim slot As Long: slot = 0
-    Dim k As Long, co As ChartObject
+    Dim k As Long
 
     ' 1) place dans l'ordre voulu
     For k = LBound(order) To UBound(order)
@@ -931,9 +887,20 @@ Private Sub LayoutCharts(ws As Worksheet, topStart As Single)
     Next k
     ' 2) place les éventuels graphiques restants
     For Each co In ws.ChartObjects
-        If Not placed.Exists(co.name) Then
+        If Not placed.Exists(co.name) And Left$(co.name, 3) <> "gp_" Then
             PlaceChart co, topStart, chartW, chartH, pitchY, slot, cols
             slot = slot + 1
+        End If
+    Next co
+End Sub
+
+' Cache les graphiques de la partie Détails, sans prolonger la page (W125).
+Public Sub MasquerDetails(ws As Worksheet)
+    Dim co As ChartObject
+    For Each co In ws.ChartObjects
+        If Left$(co.name, 3) <> "gp_" Then
+            co.top = ws.Range("A7").top
+            co.Visible = False
         End If
     Next co
 End Sub

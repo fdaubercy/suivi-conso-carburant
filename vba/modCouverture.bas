@@ -77,6 +77,20 @@ Public Sub CompleterBilan(ByRef b As BilanE85, ByVal courantDepuis As Double, By
     End If
 End Sub
 
+' Mois avant que l'economie couvre tous les frais, les deux gardant leur rythme.
+' 0 = deja couverts ; -1 = jamais a ce rythme, ou recul insuffisant.
+Public Function MoisCouverture(ByRef b As BilanE85) As Double
+    If b.solde >= 0 Then Exit Function
+    MoisCouverture = -1
+    If b.aRythme And b.ecoMois > b.courantMois Then MoisCouverture = -b.solde / (b.ecoMois - b.courantMois)
+End Function
+
+' Jour prevu de couverture des frais ; 0 si aucun, ou au-dela de 20 ans.
+Public Function JourCouverture(ByRef b As BilanE85, ByVal aujourdhui As Double) As Double
+    Dim m As Double: m = MoisCouverture(b)
+    If m > 0 And m <= 240 Then JourCouverture = Int(aujourdhui + m * JOURS_PAR_MOIS)
+End Function
+
 Private Function PremierPleinE85(lo As ListObject, ByVal veh As String) As Double
     If lo.DataBodyRange Is Nothing Then Exit Function
     Dim t As Variant, d As Variant, v As Variant, i As Long

@@ -139,6 +139,7 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 
 | Version | Idée |
 |---|---|
+| v5.47.0.0 | **Refonte visuelle du tableau de bord Excel (W125)** — `modTableauPro` : courbes lissées (cubique monotone), durées réglables par graphique, regroupement plein/semaine/mois/année, écart avec la période précédente, prévision de couverture des frais, mode clair ou sombre, partie « Détails » repliable, réglages mémorisés (`DASH_*`). |
 | v5.46.0.0 | **Tableau de bord Excel fiabilisé (W116)** — cartes « Bilan de la conversion » et « Frais du véhicule couverts » (`modCouverture`), filtre Période appliqué aux cartes, CO₂ par année, date réelle d'amortissement, graphiques refaits quand un résultat change. |
 | v5.45.0.0 | **Frais du véhicule couverts (W115)** — `js/couverture.js` : économie E85 cumulée face à la conversion et aux dépenses courantes (hors carburant), avec les deux rythmes mensuels depuis le 1er plein E85. |
 | v5.44.0.0 | **Fiche véhicule, dépenses E85 ou courantes, données par compte (W113, W114, W96)** — `js/fiche.js` : carburant, réservoir, conversion et date ; seules les dépenses « Kit » et « Entretien E85 » pèsent sur l'économie nette (app et `modRentabilite`) ; `js/comptes.js` range les données de l'appareil par compte Google. |
