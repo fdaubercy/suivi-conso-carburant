@@ -43,6 +43,7 @@ import { initSwipe } from './swipe.js';
 import { initHistSwipe } from './histSwipe.js';
 import { initRentabilite, updateRentabilite } from './rentabilite.js';
 import { initBadges, refreshBadges } from './badges.js';
+import { initSimulateur } from './simulateur.js';
 import { masquerDerive, reafficherDerive } from './derive.js';
 import { initPreferences, renderHomeResume } from './preferences.js';
 import { initAuth, renderAuthSlot, authEnabled, isAuthed } from './auth.js';
@@ -354,6 +355,7 @@ initEntretienUI(refreshEntretien); // W123 : rappels d'entretien au kilométrage
 initBudgetSetting();   // stats.js — W39 objectif budget carburant mensuel
 initCo2ObjectifSetting(); // stats.js — W51 objectif CO₂ annuel évité
 initRapport();         // stats.js — rapport mensuel consultable (sélecteur de mois)
+initSimulateur();      // simulateur.js : W124 curseurs prix E85 et km par an
 initBilanSheet();      // stats.js — W83/W84 carte « Bilan Google Sheets » (reconstruire + ouvrir)
 initVoiceKm();         // formulaire.js — W35 dictée vocale km
 /* W42 — la carte statique est rendue hors écran (offsetWidth=0) : on la re-cadre
