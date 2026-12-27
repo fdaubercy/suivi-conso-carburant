@@ -4,11 +4,23 @@ Toutes les modifications notables de ce projet sont documentées ici.
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
-## [5.57.0.1] — 2026-12-27
+## [5.57.0.2] — 2026-12-27
 
 ### Changed
 - **Connexion Google des déploiements (C9)** : quand Google refuse la connexion, `gas-deploy.mjs` indique la cause (jeton expiré ou révoqué, secret d'un autre client, jeton d'un autre client) et le remède. La méthode de connexion ne change pas.
 - **Compte de service écarté** : l'API Apps Script ne les accepte pas. `INSTALL.md` décrit la durée de la connexion actuelle et ce qui peut l'interrompre. App et script Google inchangés.
+
+## [5.57.0.1] — 2026-12-27
+
+### Changed
+- **App — liste des véhicules (W105)** : `js/vehicules.js` ne lit plus l'onglet « vehicules » du Google Sheet. Sur un appareil neuf, la liste arrive par la synchro du compte et par les pleins. `docs.google.com` est retiré des connexions autorisées (CSP).
+- **Excel — macro `DiagnosticImport` (W105)** : elle lance `SyncDiagnose`, qui interroge le script Google avec la clé `SYNC_SECRET`. Résumé dans la barre d'état, détail dans la fenêtre Exécution (Ctrl+G).
+
+### Removed
+- **Excel — `ModuleImportGS`** : téléchargement CSV du Sheet et son analyse, ainsi que `ReinitialiserImport`, sans effet depuis que les pleins arrivent par la synchro.
+
+### Added
+- **Test `tests/lecturesSheet.test.js`** : échoue si une lecture directe du Google Sheet revient dans l'app ou le VBA.
 
 ## [5.57.0.0] — 2026-12-27
 

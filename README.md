@@ -949,7 +949,6 @@ Une CSP est appliquée via deux mécanismes complémentaires :
 |---|---|
 | `data.economie.gouv.fr` | API prix carburants ODS |
 | `script.google.com` | Google Apps Script (POST pleins) |
-| `docs.google.com` | Export CSV stations / véhicules |
 | `overpass-api.de` | OSM Overpass (enrichissement enseignes) |
 | `cdn.jsdelivr.net` / `unpkg.com` | Tesseract.js traineddata (OCR) |
 

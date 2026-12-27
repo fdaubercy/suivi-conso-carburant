@@ -49,8 +49,7 @@ self.addEventListener('fetch', event => {
   /* Laisser passer les appels externes :
    * – GAS (script.google.com) : POST des pleins
    * – ODS (data.economie.gouv.fr) : API prix carburants
-   * – CDN (unpkg, jsDelivr…) : Tesseract.js et traineddata
-   * – Google Sheets (docs.google.com) : liste stations CSV */
+   * – CDN (unpkg, jsDelivr…) : Tesseract.js et traineddata */
   if (url.hostname !== self.location.hostname) return;
 
   /* Ressources same-origin : network-first → cache fallback */
