@@ -18,7 +18,8 @@
 //    horodatage | email | id | action | source | avant | apres
 //  action ∈ creation | mise_a_jour | suppression | restauration | ignore_ancien
 //  source = payload.source (app : 'app') ou 'inconnu'. Aucune ligne du journal
-//  n'est jamais supprimée ni réécrite (garde statique : tests/gasGarde.test.js).
+//  n'est réécrite ni supprimée, sauf à la suppression du compte (RGPD, X73,
+//  purgerCompte_ dans Code.gs ; garde statique : tests/gasGarde.test.js).
 //
 //  Dépend de (Code.gs) : SPREADSHEET_ID, DEPENSES_SHEET, DEP_HEADERS,
 //  IDX_DEP_EMAIL, _rowBelongsTo_, jsonResponse.
@@ -26,6 +27,7 @@
 
 var DEP_JOURNAL_SHEET   = 'Depenses_journal';
 var DEP_JOURNAL_HEADERS = ['horodatage', 'email', 'id', 'action', 'source', 'avant', 'apres'];
+var IDX_DEP_JOURNAL_EMAIL = 1; // 0-based (colonne B)
 var IDX_DEP_DATE        = 2;   // 0-based (colonne C)
 
 function getOrCreateDepensesSheet_(ss) {
