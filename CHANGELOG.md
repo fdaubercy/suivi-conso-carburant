@@ -4,6 +4,12 @@ Toutes les modifications notables de ce projet sont documentées ici.
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
+## [5.49.0.0] — 2026-12-27
+
+### Added
+- **Alerte de consommation anormale (W120)** : un encart en tête des Stats, et une pastille sur l'onglet, quand les 5 derniers pleins complets d'un véhicule dépassent d'au moins 15 % sa consommation habituelle avec le même carburant. L'encart donne les deux consommations, l'écart et ce qu'il faut vérifier (pneus, freins, filtre à air, bougies, boîtier E85). « J'ai vérifié, masquer » le range jusqu'à 5 nouveaux pleins, sur l'appareil.
+- **Saison et peu de pleins** : comparaison avec la même période de l'année précédente quand elle est connue ; sinon le seuil passe à 20 % de novembre à mars. Aucune alerte avant 11 mesures avec le même carburant. App seule : aucun redéploiement du script Google.
+
 ## [5.48.1.0] — 2026-12-27
 
 ### Fixed

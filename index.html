@@ -305,6 +305,8 @@
 
 <!-- ════════════ VUE : Statistiques ════════════ -->
 <section class="view" id="view-stats" data-view="stats">
+<!-- W120 : alerte de consommation anormale (derive.js) -->
+<div id="deriveBox"></div>
 
 <!-- ─── W83/W84 Bilan Google Sheets (reconstruire + ouvrir) — visible si connecté ─── -->
 <div class="card hidden" id="bilanSheetCard">
@@ -695,6 +697,7 @@
   </button>
   <button class="nav-tab" type="button" data-view="stats">
     <span class="nav-ico">📊</span><span class="nav-lbl">Stats</span>
+    <span class="nav-badge nav-badge--dot" data-badge="stats" hidden></span>
   </button>
   <button class="nav-tab" type="button" data-view="carte">
     <span class="nav-ico">🗺️</span><span class="nav-lbl">Carte</span>
