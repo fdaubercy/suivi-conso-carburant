@@ -8,7 +8,7 @@
      window 'online'  / SW message
        → syncQueue()                 : complète les prix station, envoie chaque entrée → GAS
        → clearFromQueue(id)          : retire les succès
-       → chargerHistorique()         : rafraîchit la liste
+       → événement 'plein-added'     : main.js rafraîchit l'historique et les stats
 ═══════════════════════════════════════════════════════════════════════ */
 
 import { GAS_URL, APP_TOKEN, FUEL_KEYS } from './config.js';
@@ -149,8 +149,8 @@ export async function syncQueue({ manual = false } = {}) {
       `${synced} plein${s ? 's' : ''} synchronisé${s ? 's' : ''} ✓`,
       `Les pleins enregistrés hors-ligne ont été envoyés à Google Sheets.`,
     );
-    /* Rafraîchit l'historique sans recharger la page */
-    if (typeof window.chargerHistorique === 'function') window.chargerHistorique();
+    /* Même mise à jour qu'après un plein saisi en ligne (historique, stats, accueil) */
+    window.dispatchEvent(new window.CustomEvent('plein-added'));
   }
 
   if (failed > 0) {

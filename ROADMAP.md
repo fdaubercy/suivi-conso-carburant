@@ -18,7 +18,6 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 | # | Idée | Pourquoi | Effort |
 |---|---|---|---|
 | W86 | **`screenshots` dans le manifest** — ajouter le tableau `screenshots` (captures mobile + `form_factor:"wide"` desktop) au manifest. | Chrome (Android + desktop) affiche ces captures dans l'invite d'installation → fiche d'install plus riche et plus incitative. | ~30 min |
-| W112 | **Remettre en service `tests/e2e.spec.js`** — les 5 scénarios échouent sans rapport avec le code testé : ils attendent le formulaire dès l'ouverture (l'app s'ouvre sur l'accueil) et une version « v2 ». Absents de la CI. | Le parcours de saisie complet n'est vérifié par aucun test automatique. | ~1 h |
 
 > ℹ️ W83/W84/W87/W88 **livrés en v5.33.0.0** → « Idées déjà implémentées ». W85 **livré en v5.57.2.0**. Reste W86 (captures du manifest).
 
@@ -128,6 +127,7 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 
 | Version | Idée |
 |---|---|
+| v5.57.3.0 | **Tests de la saisie d'un plein (W112)** — `tests/e2e.spec.js` réécrit : 14 scénarios de l'accueil à l'historique, contrôle des données envoyées, job CI `e2e` bloquant. Trois défauts trouvés et corrigés (prix du brouillon, historique après envoi différé, libellé du bouton de modification). |
 | v5.57.2.0 | **Icônes PNG de l'app installée (W85)** — 192 et 512 px, variantes maskable et icône iOS de 180 px, générées depuis `icon.svg` par `npm run icons`. |
 | v5.57.1.0 | **Photos de tickets à la suppression de compte (X77)** — `retirerPhotosTickets_` coupe le partage par lien puis met à la corbeille les photos du compte supprimé, et l'ancienne photo d'un plein quand elle est remplacée. |
 | v5.57.0.3 | **Diagnostic de synchro Excel** — `SyncDiagnose` ne compte plus la ligne d'en-têtes de `GS_Pleins` comme un plein. |
