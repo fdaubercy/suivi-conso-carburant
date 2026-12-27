@@ -3,8 +3,7 @@
    VOLONTAIRE est horodaté (VEHICULES_META_KEY) puis signalé par l'événement
    'vehicules-modifies' ; vehiculesSync.js fusionne (union) et pousse la liste
    vers l'onglet Parametres (clé « vehicules »). */
-import { GS_SHEET_ID, VEHICULES_KEY, LAST_VEHICULE_KEY, VEHICULES_META_KEY } from './config.js';
-import { authEnabled } from './auth.js';
+import { VEHICULES_KEY, LAST_VEHICULE_KEY, VEHICULES_META_KEY } from './config.js';
 import { state } from './state.js';
 import { setVehiculeStatus } from './ui.js';
 
@@ -93,38 +92,14 @@ export function _autoSelectLastVehicule() {
 }
 
 /**
- * Charge les véhicules :
- * — localStorage non vide → affichage immédiat
- * — localStorage vide     → import unique depuis l'onglet "vehicules" du GS
+ * Affiche les véhicules enregistrés sur l'appareil. Sur un appareil neuf, la liste
+ * arrive par la synchro : réglage « vehicules » du compte et véhicules déduits des
+ * pleins (vehiculesSync.js). Aucune lecture directe du Google Sheet (W105).
  */
-export async function chargerVehicules() {
-  const listeLocale = getVehicules();
-  if (listeLocale.length > 0) {
-    _populateVehiculeSelect(listeLocale);
-    _populateGlobalVehiculeSelect(listeLocale);   // U9
-    _autoSelectLastVehicule();
-    return;
-  }
-  // U7 — En mode multi-utilisateur (auth configurée), on NE seede PAS la liste
-  // depuis l'onglet global « vehicules » (= véhicules du propriétaire) : chaque
-  // compte gère ses propres véhicules (localStorage par appareil). En mode legacy
-  // (auth inactive), on conserve le seed historique.
-  if (!authEnabled()) {
-    try {
-      const url = 'https://docs.google.com/spreadsheets/d/' + GS_SHEET_ID
-                + '/gviz/tq?tqx=out:csv&sheet=vehicules';
-      const resp = await fetch(url);
-      if (!resp.ok) throw new Error('HTTP ' + resp.status);
-      const csv  = await resp.text();
-      const liste = csv.split('\n')
-        .map(l => l.trim().split(',')[0].replace(/^"|"$/g, ''))
-        .slice(1)
-        .filter(s => s.length > 0);
-      if (liste.length > 0) { sauvegarderVehicules(liste); console.log('[Véhicules] Import GS :', liste); }
-    } catch(e) { console.warn('[Véhicules] Import GS échoué :', e.message); }
-  }
-  _populateVehiculeSelect(getVehicules());
-  _populateGlobalVehiculeSelect(getVehicules());   // U9
+export function chargerVehicules() {
+  const liste = getVehicules();
+  _populateVehiculeSelect(liste);
+  _populateGlobalVehiculeSelect(liste);   // U9
   _autoSelectLastVehicule();
 }
 
