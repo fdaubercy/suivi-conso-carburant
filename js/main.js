@@ -455,6 +455,20 @@ function refreshAfterPlein() {
 }
 window.addEventListener('plein-added', refreshAfterPlein);
 
+/* W127 : plein supprimé ou remis en place. Les agrégats serveur ne changent qu'une fois l'envoi fait. */
+window.addEventListener('pleins-modifies', e => {
+  if (e.detail?.envoye) {
+    getServerStats(state.currentVehiculeNom || '', 0, { force: true }).then(() => renderStats()).catch(() => { /* hors-ligne */ });
+    refreshBadges();
+    return;
+  }
+  refreshEntretien();
+  renderHomeResume();
+  renderStats();
+  updateRentabilite();
+  onKmInput();
+});
+
 /* ─── Exposition globale minimale (requise par modules non-importants) ─── */
 Object.assign(window, {
   renderStats,    // carburant.js/setType() → typeof window.renderStats === 'function'
