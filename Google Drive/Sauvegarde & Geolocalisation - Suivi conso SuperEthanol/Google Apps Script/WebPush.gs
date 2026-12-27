@@ -4,7 +4,7 @@
 //
 //  Envoi de notifications Web Push SANS payload (RFC 8030) depuis
 //  Google Apps Script. Pas de chiffrement applicatif (RFC 8291) :
-//  le Service Worker récupère le détail du prix via ?action=lowprice.
+//  le Service Worker récupère les textes via ?action=pushMessages (W128).
 //  Seule l'authentification VAPID (JWT ES256, courbe P-256) est requise.
 //
 //  ⚠️ Apps Script (V8) ne supporte PAS BigInt → la signature ECDSA
@@ -78,83 +78,144 @@ function generateVapidKeys() {
 }
 
 // ─────────────────────────────────────────────────────────────
-//  W49 — Envoie la push « prix bas » par carburant.
-//  best = { E85:{station,prix}, GAZOLE:{...}, SP98:{...} } (clés
-//  éventuellement absentes). Un abonné est « réveillé » (push sans
-//  payload) dès qu'AU MOINS un carburant passe sous SON seuil pour ce
-//  carburant (colonnes SeuilE85/SeuilGazole/SeuilSP98 de _PushSubs ;
-//  un seuil absent / ≤ 0 = carburant désactivé pour cet abonné).
-//  Le Service Worker lit ensuite ?action=lowprices + ses seuils locaux
-//  pour afficher la (les) notification(s) du/des bon(s) carburant(s).
-//  force=true ignore les seuils (test).
+//  Prépare l'envoi : charge jsrsasign et la clé privée une seule fois.
+//  Retourne envoyer(endpoint) → code HTTP, ou null si VAPID n'est pas prêt.
 // ─────────────────────────────────────────────────────────────
-function envoyerPushPrixBasMulti(best, force) {
+function _pushEmetteur_() {
   var props   = PropertiesService.getScriptProperties();
   var prvHex  = props.getProperty('VAPID_PRIVATE');
   var pubB64  = props.getProperty('VAPID_PUBLIC');
   var subject = props.getProperty('VAPID_SUBJECT')
              || ('mailto:' + (Session.getEffectiveUser().getEmail() || 'no-reply@example.com'));
-
-  if (!prvHex || !pubB64) { Logger.log('VAPID non configuré — exécuter generateVapidKeys().'); return; }
-
-  var subs = _readPushSubs();
-  if (!subs.length) { Logger.log('Aucun abonné push.'); return; }
-
-  var FUEL_KEYS = (typeof FUELS !== 'undefined')
-    ? FUELS.map(function (f) { return f.key; })
-    : ['E85', 'GAZOLE', 'SP98'];
+  if (!prvHex || !pubB64) { Logger.log('VAPID non configuré — exécuter generateVapidKeys().'); return null; }
 
   // jsrsasign référence navigator/window au chargement → shims (scope partagé par eval)
   var navigator = { appName: 'Netscape', userAgent: 'GAS', appVersion: '5.0' };
   var window = {};
   var src = _getJsrsasignSrc();
   eval(src);                                   // KJUR disponible dans ce scope
-  if (typeof KJUR === 'undefined') { Logger.log('jsrsasign non chargé — push annulée.'); return; }
+  if (typeof KJUR === 'undefined') { Logger.log('jsrsasign non chargé — push annulée.'); return null; }
 
   var prvKey = new KJUR.crypto.ECDSA({ curve: 'secp256r1', prv: prvHex });
 
-  function buildJwt(audience) {
+  return function (endpoint) {
+    var m       = String(endpoint).match(/^(https?:\/\/[^\/]+)/);
     var header  = JSON.stringify({ typ: 'JWT', alg: 'ES256' });
     var exp     = Math.floor(Date.now() / 1000) + 12 * 3600;   // < 24 h (RFC 8292)
-    var payload = JSON.stringify({ aud: audience, exp: exp, sub: subject });
-    return KJUR.jws.JWS.sign('ES256', header, payload, prvKey);
-  }
-
-  var ok = 0, gone = 0, err = 0, skip = 0;
-  subs.forEach(function (s) {
-    // Carburants déclenchés pour CET abonné (prix du jour <= son seuil > 0).
-    var hit = force || FUEL_KEYS.some(function (k) {
-      var seuil = Number(s.seuils && s.seuils[k]);
-      var rec   = best && best[k];
-      return seuil > 0 && rec && Number(rec.prix) <= seuil;
+    var payload = JSON.stringify({ aud: m ? m[1] : endpoint, exp: exp, sub: subject });
+    var jwt     = KJUR.jws.JWS.sign('ES256', header, payload, prvKey);
+    var resp = UrlFetchApp.fetch(endpoint, {
+      method: 'post',
+      muteHttpExceptions: true,
+      contentLength: 0,
+      headers: {
+        'Authorization': 'vapid t=' + jwt + ', k=' + pubB64,
+        'TTL': '86400',
+        'Urgency': 'normal'
+      }
     });
-    if (!hit) { skip++; return; }
-    try {
-      var m = String(s.endpoint).match(/^(https?:\/\/[^\/]+)/);
-      var audience = m ? m[1] : s.endpoint;
-      var jwt = buildJwt(audience);
+    var code = resp.getResponseCode();
+    if (code < 200 || code >= 300) Logger.log('push code ' + code + ' : ' + resp.getContentText().slice(0, 120));
+    return code;
+  };
+}
 
-      var resp = UrlFetchApp.fetch(s.endpoint, {
-        method: 'post',
-        muteHttpExceptions: true,
-        contentLength: 0,
-        headers: {
-          'Authorization': 'vapid t=' + jwt + ', k=' + pubB64,
-          'TTL': '86400',
-          'Urgency': 'normal'
-        }
+// ─────────────────────────────────────────────────────────────
+//  W49 + W128 — Envoi du matin : prix bas et rappels d'entretien.
+//  best = { E85:{station,prix}, GAZOLE:{...}, SP98:{...} } (clés
+//  éventuellement absentes). Un abonné reçoit UN réveil (push sans payload) si :
+//    • un carburant passe sous SON seuil (colonnes SeuilE85/SeuilGazole/SeuilSP98
+//      de _PushSubs ; seuil absent ou ≤ 0 = carburant désactivé), ou
+//    • il a activé les rappels d'entretien et une opération est à annoncer.
+//  Les textes sont écrits dans la colonne Attente AVANT l'envoi ; le Service Worker
+//  les lit par ?action=pushMessages. force=true ignore les seuils (test).
+// ─────────────────────────────────────────────────────────────
+function envoyerPushPrixBasMulti(best, force) {
+  var subs = _readPushSubs();
+  if (!subs.length) { Logger.log('Aucun abonné push.'); return; }
+
+  var ss      = SpreadsheetApp.openById(SPREADSHEET_ID);
+  var rappels = force ? {} : _rappelsParCompte_(ss, subs);
+  var envois  = [];
+  subs.forEach(function (s) {
+    var messages = _messagesPrix_(best, s, force);
+    var dus = s.entretien && rappels[s.email];
+    if (dus) {
+      rappelsNouveaux_(dus, s.vus).forEach(function (r) {
+        messages.push({ t: r.titre, b: r.corps, tag: 'entretien-' + r.cle, url: './#/accueil' });
       });
-      var code = resp.getResponseCode();
-      if (code === 404 || code === 410) { _removePushSub(s.endpoint); gone++; }
-      else if (code >= 200 && code < 300) ok++;
-      else { err++; Logger.log('push code ' + code + ' : ' + resp.getContentText().slice(0, 120)); }
-    } catch (e) { err++; Logger.log('push err : ' + e.message); }
+    }
+    // Rien de neuf à annoncer : on oublie quand même les opérations faites depuis.
+    if (messages.length) envois.push({ sub: s, messages: messages, dus: dus });
+    else if (dus) _ecrireVus_(ss, s, dus);
   });
 
-  var resume = FUEL_KEYS.filter(function (k) { return best && best[k]; })
-    .map(function (k) { return k + ' ' + Number(best[k].prix).toFixed(3); }).join(', ');
-  Logger.log('Push prix bas [' + resume + '] : '
-    + ok + ' ok, ' + gone + ' expirés, ' + err + ' erreurs, ' + skip + ' ignorés (aucun seuil atteint).');
+  var ok = 0, gone = 0, err = 0;
+  var envoyer = envois.length ? _pushEmetteur_() : null;
+  if (envoyer) envois.forEach(function (e) {
+    try {
+      _ecrireAttente_(ss, e.sub.endpoint, e.messages);
+      var code = envoyer(e.sub.endpoint);
+      if (code === 404 || code === 410) { _removePushSub(e.sub.endpoint); gone++; }
+      else if (code >= 200 && code < 300) {
+        ok++;
+        if (e.dus) _ecrireVus_(ss, e.sub, e.dus);   // échec d'envoi : le rappel repartira demain
+      } else err++;
+    } catch (ex) { err++; Logger.log('push err : ' + ex.message); }
+  });
+  Logger.log('Push du matin : ' + ok + ' ok, ' + gone + ' expirés, ' + err + ' erreurs, '
+    + (subs.length - envois.length) + ' sans message.');
+}
+
+// Messages « prix bas » d'un abonné (prix du jour <= son seuil > 0).
+function _messagesPrix_(best, s, force) {
+  var noms = { E85: '🌿 E85', GAZOLE: '⚫ Gazole', SP98: '💧 SP98' };
+  return Object.keys(noms).filter(function (k) {
+    var seuil = Number(s.seuils && s.seuils[k]);
+    var rec   = best && best[k];
+    return rec && (force || (seuil > 0 && Number(rec.prix) <= seuil));
+  }).map(function (k) {
+    var rec = best[k];
+    return {
+      t: noms[k] + ' avantageux !',
+      b: noms[k] + ' à ' + Number(rec.prix).toFixed(3) + ' €/L'
+        + (rec.station ? '\n📍 ' + String(rec.station).replace(/^Secteur - /, '') : ''),
+      tag: 'price-push-' + k, url: './#/carte'
+    };
+  });
+}
+
+// Rappels d'entretien par compte abonné. Une erreur ne bloque pas les alertes de prix.
+function _rappelsParCompte_(ss, subs) {
+  var out = {};
+  var auj = Utilities.formatDate(new Date(), depTz_(ss), 'yyyy-MM-dd');
+  subs.forEach(function (s) {
+    if (!s.entretien || !s.email || out[s.email] !== undefined) return;
+    try { out[s.email] = rappelsEntretienCompte_(ss, s.email, auj); }
+    catch (e) { out[s.email] = null; Logger.log('W128 rappels : ' + e.message); }
+  });
+  return out;
+}
+
+// Notification d'essai demandée depuis les Réglages. Retourne le code HTTP (0 = envoi impossible).
+function _envoyerEssai_(ss, endpoint) {
+  try {
+    var envoyer = _pushEmetteur_();
+    if (!envoyer) return 0;
+    _ecrireAttente_(ss, endpoint, [{ t: '🔔 Notification d’essai',
+      b: 'Les rappels d’entretien arriveront ici, le matin.', tag: 'essai', url: './#/accueil' }]);
+    return envoyer(endpoint);
+  } catch (e) { Logger.log('W128 essai : ' + e.message); return 0; }
+}
+
+// ?action=pushMessages&endpoint=… : textes de la dernière push de CET appareil. L'adresse
+// d'abonnement, longue et connue du seul appareil, tient lieu de clé d'accès.
+function handlePushMessages(endpoint) {
+  var ss  = SpreadsheetApp.openById(SPREADSHEET_ID);
+  var sh  = ss.getSheetByName(PUSHSUBS_SHEET);
+  var row = sh && endpoint ? sh.getDataRange().getValues().slice(1)
+    .filter(function (r) { return String(r[0]) === String(endpoint); })[0] : null;
+  return jsonResponse({ messages: row ? _jsonOu_(row[IDX_PUSH_ATTENTE], []) : [] });
 }
 
 // Rétrocompat : ancienne signature E85. station/prix → best={E85:...}.
@@ -175,12 +236,33 @@ function testEnvoyerPush() {
 //  Stockage des abonnements (_PushSubs) — appelé depuis doPost.
 // ─────────────────────────────────────────────────────────────
 //  Colonnes _PushSubs : A Endpoint · B p256dh · C auth · D Seuil(E85 hérité) ·
-//  E Date · F SeuilE85 · G SeuilGazole · H SeuilSP98.
+//  E Date · F SeuilE85 · G SeuilGazole · H SeuilSP98 · I Email ·
+//  J Entretien (1 = rappels activés) · K EntretienVus { cle: etat } déjà annoncés ·
+//  L Attente (textes de la dernière push).
 //  La colonne D (héritée) reste écrite = SeuilE85 pour rétrocompat.
+var PUSH_HEADERS = ['Endpoint', 'p256dh', 'auth', 'Seuil', 'Date', 'SeuilE85', 'SeuilGazole', 'SeuilSP98',
+                    'Email', 'Entretien', 'EntretienVus', 'Attente'];
+var IDX_PUSH_EMAIL = 8, IDX_PUSH_ENTRETIEN = 9, IDX_PUSH_VUS = 10, IDX_PUSH_ATTENTE = 11;
+
 function handleSavePushSub(ss, payload, email) {
   var sub = payload.subscription;
   if (!sub || !sub.endpoint) return jsonResponse({ success: false, error: 'subscription manquante' });
 
+  // Deux envois simultanés du même appareil créaient deux lignes, donc deux notifications.
+  var lock = LockService.getScriptLock();
+  try { lock.waitLock(10000); }
+  catch (e) { return jsonResponse({ success: false, error: 'Serveur occupé, réessayez dans un instant.' }); }
+  var res;
+  try { res = _enregistrerPushSub_(ss, payload, email); }
+  finally { SpreadsheetApp.flush(); lock.releaseLock(); }
+
+  // Essai immédiat : compte vérifié seulement, et limité en nombre.
+  if (payload.essai) res.essai = email && !rateLimit('push_' + email) ? _envoyerEssai_(ss, sub.endpoint) : 0;
+  return jsonResponse(res);
+}
+
+function _enregistrerPushSub_(ss, payload, email) {
+  var sub  = payload.subscription;
   var sh   = _getPushSubsSheet(ss);
   var data = sh.getDataRange().getValues();
   var keys = sub.keys || {};
@@ -192,38 +274,36 @@ function handleSavePushSub(ss, payload, email) {
   var sGAZ   = (seuils.GAZOLE != null) ? seuils.GAZOLE : '';
   var sSP98  = (seuils.SP98   != null) ? seuils.SP98   : '';
 
-  var mail = email ? String(email).toLowerCase() : '';   // U7 — compte rattaché (vide = legacy)
-  var row = [sub.endpoint, keys.p256dh || '', keys.auth || '',
-             sE85 || '', new Date(), sE85 || '', sGAZ || '', sSP98 || '', mail];   // I — Email (U7)
+  var i = 1;
+  while (i < data.length && String(data[i][0]) !== sub.endpoint) i++;
+  var avant = data[i] || [];
+  var mailAvant = String(avant[IDX_PUSH_EMAIL] || '').toLowerCase();
+  // Session Google expirée à l'ouverture de l'app : le compte déjà rattaché est gardé.
+  var mail = email ? String(email).toLowerCase() : mailAvant;
+  var entretien = payload.entretien ? 1 : '';
+  var garde = entretien && mail === mailAvant;   // autre compte ou rappels coupés : on repart de zéro
 
-  for (var i = 1; i < data.length; i++) {
-    if (String(data[i][0]) === sub.endpoint) {
-      sh.getRange(i + 1, 1, 1, 9).setValues([row]);
-      return jsonResponse({ success: true, updated: true });
-    }
-  }
-  sh.appendRow(row);
-  return jsonResponse({ success: true });
+  var row = [sub.endpoint, keys.p256dh || '', keys.auth || '',
+             sE85 || '', new Date(), sE85 || '', sGAZ || '', sSP98 || '', mail,
+             entretien, garde ? (avant[IDX_PUSH_VUS] || '') : '', garde ? (avant[IDX_PUSH_ATTENTE] || '') : ''];
+  if (i < data.length) sh.getRange(i + 1, 1, 1, row.length).setValues([row]);
+  else sh.appendRow(row);
+  return { success: true, updated: i < data.length };
 }
 
 function _getPushSubsSheet(ss) {
   var sh = ss.getSheetByName(PUSHSUBS_SHEET);
   if (!sh) {
     sh = ss.insertSheet(PUSHSUBS_SHEET);
-    sh.appendRow(['Endpoint', 'p256dh', 'auth', 'Seuil', 'Date', 'SeuilE85', 'SeuilGazole', 'SeuilSP98', 'Email']);
-    sh.getRange(1, 1, 1, 9)
+    sh.appendRow(PUSH_HEADERS);
+    sh.getRange(1, 1, 1, PUSH_HEADERS.length)
       .setFontWeight('bold').setBackground('#1B3A5C').setFontColor('#FFFFFF');
     sh.setFrozenRows(1);
     return sh;
   }
-  // Migration douce : ajoute les colonnes seuil par carburant si absentes.
-  if (sh.getLastColumn() < 8) {
-    sh.getRange(1, 6, 1, 3).setValues([['SeuilE85', 'SeuilGazole', 'SeuilSP98']])
-      .setFontWeight('bold').setBackground('#1B3A5C').setFontColor('#FFFFFF');
-  }
-  // U7 — ajoute la colonne Email (I) si absente (rattachement compte, suppression RGPD).
-  if (sh.getLastColumn() < 9 || String(sh.getRange(1, 9).getValue()).trim().toLowerCase() !== 'email') {
-    sh.getRange(1, 9).setValue('Email')
+  // Migration douce : complète les en-têtes manquants (seuils, U7 Email, W128 Entretien).
+  if (String(sh.getRange(1, PUSH_HEADERS.length).getValue()) !== 'Attente') {
+    sh.getRange(1, 1, 1, PUSH_HEADERS.length).setValues([PUSH_HEADERS])
       .setFontWeight('bold').setBackground('#1B3A5C').setFontColor('#FFFFFF');
   }
   return sh;
@@ -234,7 +314,9 @@ function _readPushSubs() {
   var sh = ss.getSheetByName(PUSHSUBS_SHEET);
   if (!sh) return [];
   return sh.getDataRange().getValues().slice(1)
-    .filter(function (r) { return r[0]; })
+    .filter(function (r, i, rows) {                    // une seule ligne par appareil
+      return r[0] && rows.findIndex(function (x) { return x[0] === r[0]; }) === i;
+    })
     .map(function (r) {
       // Seuils par carburant (F,G,H) ; repli E85 sur l'ancienne colonne D.
       var sE85 = (r[5] !== '' && r[5] != null) ? r[5] : r[3];
@@ -243,7 +325,9 @@ function _readPushSubs() {
         keys: { p256dh: String(r[1] || ''), auth: String(r[2] || '') },
         seuil: r[3],                                   // rétrocompat
         seuils: { E85: sE85, GAZOLE: r[6], SP98: r[7] },
-        email: String(r[8] || '').toLowerCase()        // U7 — compte rattaché
+        email: String(r[IDX_PUSH_EMAIL] || '').toLowerCase(),   // U7 — compte rattaché
+        entretien: Number(r[IDX_PUSH_ENTRETIEN]) === 1,          // W128
+        vus: _jsonOu_(r[IDX_PUSH_VUS], {})
       };
     });
 }
@@ -254,6 +338,30 @@ function _removePushSub(endpoint) {
   if (!sh) return;
   var data = sh.getDataRange().getValues();
   for (var i = data.length - 1; i >= 1; i--) {
-    if (String(data[i][0]) === endpoint) { sh.deleteRow(i + 1); break; }
+    if (String(data[i][0]) === endpoint) sh.deleteRow(i + 1);
   }
+}
+
+function _jsonOu_(v, defaut) {
+  try { return JSON.parse(String(v || '')) || defaut; } catch (e) { return defaut; }
+}
+
+// Écrit une cellule de la ligne de l'appareil, retrouvée à chaque fois (les lignes bougent).
+function _ecrirePushCellule_(ss, endpoint, idx, valeur) {
+  var sh = ss.getSheetByName(PUSHSUBS_SHEET);
+  var i  = sh.getDataRange().getValues().findIndex(function (r, n) { return n > 0 && String(r[0]) === endpoint; });
+  if (i > 0) sh.getRange(i + 1, idx + 1).setValue(valeur);
+}
+
+function _ecrireAttente_(ss, endpoint, messages) {
+  _ecrirePushCellule_(ss, endpoint, IDX_PUSH_ATTENTE, JSON.stringify(messages));
+  SpreadsheetApp.flush();   // lisible par l'appareil dès la réception
+}
+
+// Mémorise l'état des opérations en cours ; celles qui n'y sont plus sont oubliées.
+function _ecrireVus_(ss, sub, dus) {
+  var vus = {};
+  dus.forEach(function (r) { vus[r.cle] = r.etat; });
+  var json = JSON.stringify(vus);
+  if (json !== JSON.stringify(sub.vus)) _ecrirePushCellule_(ss, sub.endpoint, IDX_PUSH_VUS, json);
 }

@@ -26,7 +26,9 @@ beforeEach(() => {
 import {
   ALERT_FUELS, getSeuil, setSeuil, isEnabled, isAnyEnabled,
   isSupported, checkPrixAlert, checkPrixE85Alert,
+  toggleEntretien, isEntretienEnabled,
 } from '../js/notifications.js';
+import { AUTH_PROFILE_KEY, AUTH_TOKEN_KEY } from '../js/config.js';
 
 const KEY_EN = f => `notif_${f}_enabled`;
 
@@ -114,5 +116,57 @@ describe('checkPrixAlert (foreground)', () => {
     checkPrixE85Alert(0.799, 'Station');
     expect(MockNotification.calls.length).toBe(1);
     expect(MockNotification.calls[0].opts.tag).toBe('price-alert-E85');
+  });
+});
+
+// ─── W128 — rappels d'entretien ──────────────────────────────────────────
+describe('toggleEntretien', () => {
+  let envoyes, reponse, desabonne;
+  beforeEach(() => {
+    envoyes = []; desabonne = 0;
+    reponse = { success: true, essai: 201 };
+    const sub = { toJSON: () => ({ endpoint: 'https://push.example/1' }), unsubscribe: async () => { desabonne++; } };
+    Object.defineProperty(navigator, 'serviceWorker', { configurable: true,
+      value: { ready: Promise.resolve({ pushManager: { getSubscription: async () => sub } }) } });
+    window.PushManager = function () {};
+    global.fetch = vi.fn(async (_, o) => {
+      envoyes.push(JSON.parse(o.body));
+      if (reponse instanceof Error) throw reponse;
+      return { json: async () => reponse };
+    });
+    // Compte connecté (profil et jeton non expirés).
+    const exp = Math.floor(Date.now() / 1000) + 3600;
+    localStorage.setItem(AUTH_PROFILE_KEY, JSON.stringify({ email: 'a@example.com', exp }));
+    localStorage.setItem(AUTH_TOKEN_KEY, 'jeton');
+  });
+  const push = () => envoyes.filter(b => b.action === 'savePushSub');
+
+  it('active, demande un essai, puis se désabonne si plus rien n’est activé', async () => {
+    expect(await toggleEntretien(true)).toBe('ok');
+    expect(isEntretienEnabled()).toBe(true);
+    expect(isAnyEnabled()).toBe(false);          // ne compte pas comme une alerte de prix
+    expect(push()[0]).toMatchObject({ entretien: 1, essai: 1 });
+    expect(await toggleEntretien(false)).toBe('coupe');
+    expect(desabonne).toBe(1);
+  });
+  it('garde l’abonnement si une alerte de prix reste active', async () => {
+    localStorage.setItem('notif_E85_enabled', '1');
+    await toggleEntretien(true);
+    await toggleEntretien(false);
+    expect(desabonne).toBe(0);
+    expect(push()[1]).toMatchObject({ entretien: 0 });
+  });
+  it('dit ce qui manque, sans rester activé quand rien n’est enregistré', async () => {
+    reponse = { success: true };
+    expect(await toggleEntretien(true)).toBe('script');
+    reponse = { success: true, essai: 403 };
+    expect(await toggleEntretien(true)).toBe('essai');
+    reponse = new Error('réseau');
+    expect(await toggleEntretien(true)).toBe('reseau');
+    expect(isEntretienEnabled()).toBe(false);
+    localStorage.removeItem(AUTH_PROFILE_KEY);
+    expect(await toggleEntretien(true)).toBe('compte');
+    MockNotification.permission = 'denied';
+    expect(await toggleEntretien(true)).toBe('refus');
   });
 });

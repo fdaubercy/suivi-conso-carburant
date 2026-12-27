@@ -4,6 +4,17 @@ Toutes les modifications notables de ce projet sont documentées ici.
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
+## [5.58.0.0] — 2026-12-27
+
+### Added
+- **Rappels d'entretien en notification (W128)** : un interrupteur « Notification sur cet appareil », dans Réglages, bloc Entretien. Le matin, le téléphone est prévenu quand une opération devient proche, puis quand elle est dépassée, sans ouvrir l'app. Les règles sont celles de l'accueil (W123) : `Entretien.gs` est généré depuis `js/entretienCalcul.js`. Une notification d'essai part à l'activation. **Redéploiement du script Google nécessaire** ; avant lui, l'app le signale et les alertes de prix fonctionnent comme avant.
+
+### Fixed
+- **Compte perdu sur un abonnement aux notifications** : quand l'app s'ouvrait avec une session Google expirée, l'appareil n'était plus rattaché au compte. Le rattachement est gardé, et refait à la reconnexion.
+- **Notifications en double** : un appareil inscrit deux fois ne reçoit plus qu'un envoi par matin.
+- **Seuils effacés à chaque mise à jour de l'app** : le cache lu par les notifications de prix n'est plus supprimé avec l'ancienne version.
+- **Icône des notifications** : PNG au lieu du SVG.
+
 ## [5.57.3.1] — 2026-12-27
 
 ### Added

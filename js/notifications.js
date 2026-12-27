@@ -9,8 +9,10 @@
        notif_<FUEL>_enabled = '1', notif_<FUEL>_seuil = <€/L>
      • foreground : applyPricesResult() → checkPrixAlert(fuel, prix, station)
      • background : refresh GAS ~7h → push sans payload → le Service Worker
-       lit ?action=lowprices + les seuils mis en cache (/_push_thresholds)
-       et affiche une notification par carburant sous son seuil.
+       lit les textes préparés pour l'appareil (?action=pushMessages) ; à défaut,
+       ?action=lowprices + les seuils mis en cache (/_push_thresholds).
+     • W128 : la même push du matin porte les rappels d'entretien, activés par
+       notif_ENTRETIEN_enabled (réglage propre à l'appareil, non synchronisé).
 
    Support :
      Android Chrome/Edge : full · iOS Safari ≥ 16.4 : PWA installée uniquement
@@ -19,7 +21,7 @@
 
 import { GAS_URL, APP_TOKEN, VAPID_PUBLIC_KEY } from './config.js';
 import { pushParam } from './parametres.js';
-import { getIdToken } from './auth.js';
+import { getIdToken, authEnabled, isAuthed } from './auth.js';
 
 // Carburants alertables (clé interne, libellé, icône, seuil par défaut €/L).
 export const ALERT_FUELS = [
@@ -68,6 +70,10 @@ export const getPermission = () => isSupported() ? Notification.permission : 'un
 
 export const isEnabled    = (fuel) => isSupported() && localStorage.getItem(_kEnabled(fuel)) === '1';
 export const isAnyEnabled = () => ALERT_FUELS.some(f => isEnabled(f.key));
+/** W128 — rappels d'entretien demandés sur cet appareil. */
+export const isEntretienEnabled = () => isEnabled('ENTRETIEN');
+/** L'appareil a-t-il besoin d'un abonnement push ? */
+export const isPushVoulu = () => isAnyEnabled() || isEntretienEnabled();
 
 export function getSeuil(fuel) {
   const v = parseFloat(localStorage.getItem(_kSeuil(fuel)));
@@ -99,8 +105,7 @@ export async function toggleFuel(fuel, enable) {
   if (!enable) {
     localStorage.removeItem(_kEnabled(fuel));
     pushParam('seuil_' + fuel + '_enabled');   // P1 — propage l'état (désactivé)
-    if (isAnyEnabled()) registerPushSubscription();   // met à jour seuils + cache
-    else { unregisterPushSubscription(); writeThresholdsToCache(); }
+    majAbonnement();
     updateNotifUI();
     return false;
   }
@@ -113,6 +118,38 @@ export async function toggleFuel(fuel, enable) {
   registerPushSubscription();
   updateNotifUI();
   return true;
+}
+
+/** Envoie les réglages au script, ou se désabonne si plus rien n'est demandé. */
+function majAbonnement() {
+  if (isPushVoulu()) return registerPushSubscription();
+  writeThresholdsToCache();
+  return unregisterPushSubscription();
+}
+
+/**
+ * W128 — Active/désactive les rappels d'entretien en notification sur cet appareil.
+ * L'activation envoie une notification d'essai. Retourne :
+ *   'coupe' · 'refus' (permission) · 'compte' (non connecté) · 'reseau' (enregistrement échoué)
+ *   · 'script' (script Google pas à jour) · 'essai' (envoi refusé) · 'ok'
+ */
+export async function toggleEntretien(enable) {
+  if (!enable) {
+    localStorage.removeItem(_kEnabled('ENTRETIEN'));
+    await majAbonnement();
+    return 'coupe';
+  }
+  if (!(await ensurePermission())) return 'refus';
+  if (authEnabled() && !isAuthed()) return 'compte';
+  localStorage.setItem(_kEnabled('ENTRETIEN'), '1');
+  const r = await registerPushSubscription({ essai: true });
+  if (!r?.success) {
+    localStorage.removeItem(_kEnabled('ENTRETIEN'));
+    writeThresholdsToCache();
+    return 'reseau';
+  }
+  if (r.essai === undefined) return 'script';
+  return r.essai >= 200 && r.essai < 300 ? 'ok' : 'essai';
 }
 
 /* ─── S8/W49 — Abonnement Web Push (VAPID) + cache des seuils ─────────── */
@@ -139,17 +176,19 @@ export async function writeThresholdsToCache() {
   try {
     const data = {};
     ALERT_FUELS.forEach(f => { data[f.key] = { enabled: isEnabled(f.key), seuil: getSeuil(f.key) }; });
+    data.ENTRETIEN = { enabled: isEntretienEnabled() };
     const cache = await caches.open(PREFS_CACHE);
     await cache.put(THRESHOLDS_URL,
       new Response(JSON.stringify(data), { headers: { 'Content-Type': 'application/json' } }));
   } catch { /* Cache indisponible — non bloquant */ }
 }
 
-export async function registerPushSubscription() {
+/** Retourne la réponse du script, ou null si l'abonnement n'a pas pu être enregistré. */
+export async function registerPushSubscription({ essai = false } = {}) {
   writeThresholdsToCache();                         // toujours, même sans clé VAPID
-  if (!VAPID_PUBLIC_KEY) return;
-  if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
-  if (Notification.permission !== 'granted') return;
+  if (!VAPID_PUBLIC_KEY) return null;
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) return null;
+  if (Notification.permission !== 'granted') return null;
 
   try {
     const reg = await navigator.serviceWorker.ready;
@@ -160,19 +199,23 @@ export async function registerPushSubscription() {
         applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
       });
     }
-    await fetch(GAS_URL, {
+    const resp = await fetch(GAS_URL, {
       method:  'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },   // évite le preflight CORS
       body:    JSON.stringify({
         action:       'savePushSub',
         subscription: sub.toJSON(),
         seuils:       seuilsPayload(),
+        entretien:    isEntretienEnabled() ? 1 : 0,
+        ...(essai && { essai: 1 }),
         token:        APP_TOKEN,
         idToken:      getIdToken()   // U7 — rattache l'abonnement au compte
       })
     });
+    return await resp.json();
   } catch (e) {
     console.warn('Push subscribe échoué :', e?.message || e);
+    return null;
   }
 }
 
@@ -203,7 +246,7 @@ export function checkPrixAlert(fuel, prixVal, station) {
   ].filter(Boolean).join('\n');
 
   new Notification(`${f.icon} Prix ${f.label} avantageux !`, {
-    body, icon: 'icons/icon.svg', badge: 'icons/icon.svg', tag: `price-alert-${fuel}`,
+    body, icon: 'icons/icon-192.png', badge: 'icons/icon.svg', tag: `price-alert-${fuel}`,
   });
 }
 
@@ -286,8 +329,7 @@ export function initNotifications() {
   buildFuelRows();
   updateNotifUI();
 
-  if (isAnyEnabled()) registerPushSubscription();   // réabonne + cache seuils
-  else writeThresholdsToCache();
+  majAbonnement();   // réabonne + cache seuils ; après une déconnexion, désabonne l'appareil
 
   const host = document.getElementById('notifFuelRows');
   if (!host) return;
@@ -308,8 +350,7 @@ export function initNotifications() {
       const fuel = inp.dataset.fuelInput;
       setSeuil(fuel, inp.value);
       inp.value = getSeuil(fuel).toFixed(3);
-      if (isAnyEnabled()) registerPushSubscription();   // propage seuils à GAS + cache
-      else writeThresholdsToCache();
+      majAbonnement();   // propage seuils à GAS + cache
     }
   });
 }

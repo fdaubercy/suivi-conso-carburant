@@ -126,6 +126,7 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 
 | Version | Idée |
 |---|---|
+| v5.58.0.0 | **Rappels d'entretien en notification (W128)** — la push du matin (S10) porte aussi les opérations proches ou dépassées, une annonce par étape ; calcul partagé app / script (`js/entretienCalcul.js` → `Entretien.gs`), activation par appareil avec notification d'essai. |
 | v5.57.3.1 | **Alerte sur le travail non enregistré dans git (X63)** — `scripts/check-travail-en-attente.mjs`, lancé au démarrage de session et en lecture seule : fichiers non commités, version changée sans commit, commits absents de GitHub, classeur figé. Blocage du commit sur graphify écarté. |
 | v5.57.3.0 | **Tests de la saisie d'un plein (W112)** — `tests/e2e.spec.js` réécrit : 14 scénarios de l'accueil à l'historique, contrôle des données envoyées, job CI `e2e` bloquant. Trois défauts trouvés et corrigés (prix du brouillon, historique après envoi différé, libellé du bouton de modification). |
 | v5.57.2.0 | **Icônes PNG de l'app installée (W85)** — 192 et 512 px, variantes maskable et icône iOS de 180 px, générées depuis `icon.svg` par `npm run icons`. |

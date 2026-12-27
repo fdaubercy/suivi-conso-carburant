@@ -19,6 +19,8 @@
 
 > ⚠️ **X77 (app v5.57.1.0)** : `deleteAccount` coupe le partage des photos de tickets du compte et les met à la corbeille ; `updatePlein` fait de même pour une photo remplacée. Actif **après un redéploiement**. Aucun nouveau scope.
 
+> ⚠️ **W128 (app v5.58.0.0)** : nouveaux fichiers `Entretien.gs` (généré par `npm run sync:conso`) et `RappelsEntretien.gs`, nouvelle action `?action=pushMessages`, colonnes J à L de `_PushSubs` créées automatiquement. Actif **après un redéploiement** ; sans lui, seules les alertes de prix partent. Aucun nouveau scope ni déclencheur.
+
 ---
 
 ## Configuration requise
