@@ -54,8 +54,8 @@ const WHITELIST = {
   // removeVehicule : onglet legacy « Vehicules » (mode sans auth), une ligne = un nom.
   'Code.gs › doPost › deleteRow': 1,
   // Suppression de compte RGPD (action explicite + confirm + idToken vérifié) :
-  // pleins, paramètres, abonnements push et dépenses du compte.
-  'Code.gs › handleDeleteAccount › deleteRow': 4,
+  // pleins, paramètres, abonnements push, dépenses et journal des dépenses (X73) du compte.
+  'Code.gs › purgerCompte_ › deleteRow': 5,
   // Tableau de bord natif Sheets : onglet DÉRIVÉ, entièrement recalculé.
   'Dashboard.gs › construireDashboard › clear': 1,
   // Abonnement Web Push expiré/révoqué (410/404) : purge technique de l'endpoint.
@@ -107,8 +107,9 @@ function fakeSheet(name) {
         setNumberFormat: f => { sh.formats[r + ':' + c] = f; return rg; },
         setFontWeight: () => rg, setBackground: () => rg, setFontColor: () => rg,
         getValue: () => (sh.data[r - 1] || [])[c - 1],
+        getValues: () => Array.from({ length: nr }, (_, i) =>
+          Array.from({ length: nc }, (_, j) => (sh.data[r - 1 + i] || [])[c - 1 + j] ?? '')),
       };
-      void nr; void nc;
       return rg;
     },
     setFrozenRows: () => {},
@@ -213,6 +214,65 @@ describe('Depenses.gs — dates normalisées, LWW et journal append-only', () =>
     expect(r.depenses[0].date).toBe('2026-09-05');
     expect(sh.data[1][2]).toBe('2026-09-05');
     expect(sh.formats['2:3']).toBe('@');
+  });
+});
+
+/* ─── Suppression de compte (RGPD) ────────────────────────────────────── */
+
+describe('handleDeleteAccount — purge complète du compte, et de lui seul (X73)', () => {
+  const AUTRE = 'autre@example.com';
+  let g, verrous;
+  // Bac à sable minimal : deleteRow agit vraiment (interdit ailleurs) ; en-têtes complets.
+  const supprimable = sh => { sh.getLastColumn = () => (sh.data[0] || []).length; sh.deleteRow = r => { sh.data.splice(r - 1, 1); }; };
+  const contenu = () => JSON.stringify(Object.values(g.sheets).map(s => s.data));
+
+  beforeEach(() => {
+    g = makeGas();
+    verrous = [];
+    g.ctx.LockService = { getScriptLock: () => ({
+      waitLock: () => { verrous.push('pris'); }, releaseLock: () => { verrous.push('rendu'); } }) };
+    vm.runInContext("var PUSHSUBS_SHEET = '_PushSubs';", g.ctx);
+    const imp = g.ss.insertSheet(vm.runInContext('SHEET_NAME', g.ctx));
+    const pleins = vm.runInContext('HEADERS', g.ctx).slice();
+    const plein = email => { const l = pleins.map(() => ''); l[14] = 'id-' + email; l[18] = email; return l; };
+    imp.data.push(pleins, plein(AUTRE), plein(EMAIL));
+    const par = g.ss.insertSheet('Parametres');
+    par.data.push(['cle', 'valeur', 'modifie_le', 'email'], ['kit_prix', 1, 1, AUTRE], ['kit_prix', 2, 1, EMAIL]);
+    const push = g.ss.insertSheet('_PushSubs');
+    push.data.push(['Endpoint', '', '', '', '', '', '', '', 'Email'],
+      ['e1', '', '', '', '', '', '', '', AUTRE], ['e2', '', '', '', '', '', '', '', EMAIL]);
+    // journal entremêlé : autre, propriétaire, autre, propriétaire
+    g.ctx.handleSetDepenses(g.ss, [dep('x', 100)], AUTRE, 'app');
+    g.ctx.handleSetDepenses(g.ss, [dep('a', 100)], EMAIL, 'app');
+    g.ctx.handleSetDepenses(g.ss, [dep('x', 200, { montant: 90 })], AUTRE, 'app');
+    g.ctx.handleSetDepenses(g.ss, [dep('a', 200, { supprime: 1 })], EMAIL, 'app');
+    Object.values(g.sheets).forEach(supprimable);
+    verrous = [];
+  });
+
+  it('un autre compte : ses lignes partent partout, celles du propriétaire restent', () => {
+    const r = g.json(g.ctx.handleDeleteAccount(g.ss, AUTRE));
+    expect(r).toEqual({ success: true, deleted: { pleins: 1, params: 1, push: 1, depenses: 1, journal: 2 } });
+    expect(contenu()).not.toContain(AUTRE);
+    expect(g.sheets.Depenses_journal.data.slice(1).map(l => [l[1], l[3]]))
+      .toEqual([[EMAIL, 'creation'], [EMAIL, 'suppression']]);
+    expect(g.sheets.Depenses.data).toHaveLength(2);
+    expect(verrous).toEqual(['pris', 'rendu']);
+  });
+
+  it('journal absent : succès, sans créer l’onglet', () => {
+    delete g.sheets.Depenses_journal;
+    expect(g.json(g.ctx.handleDeleteAccount(g.ss, AUTRE)).success).toBe(true);
+    expect(g.sheets.Depenses_journal).toBeUndefined();
+  });
+
+  it('journal non purgé : échec signalé, puis la relance termine', () => {
+    const j = g.sheets.Depenses_journal;
+    j.deleteRow = () => { throw new Error('panne'); };
+    expect(g.json(g.ctx.handleDeleteAccount(g.ss, AUTRE)).success).toBe(false);
+    supprimable(j);
+    expect(g.json(g.ctx.handleDeleteAccount(g.ss, AUTRE))).toMatchObject({ success: true, deleted: { journal: 2 } });
+    expect(contenu()).not.toContain(AUTRE);
   });
 });
 

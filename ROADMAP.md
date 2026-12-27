@@ -103,7 +103,7 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 
 | # | Idée | Pourquoi |
 |---|---|---|
-| X73 | **Purge RGPD du journal des dépenses** — `handleDeleteAccount` efface les lignes `Depenses` du compte mais pas `Depenses_journal` (append-only par conception, v5.36). Ajouter la purge des lignes du compte au seul cas de la suppression de compte (et l'inscrire dans la liste blanche de `tests/gasGarde.test.js`). | Le journal contient l'email et le détail des dépenses : la suppression de compte doit être complète. |
+| X77 | **Photos de tickets à la suppression de compte** — `purgerCompte_` efface les lignes des pleins (dont l'URL en colonne P), mais les photos restent dans le dossier Drive « Suivi E85 - Tickets », lisibles par toute personne qui a le lien. Mettre à la corbeille les fichiers des pleins du compte avant d'effacer ses lignes. | La suppression de compte annonce l'effacement de toutes les données. |
 
 ### 📋 Onglets Google Sheets
 
@@ -132,6 +132,7 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 
 | Version | Idée |
 |---|---|
+| v5.55.1.0 | **Suppression de compte complète (X73)** — `purgerCompte_` efface aussi les lignes du compte dans `Depenses_journal`, sous verrou, et signale un échec au lieu d'annoncer un succès. |
 | v5.55.0.0 | **Autonomie et mélange estimé dans le réservoir (W122)** — tuile de l'accueil : compteur avant lequel refaire le plein, km restants d'après le compteur saisi, part d'E85 suivie de plein en plein (`js/reservoir.js`, `js/reservoirUI.js`). |
 | v5.54.0.0 | **Indice de confiance sur les chiffres (W119)** — `js/fiabilite.js` : fourchette à 90 % de l'économie nette et niveau faible, moyen ou élevé, selon le nombre de mesures SP98 et E85, leur dispersion et les prix manquants. |
 | v5.53.0.0 | **Annuler la suppression d'un plein (W127)** — bandeau « Annuler » de 10 s ; l'ordre `deletePlein` n'est envoyé qu'ensuite, sans changement du script Google ni d'Excel (`js/suppression.js`, `js/historique.js`). |
