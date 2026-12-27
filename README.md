@@ -509,6 +509,9 @@ suivi-conso-carburant/
 │   ├── e2e.spec.js                  # Tests E2E Playwright (TC-01 → TC-05, mock GAS)
 │   └── *.test.js                    # Tests unitaires Vitest (utils, prix…)
 │
+├── scripts/
+│   └── generate-icons.mjs           # W85 : PNG de l'app installée depuis public/icons/icon.svg (npm run icons)
+│
 ├── package.json                     # Config npm (Vite + ESLint + Vitest + Playwright + Tesseract.js)
 ├── vite.config.js                   # Config Vite + Vitest
 ├── playwright.config.js             # Config Playwright (Chromium headless, webServer Vite)

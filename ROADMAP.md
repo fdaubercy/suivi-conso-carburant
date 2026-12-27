@@ -17,11 +17,10 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 
 | # | Idée | Pourquoi | Effort |
 |---|---|---|---|
-| W85 | **Icônes PWA raster PNG (192/512 + maskable)** — `public/manifest.json` ne référence que `icons/icon.svg` (`sizes:"any"`). Ajouter des PNG rasterisés 192×192 et 512×512 (dont une variante `purpose:"maskable"` avec zone de sécurité) générés depuis le SVG. | iOS (écran d'accueil/splash), anciens Android et le splash Windows privilégient un raster PNG dimensionné : meilleure qualité d'icône installée et d'écran de démarrage, moins de flou. | ~45 min |
 | W86 | **`screenshots` dans le manifest** — ajouter le tableau `screenshots` (captures mobile + `form_factor:"wide"` desktop) au manifest. | Chrome (Android + desktop) affiche ces captures dans l'invite d'installation → fiche d'install plus riche et plus incitative. | ~30 min |
 | W112 | **Remettre en service `tests/e2e.spec.js`** — les 5 scénarios échouent sans rapport avec le code testé : ils attendent le formulaire dès l'ouverture (l'app s'ouvre sur l'accueil) et une version « v2 ». Absents de la CI. | Le parcours de saisie complet n'est vérifié par aucun test automatique. | ~1 h |
 
-> ℹ️ W83/W84/W87/W88 **livrés en v5.33.0.0** → « Idées déjà implémentées ». Reste W85/W86 (assets PWA).
+> ℹ️ W83/W84/W87/W88 **livrés en v5.33.0.0** → « Idées déjà implémentées ». W85 **livré en v5.57.2.0**. Reste W86 (captures du manifest).
 
 ---
 
@@ -120,7 +119,7 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 | 3 | **X62** — `modSyncGS` sous 500 lignes | ~20 min | Quick win : achève la conformité « fichiers < 500 lignes » (dernier module au-dessus du seuil) |
 | 4 | **C11** — Cohérence `FuelKeyK` (KPI) pour E10/GPLc | ~1 h | Prérequis pour offrir E10/GPLc à la saisie sans les compter en SP95 dans les KPI |
 
-> Classement reconstruit le 2026-07-26 (clôture de la série rentabilité) : X67/X68/X69 (ex-Top 3) et X66 (ex-#5) **livrés** (v5.31.7.0 → v5.31.10.0) → retirés. Nouvelle priorité : C9 (auth durable) et X63 (anti-commit-fantôme) en tête, l'un et l'autre adressant des **douleurs récurrentes** vécues en session. Les items PWA (W85-W88) et « bilan Sheets dans l'app » (W83/W84) restent en attente juste sous le Top 5. **MAJ 2026-08-30 :** W83/W84 (bilan Sheets), W87 (modularisation `stats.js`) et W88 (raccourcis PWA) **livrés en v5.33.0.0** ; reste W85/W86 (assets PWA raster + screenshots).
+> Classement reconstruit le 2026-07-26 (clôture de la série rentabilité) : X67/X68/X69 (ex-Top 3) et X66 (ex-#5) **livrés** (v5.31.7.0 → v5.31.10.0) → retirés. Nouvelle priorité : C9 (auth durable) et X63 (anti-commit-fantôme) en tête, l'un et l'autre adressant des **douleurs récurrentes** vécues en session. Les items PWA (W85-W88) et « bilan Sheets dans l'app » (W83/W84) restent en attente juste sous le Top 5. **MAJ 2026-08-30 :** W83/W84 (bilan Sheets), W87 (modularisation `stats.js`) et W88 (raccourcis PWA) **livrés en v5.33.0.0** ; reste W86 (captures du manifest), W85 livré en v5.57.2.0.
 > ✅ S3/S4/S5 (suppression bidir., force resync, conflits par timestamp) implémentés en v4.8.0.0 — voir le tableau ci-dessous.
 
 ---
@@ -129,6 +128,7 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 
 | Version | Idée |
 |---|---|
+| v5.57.2.0 | **Icônes PNG de l'app installée (W85)** — 192 et 512 px, variantes maskable et icône iOS de 180 px, générées depuis `icon.svg` par `npm run icons`. |
 | v5.57.1.0 | **Photos de tickets à la suppression de compte (X77)** — `retirerPhotosTickets_` coupe le partage par lien puis met à la corbeille les photos du compte supprimé, et l'ancienne photo d'un plein quand elle est remplacée. |
 | v5.57.0.3 | **Diagnostic de synchro Excel** — `SyncDiagnose` ne compte plus la ligne d'en-têtes de `GS_Pleins` comme un plein. |
 | v5.57.0.1 | **Dernières lectures directes du Google Sheet retirées (W105)** — liste des véhicules (`js/vehicules.js`) servie par la seule synchro du compte, macro `DiagnosticImport` branchée sur `SyncDiagnose` ; un test empêche d'en réintroduire. |
