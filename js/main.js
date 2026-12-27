@@ -83,7 +83,8 @@ window.addEventListener('depenses-modifiees', refreshEntretien);
 
 /* ─── Chargement asynchrone des données ─── */
 chargerStations();
-chargerVehicules().then(() => syncVehicules());
+chargerVehicules();
+syncVehicules();
 
 /* ─── U7 — Les données PERSONNELLES (stats, historique, paramètres, file
    hors-ligne) ne se chargent au démarrage QUE si l'auth est inactive (legacy)

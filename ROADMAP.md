@@ -93,7 +93,7 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 
 | # | Idée | Pourquoi |
 |---|---|---|
-| W105 | **Dernières lectures gviz** : `js/vehicules.js` (liste des véhicules sans connexion Google) et la macro `DiagnosticImport` (`ModuleImportGS.bas`) | Ce sont les deux dernières lectures directes du Sheet |
+| _(aucune en attente)_ | — | W105 livré en v5.55.1.0 |
 
 ---
 
@@ -132,6 +132,7 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 
 | Version | Idée |
 |---|---|
+| v5.55.1.0 | **Dernières lectures directes du Google Sheet retirées (W105)** — liste des véhicules (`js/vehicules.js`) servie par la seule synchro du compte, macro `DiagnosticImport` branchée sur `SyncDiagnose` ; un test empêche d'en réintroduire. |
 | v5.55.0.0 | **Autonomie et mélange estimé dans le réservoir (W122)** — tuile de l'accueil : compteur avant lequel refaire le plein, km restants d'après le compteur saisi, part d'E85 suivie de plein en plein (`js/reservoir.js`, `js/reservoirUI.js`). |
 | v5.54.0.0 | **Indice de confiance sur les chiffres (W119)** — `js/fiabilite.js` : fourchette à 90 % de l'économie nette et niveau faible, moyen ou élevé, selon le nombre de mesures SP98 et E85, leur dispersion et les prix manquants. |
 | v5.53.0.0 | **Annuler la suppression d'un plein (W127)** — bandeau « Annuler » de 10 s ; l'ordre `deletePlein` n'est envoyé qu'ensuite, sans changement du script Google ni d'Excel (`js/suppression.js`, `js/historique.js`). |
