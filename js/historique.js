@@ -828,7 +828,7 @@ function renderItem(r) {
   // locale du cache. Idem pour l'édition (updatePlein serveur ou cache local).
   return `
     <div class="hist-item" data-sync-id="${escapeHtml(syncId)}" data-row-key="${escapeHtml(rowKey)}">
-      <div class="hist-drawer" aria-hidden="true">
+      <div class="hist-drawer">
         <button class="hist-edit" type="button" aria-label="Modifier ce plein">✏️</button>
         <button class="hist-share" type="button"
           data-share-litres="${litres}"

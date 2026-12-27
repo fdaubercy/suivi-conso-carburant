@@ -254,7 +254,7 @@ function _computePrediction(veh) {
 }
 
 /**
- * W35 — Retourne le prochain kilométrage estimé (pour pré-remplissage du champ fKm).
+ * W35 — Retourne le prochain kilométrage estimé (suggestion grisée du champ fKm).
  * Retourne null si pas assez de données.
  */
 export function getNextKmPrediction() {
