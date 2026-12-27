@@ -135,7 +135,7 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 
 | Version | Idée |
 |---|---|
-| v5.52.0.0 | **Indice de confiance sur les chiffres (W119)** — `js/fiabilite.js` : fourchette à 90 % de l'économie nette et niveau faible, moyen ou élevé, selon le nombre de mesures SP98 et E85, leur dispersion et les prix manquants. |
+| v5.53.0.0 | **Indice de confiance sur les chiffres (W119)** — `js/fiabilite.js` : fourchette à 90 % de l'économie nette et niveau faible, moyen ou élevé, selon le nombre de mesures SP98 et E85, leur dispersion et les prix manquants. |
 | v5.51.0.0 | **Détour rentable ou non (W118)** — `js/detour.js` : gain net de chaque station par rapport à la plus proche (plein habituel, conso mesurée, aller-retour déduit), sur la carte « autour de moi » et le comparateur E85. |
 | v5.50.0.0 | **Rappels d'entretien au kilométrage (W123)** — bloc « Entretien » des Réglages : intervalle en km ou en mois par véhicule, dernière fois lue dans les dépenses, rappel sur l'accueil (`js/entretien.js`, `js/entretienUI.js`). |
 | v5.49.0.0 | **Alerte de consommation anormale (W120)** — `js/derive.js` : 5 derniers pleins complets comparés à l'habitude du véhicule avec le même carburant (seuil 15 %, 20 % l'hiver sans hiver de comparaison) ; encart dans Stats, pastille sur l'onglet, masquable. |

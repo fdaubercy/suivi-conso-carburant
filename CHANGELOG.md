@@ -4,7 +4,7 @@ Toutes les modifications notables de ce projet sont documentées ici.
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
-## [5.52.0.0] — 2026-12-27
+## [5.53.0.0] — 2026-12-27
 
 ### Added
 - **Indice de confiance sur les chiffres (W119)** : sous l'économie nette des Stats, une fiabilité faible, moyenne ou élevée et une fourchette en euros. Le détail se déplie : fourchettes de l'économie brute, de la surconsommation et de la consommation E85, nombre de mesures SP98 et E85, pleins sans prix SP98, conseil pour resserrer la fourchette.
