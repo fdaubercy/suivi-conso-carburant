@@ -175,6 +175,12 @@ pour récupérer **tous les prix disponibles** (E85, SP98, SP95, E10, Gazole, GP
 - **Dernière fois** lue dans les dépenses dont l'intitulé contient le nom de l'opération. Le kilométrage est estimé entre les deux pleins voisins, ou corrigé à la main.
 - **Rappel** sur l'accueil et pastille sur l'onglet Réglages quand l'échéance approche ou est passée. Le kilométrage actuel est celui du dernier plein.
 
+### Autonomie et mélange dans le réservoir (W122)
+Sur l'accueil, pour le véhicule choisi (à défaut, celui du dernier plein). La taille du réservoir se renseigne dans Réglages, « Fiche du véhicule ».
+- **Autonomie** : kilométrage au compteur avant lequel refaire le plein. Consommation des 10 derniers pleins complets par carburant, majorée de 10 à 40 % selon leur dispersion ; 10 % du réservoir ne sont jamais comptés. La jauge et le voyant de réserve passent avant.
+- **Mélange** : un plein complet laisse « contenance − litres ajoutés » de l'ancien contenu, qui garde ses proportions. Avant un plein partiel, le reste se déduit des kilomètres parcourus. Tant que l'historique est trop court, une fourchette est affichée.
+- La part d'E85 est celle du carburant pris à la pompe E85, pas le taux d'éthanol.
+
 ### Prix d'équilibre de l'E85 (W117)
 Sous le choix du carburant, l'écran Saisie affiche **« E85 rentable jusqu'à X €/L »** : prix du carburant de référence ÷ (1 + surconso du véhicule). Avec un diesel en référence, le rapport des deux consos mesurées remplace la surconso.
 - Le prix comparé est celui de la station, ou celui tapé dans le champ Prix. À moins de 0,03 €/L de l'équilibre, les deux carburants sont dits équivalents.
@@ -449,6 +455,8 @@ suivi-conso-carburant/
 │   ├── projectionRenta.js           # W94 date de rentabilité au rythme moyen / N derniers pleins E85 (= Excel J11/L11/J12)
 │   ├── statsSparkline.js            # W87 sparkline prix multi-carburant W28+W34 (W64/D2) + prédiction W33 + getNextKmPrediction W35
 │   ├── statsSettings.js             # W87 câblage des champs de réglages (init* : kit, rentabilité, budget, objectif CO₂)
+│   ├── reservoir.js                 # W122 autonomie prudente et part d'E85 dans le réservoir
+│   ├── reservoirUI.js               # W122 tuile « Réservoir » de l'accueil
 │   ├── depenses.js                  # W91 dépenses d'entretien + coûts de conversion PAR VÉHICULE (liste + total + repli global)
 │   ├── fiche.js                     # W113 fiche du véhicule (carburant, réservoir, conversion)
 │   ├── comptes.js                   # W96 données de l'appareil rangées par compte Google

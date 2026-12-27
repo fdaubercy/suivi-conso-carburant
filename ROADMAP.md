@@ -22,7 +22,6 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 | W112 | **Remettre en service `tests/e2e.spec.js`** — les 5 scénarios échouent sans rapport avec le code testé : ils attendent le formulaire dès l'ouverture (l'app s'ouvre sur l'accueil) et une version « v2 ». Absents de la CI. | Le parcours de saisie complet n'est vérifié par aucun test automatique. | ~1 h |
 | W110 | **Prix station des pleins saisis hors ligne** — à l'envoi de la file, compléter les prix station absents avec les relevés de la station à la date du plein (`getStationPricesAt`). | Sans prix SP98, l'économie de ces pleins repose sur une moyenne. | ~45 min |
 | W121 | **Comparaison été / hiver.** | La conso à l'E85 monte par temps froid. | à chiffrer |
-| W122 | **Autonomie et mélange estimé dans le réservoir.** | Utile après un plein SP98 sur un reste d'E85. | à chiffrer |
 
 > ℹ️ W83/W84/W87/W88 **livrés en v5.33.0.0** → « Idées déjà implémentées ». Reste W85/W86 (assets PWA).
 
@@ -133,6 +132,7 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 
 | Version | Idée |
 |---|---|
+| v5.55.0.0 | **Autonomie et mélange estimé dans le réservoir (W122)** — tuile de l'accueil : compteur avant lequel refaire le plein, km restants d'après le compteur saisi, part d'E85 suivie de plein en plein (`js/reservoir.js`, `js/reservoirUI.js`). |
 | v5.54.0.0 | **Indice de confiance sur les chiffres (W119)** — `js/fiabilite.js` : fourchette à 90 % de l'économie nette et niveau faible, moyen ou élevé, selon le nombre de mesures SP98 et E85, leur dispersion et les prix manquants. |
 | v5.53.0.0 | **Annuler la suppression d'un plein (W127)** — bandeau « Annuler » de 10 s ; l'ordre `deletePlein` n'est envoyé qu'ensuite, sans changement du script Google ni d'Excel (`js/suppression.js`, `js/historique.js`). |
 | v5.52.0.0 | **Simulateur de date de rentabilité (W124)** — `js/simulateur.js` : curseurs prix de l'E85 et km par an, date où tous les frais sont couverts et date d'amortissement de la conversion, seuils de km et de prix. |

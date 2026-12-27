@@ -26,6 +26,7 @@ import { initSparkToggles, initKitSetting, initRentabiliteSettings, initBudgetSe
 import { syncDepenses, getAllDepenses } from './depenses.js';
 import { initDepensesUI, renderDepenses } from './depensesUI.js';
 import { initEntretienUI, renderEntretiens, renderRappelsEntretien } from './entretienUI.js';
+import { renderReservoir } from './reservoirUI.js';
 import { reconcilierVehicules } from './vehiculesSync.js';
 import { initComparatifExport } from './comparatif.js';
 import { prewarmServerStats, getServerStats } from './statsApi.js';
@@ -119,6 +120,7 @@ if (persoAllowed()) chargerHistorique().then(() => {
 
   // U5 — met à jour la tuile « reprendre » avec le dernier plein fraîchement chargé
   renderHomeResume();
+  renderReservoir();   // W122
   renderStats();
   updateRentabilite();   // W117 : surconso mesurée disponible
   refreshAlentourDetours(); refreshComparateur();   // W118
@@ -160,6 +162,7 @@ window.addEventListener('parametres-synced', e => {
   }
   refreshConversionInputs();      // W91 — les valeurs globales legacy servent de repli
   refreshEntretien();
+  renderReservoir();              // W122 : taille du réservoir
   renderStats();                  // kit / budget / objectif CO₂ / surconso
   rerenderHistorique();           // W93 — économie par plein (surconso / écart / référence)
 });
@@ -195,6 +198,7 @@ window.addEventListener('auth-changed', () => {
     initWrapped();
     refreshEntretien();
     renderHomeResume();
+    renderReservoir();   // W122
     renderStats();
     updateRentabilite();
     refreshAlentourDetours(); refreshComparateur();   // W118
@@ -295,6 +299,15 @@ function initStaticHandlers() {
       focusSettingsField('entretienCard');
       return;
     }
+    const reservoir = e.target.closest('[data-reservoir-veh]');   // W122
+    if (reservoir) {
+      setCurrentVehicule(reservoir.dataset.reservoirVeh);
+      navigate('params');
+      focusSettingsField('ficheReservoir');
+      return;
+    }
+    // La vue porte elle-même data-view : sans ce retour, le volet serait redessiné donc refermé.
+    if (e.target.closest('#homeReservoir')) return;
     const tile = e.target.closest('[data-view]');
     if (tile) {
       navigate(tile.dataset.view);
@@ -377,6 +390,7 @@ window.addEventListener('viewchange', e => {
   _curView = e.detail?.view || _curView;
   if (_curView === 'carte') { renderStationsCard(); renderAlentour(); }   // D3 — stations alentour
   if (_curView === 'accueil' || _curView === 'params') refreshEntretien();
+  if (_curView === 'accueil') renderReservoir();   // W122
   _refreshVehBar();
 });
 
@@ -410,6 +424,7 @@ window.addEventListener('vehicule-changed', () => {
   proposerCarburant();    // W113 — carburant de la fiche
   refreshConversionInputs(); // W91 — coûts de conversion du nouveau véhicule
   renderEntretiens();     // W123
+  renderReservoir();      // W122
   renderDepenses();       // W91 — dépenses d'entretien du nouveau véhicule
   renderStats();          // KPIs / prédiction / CO₂ / bilan
   refreshBadges();        // W120 : pastille Stats du véhicule affiché
@@ -442,6 +457,7 @@ function refreshAfterPlein() {
     initWrapped();
     refreshEntretien();
     renderHomeResume();
+    renderReservoir();   // W122
     renderStats();
     updateRentabilite();
     refreshAlentourDetours(); refreshComparateur();   // W118
@@ -466,6 +482,7 @@ window.addEventListener('pleins-modifies', e => {
   }
   refreshEntretien();
   renderHomeResume();
+  renderReservoir();   // W122
   renderStats();
   updateRentabilite();
   onKmInput();
