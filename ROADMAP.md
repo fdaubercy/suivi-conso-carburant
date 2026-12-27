@@ -43,7 +43,7 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 
 | # | Idée | Pourquoi | Effort |
 |---|---|---|---|
-| X63 | **Garde pré-commit « graphify à jour » + détecteur de commit en attente** — (a) job/hook vérifiant que `graphify-out/graph.json` reflète les fichiers trackés modifiés (ex. comparer le manifest graphify au `git status`) ; (b) au démarrage de session, alerter si le working-tree contient un `APP_VERSION` bumpé + CHANGELOG/ROADMAP modifiés **non commités** = « commit fantôme en attente ». | Coupe court au scénario récurrent « session coupée en plein `/graphify --update` → tout le travail reste non commité » (vécu sur fuel6 module 4, + freebox-control). Repéré en réalisant la reprise fuel6 le 2026-07-03. | ~1-2h |
+| _(aucune en attente)_ | — | X63 livré en v5.57.3.1. | — |
 
 ---
 
@@ -109,14 +109,13 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 
 ---
 
-## 🏆 Top 4 recommandés en priorité
+## 🏆 Top 3 recommandés en priorité
 
 | Rang | Item | Effort | Bénéfice |
 |---|---|---|---|
-| 1 | **X63** — Garde pré-commit « graphify à jour » + détecteur de commit fantôme | ~1-2 h | Coupe court au scénario récurrent « session coupée en plein travail → tout reste non commité » (revécu sur CETTE session : morte en Task 11, X66 non commité) |
-| 2 | **X65** — Couleurs sémantiques préservées après `ChartStyle` | ~1 h | Garde la lecture « vert = E85 / orange = objectif » du dashboard après application des styles de galerie (X64) — complète X64/X66 |
-| 3 | **X62** — `modSyncGS` sous 500 lignes | ~20 min | Quick win : achève la conformité « fichiers < 500 lignes » (dernier module au-dessus du seuil) |
-| 4 | **C11** — Cohérence `FuelKeyK` (KPI) pour E10/GPLc | ~1 h | Prérequis pour offrir E10/GPLc à la saisie sans les compter en SP95 dans les KPI |
+| 1 | **X65** — Couleurs sémantiques préservées après `ChartStyle` | ~1 h | Garde la lecture « vert = E85 / orange = objectif » du dashboard après application des styles de galerie (X64) — complète X64/X66 |
+| 2 | **X62** — `modSyncGS` sous 500 lignes | ~20 min | Quick win : achève la conformité « fichiers < 500 lignes » (dernier module au-dessus du seuil) |
+| 3 | **C11** — Cohérence `FuelKeyK` (KPI) pour E10/GPLc | ~1 h | Prérequis pour offrir E10/GPLc à la saisie sans les compter en SP95 dans les KPI |
 
 > Classement reconstruit le 2026-07-26 (clôture de la série rentabilité) : X67/X68/X69 (ex-Top 3) et X66 (ex-#5) **livrés** (v5.31.7.0 → v5.31.10.0) → retirés. Nouvelle priorité : C9 (auth durable) et X63 (anti-commit-fantôme) en tête, l'un et l'autre adressant des **douleurs récurrentes** vécues en session. Les items PWA (W85-W88) et « bilan Sheets dans l'app » (W83/W84) restent en attente juste sous le Top 5. **MAJ 2026-08-30 :** W83/W84 (bilan Sheets), W87 (modularisation `stats.js`) et W88 (raccourcis PWA) **livrés en v5.33.0.0** ; reste W86 (captures du manifest), W85 livré en v5.57.2.0.
 > ✅ S3/S4/S5 (suppression bidir., force resync, conflits par timestamp) implémentés en v4.8.0.0 — voir le tableau ci-dessous.
@@ -128,6 +127,7 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 | Version | Idée |
 |---|---|
 | v5.58.0.0 | **Rappels d'entretien en notification (W128)** — la push du matin (S10) porte aussi les opérations proches ou dépassées, une annonce par étape ; calcul partagé app / script (`js/entretienCalcul.js` → `Entretien.gs`), activation par appareil avec notification d'essai. |
+| v5.57.3.1 | **Alerte sur le travail non enregistré dans git (X63)** — `scripts/check-travail-en-attente.mjs`, lancé au démarrage de session et en lecture seule : fichiers non commités, version changée sans commit, commits absents de GitHub, classeur figé. Blocage du commit sur graphify écarté. |
 | v5.57.3.0 | **Tests de la saisie d'un plein (W112)** — `tests/e2e.spec.js` réécrit : 14 scénarios de l'accueil à l'historique, contrôle des données envoyées, job CI `e2e` bloquant. Trois défauts trouvés et corrigés (prix du brouillon, historique après envoi différé, libellé du bouton de modification). |
 | v5.57.2.0 | **Icônes PNG de l'app installée (W85)** — 192 et 512 px, variantes maskable et icône iOS de 180 px, générées depuis `icon.svg` par `npm run icons`. |
 | v5.57.1.0 | **Photos de tickets à la suppression de compte (X77)** — `retirerPhotosTickets_` coupe le partage par lien puis met à la corbeille les photos du compte supprimé, et l'ancienne photo d'un plein quand elle est remplacée. |

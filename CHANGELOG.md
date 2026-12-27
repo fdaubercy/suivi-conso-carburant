@@ -15,6 +15,15 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 - **Seuils effacés à chaque mise à jour de l'app** : le cache lu par les notifications de prix n'est plus supprimé avec l'ancienne version.
 - **Icône des notifications** : PNG au lieu du SVG.
 
+## [5.57.3.1] — 2026-12-27
+
+### Added
+- **Alerte sur le travail non enregistré dans git (X63)** : à l'ouverture ou à la reprise d'une session Claude Code, `scripts/check-travail-en-attente.mjs` signale les fichiers non commités (ici et dans les autres copies de travail du dépôt), une version changée sans commit et les commits absents de GitHub. Le script lit seulement : ni commit, ni envoi, ni écriture de l'index.
+- **Classeur Excel** : comme il est marqué « assume-unchanged », git ne montre pas ses changements. Claude est prévenu quand il diffère de la version publiée, avec le rappel de ne jamais l'écraser. Aucun message affiché pour lui seul.
+
+### Removed
+- **Blocage du commit si le graphe graphify est en retard**, prévu par X63 : écarté, car graphify n'existe pas en session web, où se fait l'essentiel du travail. Le retard du graphe est indiqué à Claude au démarrage.
+
 ## [5.57.3.0] — 2026-12-27
 
 ### Fixed
