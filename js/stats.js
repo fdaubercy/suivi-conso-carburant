@@ -18,6 +18,7 @@ import { getDepenses, getDepensesTotal, estDepenseE85 } from './depenses.js';
 import { computeCouverture, buildCouverture } from './couverture.js';
 import { computeFiabilite, buildFiabilite } from './fiabilite.js';
 import { preparerSimulation, buildSimulateur } from './simulateur.js';
+import { comparerSaisons, buildSaisons } from './saison.js';
 import { derivesEnCours, buildDerives } from './derive.js';
 import { refreshDashboard, sheetEditUrl } from './dashboardApi.js';
 import { MONTHS_WINDOW, matchType, refShortOf,
@@ -202,6 +203,11 @@ function computeStats() {
 export function renderStats() {
   const derive = document.getElementById('deriveBox');   // W120
   if (derive) derive.innerHTML = buildDerives(derivesEnCours(getAllRecords(), state.currentVehiculeNom));
+  const saison = document.getElementById('saisonCard');   // W121
+  if (saison) {
+    saison.innerHTML = buildSaisons(comparerSaisons(getAllRecords(), state.currentVehiculeNom));
+    saison.classList.toggle('hidden', !saison.innerHTML);
+  }
   renderRapportMensuel();          // rafraîchit aussi le rapport mensuel consultable
   const el = document.getElementById('statsBox');
   if (!el) return;
