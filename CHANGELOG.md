@@ -4,6 +4,17 @@ Toutes les modifications notables de ce projet sont documentées ici.
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
+## [5.48.0.0] — 2026-12-27
+
+### Added
+- **Prix d'équilibre de l'E85 (W117)** : l'écran Saisie affiche « E85 rentable jusqu'à X €/L », la marge restante au prix de la station ou au prix tapé, puis le prix de référence et la surconso utilisés (mesurée sur les pleins du véhicule, ou estimée). Si la station n'affiche pas le carburant de référence, le prix le moins cher du secteur est pris, s'il date de 7 jours au plus. Calcul sur le carburant seul, sans le coût de la conversion.
+
+### Changed
+- **Un seul indicateur de rentabilité** : même surconso, même écart de prix et même référence que les Stats et l'historique. Il est masqué pour un plein passé, une modification ou un véhicule qui ne roule pas à l'E85.
+
+### Removed
+- **Badge « seuil 66 % »** : ce seuil fixe pouvait déclarer l'E85 « peu rentable » alors que l'indicateur voisin le disait rentable (`E85_RENTABLE_RATIO`, `evalRentabiliteE85`).
+
 ## [5.47.0.0] — 2026-12-26
 
 ### Added
