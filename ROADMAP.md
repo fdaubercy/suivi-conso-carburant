@@ -25,7 +25,6 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 | W119 | **Indice de confiance** sur les chiffres (nombre de pleins SP98, prix manquants). | Dit quand un résultat est fragile. | à chiffrer |
 | W121 | **Comparaison été / hiver.** | La conso à l'E85 monte par temps froid. | à chiffrer |
 | W122 | **Autonomie et mélange estimé dans le réservoir.** | Utile après un plein SP98 sur un reste d'E85. | à chiffrer |
-| W124 | **Simulateur de date de rentabilité.** | Montre l'effet d'un prix ou d'un rythme différent. | à chiffrer |
 
 > ℹ️ W83/W84/W87/W88 **livrés en v5.33.0.0** → « Idées déjà implémentées ». Reste W85/W86 (assets PWA).
 
@@ -136,6 +135,7 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 
 | Version | Idée |
 |---|---|
+| v5.52.0.0 | **Simulateur de date de rentabilité (W124)** — `js/simulateur.js` : curseurs prix de l'E85 et km par an, date où tous les frais sont couverts et date d'amortissement de la conversion, seuils de km et de prix. |
 | v5.51.0.0 | **Détour rentable ou non (W118)** — `js/detour.js` : gain net de chaque station par rapport à la plus proche (plein habituel, conso mesurée, aller-retour déduit), sur la carte « autour de moi » et le comparateur E85. |
 | v5.50.0.0 | **Rappels d'entretien au kilométrage (W123)** — bloc « Entretien » des Réglages : intervalle en km ou en mois par véhicule, dernière fois lue dans les dépenses, rappel sur l'accueil (`js/entretien.js`, `js/entretienUI.js`). |
 | v5.49.0.0 | **Alerte de consommation anormale (W120)** — `js/derive.js` : 5 derniers pleins complets comparés à l'habitude du véhicule avec le même carburant (seuil 15 %, 20 % l'hiver sans hiver de comparaison) ; encart dans Stats, pastille sur l'onglet, masquable. |
