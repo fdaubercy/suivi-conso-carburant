@@ -57,6 +57,20 @@ function loadConfig() {
 }
 
 /* ─── OAuth : refresh_token → access_token ────────────────────────────── */
+const AIDE_OAUTH = {
+  invalid_grant:
+    'refresh_token expiré ou révoqué. Vérifie d\'abord que l\'application est « En production » :\n' +
+    '     https://console.cloud.google.com/auth/audience (en mode Test, il expire au bout de 7 jours).\n' +
+    '     Autres causes : 6 mois sans déploiement, ou accès retiré dans le compte Google.\n' +
+    '     Puis régénère-le (champ oauth._howto de .claude/gas-config.example.json).',
+  invalid_client:
+    'client_id et client_secret ne vont pas ensemble. Le refresh_token n\'est pas en cause :\n' +
+    '     recopie le secret du bon client, https://console.cloud.google.com/auth/clients',
+  unauthorized_client:
+    'le refresh_token vient d\'un autre client OAuth. Régénère-le en gardant cochée la case\n' +
+    '     « Use your own OAuth credentials » de l\'OAuth Playground.',
+};
+
 async function getAccessToken(cfg) {
   const o = cfg.oauth;
   const body = new URLSearchParams({
@@ -69,7 +83,7 @@ async function getAccessToken(cfg) {
   const data = await resp.json().catch(() => ({}));
   if (!resp.ok || !data.access_token) {
     die(`Échec du rafraîchissement OAuth (${resp.status}) : ${data.error || ''} ${data.error_description || ''}\n` +
-        `   → refresh_token invalide/expiré, ou scopes manquants. Régénère-le via OAuth Playground.`);
+        `   → ${AIDE_OAUTH[data.error] || 'Réponse inattendue de Google : réessaie, puis voir INSTALL.md (connexion Google des déploiements).'}`);
   }
   return data.access_token;
 }

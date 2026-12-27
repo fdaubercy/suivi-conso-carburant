@@ -48,4 +48,4 @@ Extension Chrome connectée : navigation, clics & formulaires, screenshot (permi
 Pilotage de Google Apps Script et Google Sheets via leurs API REST. Config dans `.claude/gas-config.json` (`scriptId`, `sheetId`, `deployId`).
 - Lire / modifier le code `.gs`, créer une version, redéployer la web app (Apps Script API).
 - Lire / écrire des cellules (Sheets API).
-- Token OAuth (oauthplayground), scopes `script.projects`, `spreadsheets`, `drive`, valable 1 h. **⚠️ Ne jamais committer un token actif.**
+- Accès : `node gas-deploy.mjs --check`. Le `refresh_token` de `gas-config.json` donne un accès d'une heure à chaque lancement ; ne pas en demander un à la main. Durée et pannes : `INSTALL.md`, « Déploiement automatisé ». **⚠️ Ne jamais committer un token actif.**

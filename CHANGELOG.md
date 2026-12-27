@@ -4,6 +4,12 @@ Toutes les modifications notables de ce projet sont documentées ici.
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
+## [5.57.0.2] — 2026-12-27
+
+### Changed
+- **Connexion Google des déploiements (C9)** : quand Google refuse la connexion, `gas-deploy.mjs` indique la cause (jeton expiré ou révoqué, secret d'un autre client, jeton d'un autre client) et le remède. La méthode de connexion ne change pas.
+- **Compte de service écarté** : l'API Apps Script ne les accepte pas. `INSTALL.md` décrit la durée de la connexion actuelle et ce qui peut l'interrompre. App et script Google inchangés.
+
 ## [5.57.0.1] — 2026-12-27
 
 ### Changed

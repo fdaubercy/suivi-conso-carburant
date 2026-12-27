@@ -156,6 +156,8 @@ node gas-deploy.mjs "ma description"   # push + version + redéploiement
 ```
 
 - **Première fois** : copier **`.claude/gas-config.example.json`** → **`.claude/gas-config.json`** (gitignoré) puis renseigner `scriptId`/`sheetId`/`deployId` + les **identifiants OAuth** (`client_id`/`client_secret`/`refresh_token`). Génération : champ `oauth._howto` du modèle (client OAuth « Web » + redirect OAuth Playground, **écran de consentement publié** pour un refresh_token durable, scopes incluant `script.deployments`).
+- **Durée de la connexion** : le script demande un nouvel accès d'une heure à chaque lancement, sans intervention. Le `refresh_token` n'a pas de date de fin si l'application est « En production » ([écran Audience](https://console.cloud.google.com/auth/audience)) ; en mode Test, il expire au bout de 7 jours. Il cesse aussi de marcher après 6 mois sans déploiement ou si l'accès est retiré du compte Google.
+- **Pas de compte de service** : l'API Apps Script ne les accepte pas ([documentation Google](https://developers.google.com/apps-script/api/concepts)).
 - **Fusion sans suppression** : les fichiers en ligne absents du repo (ex. manifeste `appsscript`) sont conservés. Lance toujours `--diff` avant un push si tu as un doute (le push écrase l'en ligne avec le local).
 
 ---

@@ -38,13 +38,13 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 | C2 | **Commande `/gasManager`** — `.claude/commands/gasManager.md` recharge l’artifact GAS Manager sans ressaisie | v4.10.0.2 |
 | C6 | **Renouvellement automatique du token OAuth** — section `oauth` dans `gas-config.json` (`client_id`/`client_secret`/`refresh_token`) ; artifact GAS Manager renouvelle via `oauth2/token` sur 401 | v4.10.0.3 |
 | C7 | **Historique des déploiements** — section `deployHistory` dans `gas-config.json` + onglet dédié dans `/gasManager` | v4.10.0.3 |
+| C9 | **Connexion Google stable pour les déploiements** — compte de service écarté : l'API Apps Script ne les accepte pas. Le `refresh_token` en place se renouvelle seul ; `gas-deploy.mjs` nomme la cause d'une panne (jeton expiré, mauvais client, mauvais jeton) | v5.57.0.2 |
 | C10 | **Hook PostToolUse Chrome** — matcher `mcp__.*__navigate` dans `settings.json` détecte les navigations GAS et suggère de mettre à jour `deployHistory` | v4.10.0.3 |
 
 ### 🔧 À faire
 
 | # | Idée | Pourquoi | Effort |
 |---|---|---|---|
-| C9 | **Service account Google** — remplacer le token OAuth Playground (1h, lié au compte perso) par un compte de service JSON credentials | Authentification stable sans renouvellement manuel | ~2h |
 | X63 | **Garde pré-commit « graphify à jour » + détecteur de commit en attente** — (a) job/hook vérifiant que `graphify-out/graph.json` reflète les fichiers trackés modifiés (ex. comparer le manifest graphify au `git status`) ; (b) au démarrage de session, alerter si le working-tree contient un `APP_VERSION` bumpé + CHANGELOG/ROADMAP modifiés **non commités** = « commit fantôme en attente ». | Coupe court au scénario récurrent « session coupée en plein `/graphify --update` → tout le travail reste non commité » (vécu sur fuel6 module 4, + freebox-control). Repéré en réalisant la reprise fuel6 le 2026-07-03. | ~1-2h |
 
 ---
@@ -111,15 +111,14 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 
 ---
 
-## 🏆 Top 5 recommandés en priorité
+## 🏆 Top 4 recommandés en priorité
 
 | Rang | Item | Effort | Bénéfice |
 |---|---|---|---|
-| 1 | **C9** — Service account Google (JSON credentials) | ~2 h | Élimine la douleur récurrente du token OAuth Playground (1 h / 7 j, renouvellement manuel — cf. leçons #80/#81/#90) : auth stable et durable |
-| 2 | **X63** — Garde pré-commit « graphify à jour » + détecteur de commit fantôme | ~1-2 h | Coupe court au scénario récurrent « session coupée en plein travail → tout reste non commité » (revécu sur CETTE session : morte en Task 11, X66 non commité) |
-| 3 | **X65** — Couleurs sémantiques préservées après `ChartStyle` | ~1 h | Garde la lecture « vert = E85 / orange = objectif » du dashboard après application des styles de galerie (X64) — complète X64/X66 |
-| 4 | **X62** — `modSyncGS` sous 500 lignes | ~20 min | Quick win : achève la conformité « fichiers < 500 lignes » (dernier module au-dessus du seuil) |
-| 5 | **C11** — Cohérence `FuelKeyK` (KPI) pour E10/GPLc | ~1 h | Prérequis pour offrir E10/GPLc à la saisie sans les compter en SP95 dans les KPI |
+| 1 | **X63** — Garde pré-commit « graphify à jour » + détecteur de commit fantôme | ~1-2 h | Coupe court au scénario récurrent « session coupée en plein travail → tout reste non commité » (revécu sur CETTE session : morte en Task 11, X66 non commité) |
+| 2 | **X65** — Couleurs sémantiques préservées après `ChartStyle` | ~1 h | Garde la lecture « vert = E85 / orange = objectif » du dashboard après application des styles de galerie (X64) — complète X64/X66 |
+| 3 | **X62** — `modSyncGS` sous 500 lignes | ~20 min | Quick win : achève la conformité « fichiers < 500 lignes » (dernier module au-dessus du seuil) |
+| 4 | **C11** — Cohérence `FuelKeyK` (KPI) pour E10/GPLc | ~1 h | Prérequis pour offrir E10/GPLc à la saisie sans les compter en SP95 dans les KPI |
 
 > Classement reconstruit le 2026-07-26 (clôture de la série rentabilité) : X67/X68/X69 (ex-Top 3) et X66 (ex-#5) **livrés** (v5.31.7.0 → v5.31.10.0) → retirés. Nouvelle priorité : C9 (auth durable) et X63 (anti-commit-fantôme) en tête, l'un et l'autre adressant des **douleurs récurrentes** vécues en session. Les items PWA (W85-W88) et « bilan Sheets dans l'app » (W83/W84) restent en attente juste sous le Top 5. **MAJ 2026-08-30 :** W83/W84 (bilan Sheets), W87 (modularisation `stats.js`) et W88 (raccourcis PWA) **livrés en v5.33.0.0** ; reste W85/W86 (assets PWA raster + screenshots).
 > ✅ S3/S4/S5 (suppression bidir., force resync, conflits par timestamp) implémentés en v4.8.0.0 — voir le tableau ci-dessous.
