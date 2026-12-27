@@ -155,6 +155,7 @@ End Sub
 Private Sub PrepareSheet(ws As Worksheet)
     ws.Tab.color = cBandeau
     ws.Cells.Interior.color = cPage
+    ws.Cells.Borders.LineStyle = xlNone
     ws.Activate
     On Error Resume Next
     ActiveWindow.DisplayGridlines = False

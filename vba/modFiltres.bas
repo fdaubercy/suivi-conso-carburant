@@ -23,6 +23,7 @@ Private Const ROW_GAP   As Single = 16         ' X39 dispo C : ecart vertical en
 Private Const TL_ROW_H  As Single = 80         ' X39 dispo C : hauteur chronologie (rangee 2)
 Private Const SLC_STYLE As String = "SlicerStyleLight5"      ' X39 : BLEU charte (accent du theme)
 Private Const TL_STYLE  As String = "TimeSlicerStyleLight5"  ' X39 : chronologie en bleu
+Private Const TL_HMIN   As Single = 108        ' W125 : frise et barre de defilement de la chronologie entieres
 Private g_Applying As Boolean                  ' X39 P5 : anti-reentrance du recalcul
 Private g_PeriodDefaultDone As Boolean         ' X39 : calage chronologie min<->max applique 1x/session
 Private g_RebuildAt As Double                  ' X43 : echeance OnTime du rebuild debounce (0 = aucun planifie)
@@ -729,10 +730,7 @@ End Sub
 ' X39 dispo C : chronologie en bleu (style natif bleu ; repli silencieux).
 Private Sub StyleTimelineBlue()
     On Error Resume Next
-    With ThisWorkbook.SlicerCaches(TL_CACHE).Slicers(1)
-        .Style = modTableauPro.StyleChronologie(TL_STYLE)
-        .TimelineViewState.ShowHeader = False   ' W125 : sans titre, la frise tient dans la bande
-    End With
+    ThisWorkbook.SlicerCaches(TL_CACHE).Slicers(1).Style = modTableauPro.StyleChronologie(TL_STYLE)
     On Error GoTo 0
 End Sub
 
@@ -742,7 +740,10 @@ Private Sub StyleSlicerCache(field As String, sty As String)
     On Error Resume Next
     For Each sc In ThisWorkbook.SlicerCaches
         If sc.SourceName = field Then
-            For Each sl In sc.Slicers: sl.Style = sty: Next sl
+            For Each sl In sc.Slicers
+                ' seulement ceux du tableau de bord (SLC_VEH, SLC_FUEL)
+                If Left$(sl.Name, 3) = "slc" Then sl.Style = sty
+            Next sl
         End If
     Next sc
     On Error GoTo 0
@@ -765,6 +766,7 @@ Public Sub PlaceSlicers(ws As Worksheet, ByVal topY As Single, ByVal leftX As Si
     Dim hU As Single: hU = SlicerH(ItemCount("Vehicule"))
     Dim hF As Single: hF = SlicerH(ItemCount("Carburant"))
     If hF > hU Then hU = hF
+    If hU < TL_HMIN Then hU = TL_HMIN
     ' X39 dispo C : (re)applique le style BLEU charte a CHAQUE MAJ (les segments
     '  existants conservaient sinon l'ancien style orange cree a l'origine).
     StyleSlicerCache "Vehicule", modTableauPro.StyleSegment(SLC_STYLE)
@@ -797,6 +799,7 @@ Public Function SegBandHeight() As Single
     Dim a As Single: a = SlicerH(ItemCount("Vehicule"))
     Dim b As Single: b = SlicerH(ItemCount("Carburant"))
     Dim m As Single: m = a: If b > m Then m = b
+    If m < TL_HMIN Then m = TL_HMIN
     ' X39 : 1 rangee (les 3 controles alignes) -> hauteur du plus haut + marge
     SegBandHeight = m + 8
 End Function

@@ -153,8 +153,9 @@ Public Sub AddKitCumulChart(ws As Worksheet, key As String, wsd As Worksheet, rK
     Set co = EnsureChart(ws, key, L, T, w, h)
     With co.Chart
         .ChartType = xlLine
-        ' AF (plein) + AG (eco cumulee) + AH (cout kit)
-        .SetSourceData Source:=wsd.Range("AF1").Resize(rKit, 3), PlotBy:=xlColumns
+        ' AG (eco cumulee) + AH (cout kit) ; AF (numero du plein) en abscisse, pas en serie
+        .SetSourceData Source:=wsd.Range("AG1").Resize(rKit, 2), PlotBy:=xlColumns
+        .SeriesCollection(1).XValues = wsd.Range("AF2").Resize(rKit - 1, 1)
         .HasTitle = True
         .ChartTitle.text = "Rentabilite du kit : economie cumulee vs cout"
         .ChartTitle.Font.Size = 11: .ChartTitle.Font.bold = True
@@ -178,7 +179,8 @@ Public Sub AddCoutKmChart(ws As Worksheet, key As String, wsd As Worksheet, rCou
     Set co = EnsureChart(ws, key, L, T, w, h)
     With co.Chart
         .ChartType = xlColumnClustered
-        .SetSourceData Source:=wsd.Range("AJ1").Resize(rCoutKm, 2), PlotBy:=xlColumns
+        .SetSourceData Source:=wsd.Range("AK1").Resize(rCoutKm, 1), PlotBy:=xlColumns
+        .SeriesCollection(1).XValues = wsd.Range("AJ2").Resize(rCoutKm - 1, 1)   ' numero du plein
         .HasTitle = True
         .ChartTitle.text = "Cout au km (c" & ChrW(8364) & "/km) par plein"
         .ChartTitle.Font.Size = 11: .ChartTitle.Font.bold = True

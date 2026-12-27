@@ -17,6 +17,10 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 ### Changed
 - **Changer la période ne relance plus tous les calculs** quand la partie « Détails » est repliée : les graphiques principaux lisent des séries complètes (`_DashData`).
 
+### Fixed
+- **« Rentabilité du kit » et « Coût au km »** ne tracent plus le numéro du plein comme une série.
+- **Filtre Période** affiché en entier.
+
 ## [5.46.0.0] — 2026-12-26
 
 ### Added

@@ -462,6 +462,7 @@ Private Sub DessinerGraphique(ws As Worksheet, ByVal cle As String)
     Set c = ws.Shapes("dash_carte_" & cle)
     ws.ChartObjects("gp_" & cle).Delete
     ws.Shapes("dash_vide_" & cle).Delete
+    ws.Shapes("dash_moy_" & cle).Delete
     On Error GoTo 0
     If c Is Nothing Then Exit Sub
 
@@ -515,7 +516,13 @@ Private Sub DessinerGraphique(ws As Worksheet, ByVal cle As String)
         Select Case genre(i)
             Case "aire":   StyleAire s, teinteS
             Case "barres": StyleBarres s, teinteS, wsd.Cells(2, c0 + i).Resize(nL, 1), FormatValeur(cle)
-            Case "seuil":  StyleSeuil s, noms(i), ch.SeriesCollection(1), (cle = "cout")
+            Case "seuil"
+                StyleSeuil s, noms(i), ch.SeriesCollection(1), (cle = "cout")
+                If cle = "conso" Then          ' la courbe croise sans cesse sa moyenne : valeur a cote des boutons
+                    s.HasDataLabels = False
+                    Texte ws, "dash_moy_conso", c.Left + 202, c.Top + 34, c.Width - 214, 14, _
+                          "- - " & noms(i) & " " & Format(wsd.Cells(2, c0 + i).Value, "0.00"), 8.5, False, Teinte("discret")
+                End If
             Case "prevision": StylePrevision s, teinteS, noms(i)
             Case Else
                 StyleCourbe s, teinteS, wsd.Cells(2, c0 + i).Resize(nL, 1), FormatValeur(cle)
@@ -523,7 +530,8 @@ Private Sub DessinerGraphique(ws As Worksheet, ByVal cle As String)
         End Select
     Next i
 
-    ch.HasTitle = False          ' a la fin : Excel remet un titre automatique a une serie seule
+    ch.HasTitle = True           ' True puis False : sinon Excel remet le titre automatique d'une serie seule
+    ch.HasTitle = False
     ' Legende seulement s'il y a plusieurs courbes a distinguer
     ch.HasLegend = (nLignes > 1)
     If ch.HasLegend Then
@@ -872,6 +880,8 @@ Private Sub StyleSeuil(s As Series, ByVal nom As String, courbe As Series, ByVal
         .DataLabel.Text = nom & " " & Format(v(1), IIf(v(1) < 50, "0.00", "#,##0"))
         .DataLabel.Position = IIf(dessous, xlLabelPositionBelow, xlLabelPositionAbove)
         .DataLabel.Font.Color = Teinte("discret")
+        .DataLabel.Format.Fill.Visible = msoTrue
+        .DataLabel.Format.Fill.ForeColor.RGB = Teinte("carte")   ' lisible meme si la courbe passe derriere
     End With
 End Sub
 
@@ -880,6 +890,7 @@ Private Function PlaceLibelle(ByVal v As Variant, ByVal w As Variant, ByVal n As
     demi = Int(n * 0.1): mieux = -1E+30
     PlaceLibelle = 1 + Int(n * 0.12)
     For p = 1 + demi To n - demi Step 1 + Int(n / 40)
+        If v(p + demi) <> v(1) Then Exit For          ' la ligne monte : partie prevision
         d = 1E+30
         For i = Application.Max(1, p - demi) To Application.Min(n, p + demi) Step 1 + Int(demi / 8)
             If Not IsEmpty(w(i)) Then
@@ -1107,7 +1118,12 @@ Private Function StylePret(ByVal nom As String, ByVal segment As Boolean) As Boo
     On Error Resume Next
     Set st = ThisWorkbook.TableStyles(nom)
     On Error GoTo echec
-    If st Is Nothing Then
+    If Not st Is Nothing Then StylePret = (st.TableStyleElements(xlWholeTable).Interior.Color = Teinte("carte"))
+    If Not StylePret Then
+        ' Excel refuse de modifier un style tant qu'une feuille du classeur est protegee
+        Dim verrou As Boolean: verrou = SheetByName(WS_CARB).ProtectContents
+        If verrou Then ModuleImportGS.DeverrouillerSuivi
+        If Not st Is Nothing Then st.Delete
         Set st = ThisWorkbook.TableStyles.Add(nom)
         st.ShowAsAvailablePivotTableStyle = False
         st.ShowAsAvailableTableStyle = False
@@ -1126,13 +1142,14 @@ Private Function StylePret(ByVal nom As String, ByVal segment As Boolean) As Boo
         For k = 0 To UBound(e) Step 3
             Element st, CLng(e(k)), CStr(e(k + 1)), CStr(e(k + 2))
         Next k
+        StylePret = (st.TableStyleElements(xlWholeTable).Interior.Color = Teinte("carte"))
     End If
-    StylePret = (st.TableStyleElements(xlWholeTable).Interior.Color = Teinte("carte"))
 echec:
     If Err.Number <> 0 Then Debug.Print "Style " & nom & " : " & Err.Number & " " & Err.Description
-    If StylePret Or st Is Nothing Then Exit Function
+    On Error GoTo -1          ' sort du traitement d'erreur : la protection doit etre remise
     On Error Resume Next
-    st.Delete
+    If Not StylePret And Not st Is Nothing Then st.Delete
+    If verrou Then ModuleImportGS.VerrouillerSuivi
 End Function
 
 Private Sub Element(st As TableStyle, ByVal e As Long, ByVal fond As String, ByVal encre As String)
