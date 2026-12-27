@@ -160,6 +160,8 @@ Public Sub CreerGraphiquesWeb(Optional silent As Boolean = False)
                     rMonth, rPrice, rConso, rConsoCols, rVeh, rBudg, rKit, rCoutKm, rPriceCols, _
                     rEcoDate, rScatter
 
+    modTableauPro.PreparerSeries        ' W125 : memes agregats, sans borne de periode
+
     ' -- Bandeau-titre (dashboard) --
     EnsureHeaderBand wsG
 
@@ -172,26 +174,11 @@ Public Sub CreerGraphiquesWeb(Optional silent As Boolean = False)
     L1 = 10: L2 = L1 + w + 24
 
     ' -- Colonne gauche --
-    If rPrice > 1 And rPriceCols > 0 Then
-        DeleteChartByName wsG, "gPrice"   ' X37 : force recreation to clear stale series
-        AddChartXY wsG, "gPrice", wsd.Range("G1").Resize(rPrice, 1 + rPriceCols), xlLine, _
-            "Evolution du prix moyen par carburant (" & ChrW(8364) & "/L)", L1, topBase, w, h, True
-    Else
-        DeleteChartByName wsG, "gPrice"
-    End If
-    If rMonth > 1 Then
-        AddChartXY wsG, "gCost", wsd.Range("A1").Resize(rMonth, 2), xlColumnClustered, _
-            "Cout mensuel du carburant (" & ChrW(8364) & ")", L1, topBase + stepY, w, h, False, "mm/yyyy"
-    Else
-        DeleteChartByName wsG, "gCost"
-    End If
-    If rConso > 1 And rConsoCols > 0 Then
-        DeleteChartByName wsG, "gConso"            ' X39 : nb de series variable -> recreation
-        AddChartXY wsG, "gConso", wsd.Cells(1, 55).Resize(rConso, 1 + rConsoCols), xlLine, _
-            "Consommation par vehicule (L/100 km)", L1, topBase + 2 * stepY, w, h, True
-    Else
-        DeleteChartByName wsG, "gConso"
-    End If
+    ' W125 : prix, depense, conso, CO2 et economie sont traces par modTableauPro
+    Dim remplace As Variant
+    For Each remplace In Array("gPrice", "gCost", "gConso", "gCo2", "gEcoDate")
+        DeleteChartByName wsG, CStr(remplace)
+    Next remplace
     If rVeh > 1 Then
         AddChartXY wsG, "gVeh", wsd.Range("O1").Resize(rVeh, 3), xlBarClustered, _
             "Comparaison vehicules (conso & cout /100 km)", L1, topBase + 3 * stepY, w, h, False
@@ -210,23 +197,12 @@ Public Sub CreerGraphiquesWeb(Optional silent As Boolean = False)
     Else
         DeleteChartByName wsG, "gKitCumul"
     End If
-    ' X9 : economies cumulees E85 vs SP98 (courbe date)
-    If rEcoDate > 1 Then
-        AddEcoCumDateChart wsG, "gEcoDate", wsd, rEcoDate, L1, topBase + 6 * stepY, w, h
-    Else
-        DeleteChartByName wsG, "gEcoDate"
-    End If
 
     ' -- Colonne droite --
     If rBudg > 1 Then
         AddBudgetTrendChart wsG, "gBudget", wsd, rBudg, L2, topBase, w, h
     Else
         DeleteChartByName wsG, "gBudget"
-    End If
-    If rMonth > 1 Then
-        AddCo2MonthlyChart wsG, "gCo2", wsd, rMonth, L2, topBase + stepY, w, h
-    Else
-        DeleteChartByName wsG, "gCo2"
     End If
     AddCo2GaugeChart wsG, "gGauge", wsd, co2Obj, L2, topBase + 2 * stepY, w, h
     ' X15 : scatter prix E85/L vs conso L/100 km (corr?lation comportementale)
@@ -259,6 +235,7 @@ Public Sub CreerGraphiquesWeb(Optional silent As Boolean = False)
     ' -- Purge des objets inconnus (anciennes versions) + boutons --
     PurgeUnknown wsG
     EnsureButtons wsG
+    If Not modTableauPro.DetailsOuverts() Then modDashboardGraphiques.MasquerDetails wsG
 
     Application.Calculation = xlCalculationAutomatic
     Application.ScreenUpdating = True

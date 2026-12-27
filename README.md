@@ -449,6 +449,7 @@ suivi-conso-carburant/
 │   ├── modConso.bas                 # W111 calcul de conso (transcription de js/conso.js) +
 │   │                                #   fonctions CONSO_PLEIN / COUT_KM_PLEIN / CONSO_MOYENNE
 │   ├── modCouverture.bas            # W116 bilan de la conversion et frais couverts (pendant de js/couverture.js)
+│   ├── modTableauPro.bas            # W125 graphiques lissés, commandes de période, mode clair/sombre
 │   ├── modFeatures.bas              # X4 MFC « Prix €/L » + X14 « Suivi (auto) » +
 │   │                                #   Tableau2 vue dérivée + VerifierInstallation
 │   ├── modSaisie.bas                # Moteur saisie (ValiderSaisie/EstDoublon/EnregistrerPlein

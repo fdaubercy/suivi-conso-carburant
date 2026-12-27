@@ -153,8 +153,9 @@ Public Sub AddKitCumulChart(ws As Worksheet, key As String, wsd As Worksheet, rK
     Set co = EnsureChart(ws, key, L, T, w, h)
     With co.Chart
         .ChartType = xlLine
-        ' AF (plein) + AG (eco cumulee) + AH (cout kit)
-        .SetSourceData Source:=wsd.Range("AF1").Resize(rKit, 3), PlotBy:=xlColumns
+        ' AG (eco cumulee) + AH (cout kit) ; AF (numero du plein) en abscisse, pas en serie
+        .SetSourceData Source:=wsd.Range("AG1").Resize(rKit, 2), PlotBy:=xlColumns
+        .SeriesCollection(1).XValues = wsd.Range("AF2").Resize(rKit - 1, 1)
         .HasTitle = True
         .ChartTitle.text = "Rentabilite du kit : economie cumulee vs cout"
         .ChartTitle.Font.Size = 11: .ChartTitle.Font.bold = True
@@ -178,7 +179,8 @@ Public Sub AddCoutKmChart(ws As Worksheet, key As String, wsd As Worksheet, rCou
     Set co = EnsureChart(ws, key, L, T, w, h)
     With co.Chart
         .ChartType = xlColumnClustered
-        .SetSourceData Source:=wsd.Range("AJ1").Resize(rCoutKm, 2), PlotBy:=xlColumns
+        .SetSourceData Source:=wsd.Range("AK1").Resize(rCoutKm, 1), PlotBy:=xlColumns
+        .SeriesCollection(1).XValues = wsd.Range("AJ2").Resize(rCoutKm - 1, 1)   ' numero du plein
         .HasTitle = True
         .ChartTitle.text = "Cout au km (c" & ChrW(8364) & "/km) par plein"
         .ChartTitle.Font.Size = 11: .ChartTitle.Font.bold = True
@@ -473,6 +475,7 @@ Public Sub DeleteChartByName(ws As Worksheet, key As String)
     Next co
 End Sub
 
+' gp_* et dash_* : poses par modTableauPro / modDashboardGraphiques (W125).
 Public Sub PurgeUnknown(ws As Worksheet)
     Const OK_CHARTS As String = "|gPrice|gCost|gConso|gVeh|gBudget|gCo2|gGauge|gBudgetYear|" & _
         "gKitCumul|gCoutKm|gKitProj|gEcoDate|gScatterE85|"
@@ -480,7 +483,7 @@ Public Sub PurgeUnknown(ws As Worksheet)
         "kpiCard1|kpiCard2|kpiCard3|kpiCard4|kpiCard5|"
     Dim i As Long
     For i = ws.ChartObjects.count To 1 Step -1
-        If InStr(OK_CHARTS, "|" & ws.ChartObjects(i).name & "|") = 0 Then ws.ChartObjects(i).Delete
+        If InStr(OK_CHARTS, "|" & ws.ChartObjects(i).name & "|") = 0 And Left$(ws.ChartObjects(i).name, 3) <> "gp_" Then ws.ChartObjects(i).Delete
     Next i
     Dim sh As Shape
     For i = ws.Shapes.count To 1 Step -1
@@ -488,7 +491,7 @@ Public Sub PurgeUnknown(ws As Worksheet)
         ' AutoShapes (bandeau, cartes, boutons de repli) ET images (boutons PNG)
         ' X39 : ne JAMAIS toucher la sidebar (sb_*) ni le panneau carburant (fup_*) ?
         '       cycle de vie propre (modSidebar / modFuelPanel), sinon nav cassee au rebuild.
-        If Left$(sh.name, 3) <> "sb_" And Left$(sh.name, 4) <> "fup_" Then
+        If Left$(sh.name, 3) <> "sb_" And Left$(sh.name, 4) <> "fup_" And Left$(sh.name, 5) <> "dash_" Then
             If sh.Type = msoAutoShape Or sh.Type = msoPicture Then
                 If InStr(OK_SHAPES, "|" & sh.name & "|") = 0 Then sh.Delete
             End If
