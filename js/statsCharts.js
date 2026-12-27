@@ -38,7 +38,10 @@ export function buildRentaBar(s) {
   let etaHtml = '';
   const p = s.projection;
   if (!atteint && p && !p.atteint) {
-    if (p.date.getTime() - Date.now() <= 3650 * 86400000) {
+    if (p.date.getTime() < Date.now() - 86400000) {
+      // W126 : date projetée déjà passée (longue pause) → seul le kilométrage reste valable.
+      etaHtml = `<div class="renta-eta">⏳ rentable vers <strong>${Math.round(p.kmCible).toLocaleString('fr-FR')} km</strong> au compteur <span class="renta-eta-sub">date à réestimer au prochain plein</span></div>`;
+    } else if (p.date.getTime() - Date.now() <= 3650 * 86400000) {
       const quand = p.date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
       const marge = p.margeJours > 0 ? ` <span class="renta-eta-marge">± ${p.margeJours} j</span>` : '';
       const km = Math.round(p.kmCible).toLocaleString('fr-FR');
@@ -74,7 +77,7 @@ export function buildRentaBar(s) {
         <span class="renta-label">📈 Atteinte de rentabilité</span>
         <span class="renta-amount">${brute.toFixed(0)} / ${cout.toFixed(0)} €</span>
       </div>
-      <div class="renta-track gauge-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${w}" aria-valuetext="${ariaText}">
+      <div class="renta-track gauge-track" role="progressbar" aria-label="Atteinte de rentabilité" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${w}" aria-valuetext="${ariaText}">
         <div class="renta-fill" style="width:${w}%"></div>
         <span class="gauge-tick" style="left:50%"></span>
       </div>
@@ -94,7 +97,7 @@ export function buildCO2Tile(s) {
       <span class="co2-ico">🌱</span>
       <div class="co2-content">
         <div class="co2-main"><strong>${val}</strong> de CO₂ évités</div>
-        <div class="co2-sub">E85 vs essence (≈ −50 % à la combustion) · ${s.totLitresE85.toFixed(0)} L E85 · distance égale</div>
+        <div class="co2-sub">E85 vs essence (≈ −50 % à la combustion) · ${s.totLitresE85.toFixed(0)} L E85 · distance égale · depuis le début</div>
       </div>
     </div>`;
 }
@@ -150,7 +153,7 @@ export function buildCo2Annuel() {
         <span class="co2y-label">🌍 CO₂ évité ${year}</span>
         <span class="co2y-amount">${co2.toFixed(0)} / ${obj.toFixed(0)} kg</span>
       </div>
-      <div class="co2y-track gauge-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${w}" aria-valuetext="CO₂ évité ${year} : ${co2.toFixed(0)} sur ${obj.toFixed(0)} kg — ${Math.round(pct)} %">
+      <div class="co2y-track gauge-track" role="progressbar" aria-label="CO₂ évité ${year}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${w}" aria-valuetext="CO₂ évité ${year} : ${co2.toFixed(0)} sur ${obj.toFixed(0)} kg — ${Math.round(pct)} %">
         <div class="co2y-fill" style="width:${w}%"></div>
         <span class="gauge-tick" style="left:50%"></span>
       </div>
@@ -331,7 +334,7 @@ export function buildBudgetBar() {
         <span class="budget-label">🎯 Budget ${r.label}</span>
         <span class="budget-amount">${spent.toFixed(0)} / ${budget.toFixed(0)} €</span>
       </div>
-      <div class="budget-track gauge-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${w}" aria-valuetext="Budget ${r.label} : ${spent.toFixed(0)} sur ${budget.toFixed(0)} € — ${Math.round(pct)} %">
+      <div class="budget-track gauge-track" role="progressbar" aria-label="Budget ${r.label}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${w}" aria-valuetext="Budget ${r.label} : ${spent.toFixed(0)} sur ${budget.toFixed(0)} € — ${Math.round(pct)} %">
         <div class="budget-fill" style="width:${w}%"></div>
         <span class="gauge-tick" style="left:50%"></span>
       </div>

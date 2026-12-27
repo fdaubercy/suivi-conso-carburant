@@ -61,9 +61,16 @@ function computeStats() {
   const consoFuel = computeConsoMoy(byVeh, fuelKey);
 
   const recentFuel = recent.filter(r => matchType(r.Type, fuelKey));
+  const dateOf = r => new Date(String(r.Date || r.Horodatage || '').replace(' ', 'T'));
+  // W126 : sans plein récent de ce carburant, repli sur son dernier prix payé.
+  const dernierFuel = byVeh
+    .filter(r => matchType(r.Type, fuelKey) && Number(r['Prix €/L']) > 0 && !isNaN(dateOf(r)))
+    .reduce((m, r) => (!m || dateOf(r) > dateOf(m) ? r : m), null);
   const prixMoyenF = recentFuel.length
     ? recentFuel.reduce((s, r) => s + (Number(r['Prix €/L']) || 0), 0) / recentFuel.length
-    : 0;
+    : Number(dernierFuel?.['Prix €/L']) || 0;
+  const dates = byVeh.map(dateOf).filter(d => !isNaN(d));
+  const dernierPlein = dates.length ? new Date(Math.max(...dates)) : null;
   const coutPer100 = consoFuel * prixMoyenF;
 
   const totalCout = recent.reduce(
@@ -145,6 +152,8 @@ function computeStats() {
     fuelShort: fuelCfg?.short || '',
     conso: consoFuel,
     coutPer100,
+    coutSurPrixRecents: recentFuel.length > 0,
+    dernierPlein,
     totalCout,
     econBrute,
     econNette,
@@ -173,7 +182,7 @@ export function renderStats() {
   if (!el) return;
 
   const s = computeStats();
-  if (!s || s.nbPleins === 0) {
+  if (!s) {
     el.innerHTML = '<div class="stats-msg">Pas assez de données pour calculer les stats.</div>';
     return;
   }
@@ -186,13 +195,15 @@ export function renderStats() {
 
   const consoCell = s.conso > 0
     ? `<div class="stat-val">${s.conso.toFixed(1)}</div>
-       <div class="stat-unit">L / 100 km ${fuelTag}</div>`
+       <div class="stat-unit">L / 100 km ${fuelTag}</div>
+       <div class="stat-periode">tous les pleins</div>`
     : `<div class="stat-val">—</div>
        <div class="stat-unit">L / 100 km ${fuelTag}</div>`;
 
   const coutCell = s.coutPer100 > 0
     ? `<div class="stat-val">${s.coutPer100.toFixed(1)} €</div>
-       <div class="stat-unit">/ 100 km ${fuelTag}</div>`
+       <div class="stat-unit">/ 100 km ${fuelTag}</div>
+       <div class="stat-periode">${s.coutSurPrixRecents ? `prix moyen sur ${MONTHS_WINDOW} mois` : 'au dernier prix payé'}</div>`
     : `<div class="stat-val">—</div>
        <div class="stat-unit">/ 100 km ${fuelTag}</div>`;
 
@@ -204,12 +215,17 @@ export function renderStats() {
     : `<div class="stat ${bruteClass}">
         <div class="stat-val">${bruteSign}${s.econBrute.toFixed(0)} €</div>
         <div class="stat-unit">éco. brute vs ${s.refShort}</div>
+        <div class="stat-periode">depuis le début</div>
       </div>`;
   const netBloc = s.sansE85 ? '' : `<div class="econ-net ${netClass}">
       <span class="econ-net-label">💰 Économie nette</span>
       <span class="econ-net-val">${netSign}${s.econNette.toFixed(0)} €</span>
-      <span class="econ-net-sub">brute ${s.econBrute.toFixed(0)} € − conversion ${s.coutTotalConversion.toFixed(2)} € · surconso +${Math.round(s.surconsoVsRef * 100)}% vs ${s.refShort} · total</span>
+      <span class="econ-net-sub">brute ${s.econBrute.toFixed(0)} € − conversion ${s.coutTotalConversion.toFixed(2)} € · surconso +${Math.round(s.surconsoVsRef * 100)}% vs ${s.refShort} · depuis le début</span>
     </div>`;
+
+  const activite = s.nbPleins
+    ? `${s.nbPleins} plein${s.nbPleins > 1 ? 's' : ''} sur les ${MONTHS_WINDOW} derniers mois`
+    : `Aucun plein depuis ${MONTHS_WINDOW} mois${s.dernierPlein ? ` (dernier le ${s.dernierPlein.toLocaleDateString('fr-FR')})` : ''}`;
 
   el.innerHTML = `
     <div class="stats-grid">
@@ -217,11 +233,12 @@ export function renderStats() {
       <div class="stat">${coutCell}</div>
       <div class="stat">
         <div class="stat-val">${s.totalCout.toFixed(0)} €</div>
-        <div class="stat-unit">dépensés ${MONTHS_WINDOW} mois</div>
+        <div class="stat-unit">dépensés</div>
+        <div class="stat-periode">${MONTHS_WINDOW} derniers mois</div>
       </div>
       ${brutCell}
     </div>
-    <div class="stats-sub">${s.nbPleins} plein(s) · ${s.vehiculeName} · ${MONTHS_WINDOW} derniers mois</div>
+    <div class="stats-sub">${activite} · ${s.vehiculeName}</div>
     ${netBloc}
     ${!s.couverture && s.entretienCourant > 0 ? `<div class="stats-sub">🧾 Entretien courant : ${s.entretienCourant.toFixed(0)} € (hors calcul E85)</div>` : ''}
     ${s.sansE85 ? '' : buildRentaBar(s)}
@@ -232,7 +249,7 @@ export function renderStats() {
     ${buildBudgetBar()}
     ${buildBudgetTrend()}
     ${buildPrixSparkline()}
-    ${buildPrediction()}
+    ${s.nbPleins ? buildPrediction() : ''}
   `;
 
   renderComparatif();   // W41 — graphe comparatif inter-véhicules (vue Stats)

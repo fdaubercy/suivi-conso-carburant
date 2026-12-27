@@ -249,7 +249,7 @@ Au prochain chargement, le brouillon est restauré automatiquement (après 800 m
 - **Session Google expirée (W109)** : un nouveau plein est gardé en file d'attente sur l'appareil, rattaché à son compte, et envoyé à la reconnexion. Une modification exige d'être connecté
 
 ### ✏️ Modifier un plein — swipe iOS (W92)
-Chaque ligne d'historique (10 derniers **et** historique complet) est **éditable** : un **balayage gauche « iOS »** fait glisser la carte et révèle un tiroir d'actions **✏️ Modifier · 📤 Partager · 🗑️ Supprimer** ; un **tap** sur la ligne (ou **Entrée** au clavier) ouvre l'édition. Le formulaire de saisie est alors réutilisé en **mode édition** (pré-rempli, bandeau « ✏️ Modification en cours » + bouton **Annuler**) : la validation **met à jour** la ligne existante — tous les champs modifiables (date, véhicule, type, km, litres, prix, station, coût). Backend : action `updatePlein` (retrouve la ligne par `sync_id`, estampille `Modifié_le` pour la resync Excel). Geste **tactile uniquement** (`js/histSwipe.js`) ; les pleins sans `sync_id` (locaux) sont mis à jour dans le cache local.
+Chaque ligne d'historique (10 derniers **et** historique complet) est **éditable** : un **balayage gauche « iOS »** fait glisser la carte et révèle un tiroir d'actions **✏️ Modifier · 📤 Partager · 🗑️ Supprimer** ; un **tap** sur la ligne (ou **Entrée** au clavier) ouvre l'édition. Le formulaire de saisie est alors réutilisé en **mode édition** (pré-rempli, bandeau « ✏️ Modification en cours » + bouton **Annuler**) : la validation **met à jour** la ligne existante — tous les champs modifiables (date, véhicule, type, km, litres, prix, station, coût). Backend : action `updatePlein` (retrouve la ligne par `sync_id`, estampille `Modifié_le` pour la resync Excel). Geste **tactile uniquement** (`js/histSwipe.js`) : à la souris les actions sont toujours visibles, au clavier elles s'ouvrent avec Tab ; les pleins sans `sync_id` (locaux) sont mis à jour dans le cache local.
 
 **Prix d'origine conservés (W108)** : ouvrir ou corriger un plein ne change ni le prix payé, ni le montant, ni les prix station enregistrés. Si la date ou la station est corrigée, les prix station viennent des relevés de cette station à cette date (7 jours d'écart au plus) ; sans relevé, ceux d'origine restent.
 
@@ -281,7 +281,7 @@ Détails :
 - Idéal comme **justificatif** (remboursement employeur, fiscalité). Logique pure `buildHistoriqueCSV(records, sep)` couverte par tests unitaires.
 
 ### 🎤 Saisie km mains-libres (W35)
-Le champ **Km compteur** est pré-rempli automatiquement au démarrage avec le kilométrage estimé par W33 (prochain plein prédit). Un bouton **🎤** permet de dicter le kilométrage à voix haute — conçu pour les motards avec des gants.
+Le champ **Km compteur** suggère en texte grisé le kilométrage estimé par W33 (prochain plein prédit) et rappelle celui du dernier plein ; la valeur reste à saisir. Un bouton **🎤** permet de dicter le kilométrage à voix haute — conçu pour les motards avec des gants.
 
 - Reconnaissance vocale `SpeechRecognition fr-FR` (API Web Speech, aucune clé requise)
 - Interprète chiffres parlés : "douze mille quatre cent trente" → `12430`

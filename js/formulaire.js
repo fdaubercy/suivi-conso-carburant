@@ -11,6 +11,7 @@ import { getMaxKmForVehicule, getAllRecords, updateLocalRecord } from './histori
 import { setCurrentVehicule } from './vehicules.js';
 import { updateRentabilite } from './rentabilite.js';
 import { FUEL_PRICE_COL } from './statsParams.js';
+import { getNextKmPrediction } from './statsSparkline.js';
 import { getStationPricesAt, applyHistPriceToForm } from './secteur.js';
 import { queuePlein, updateOfflineBadge } from './offline.js';
 import { getIdToken, isAuthed, authEnabled, promptLogin, sessionExpiree } from './auth.js';
@@ -158,6 +159,18 @@ export function checkDuplicate() {
   }
 }
 
+/** W126 : champ vide, le km estimé est suggéré en texte grisé (jamais inscrit comme une saisie). */
+function _suggererKm(el, lastKm) {
+  const fmt   = n => n.toLocaleString('fr-FR');
+  const prevu = lastKm ? getNextKmPrediction() : null;
+  const utile = prevu > lastKm;
+  document.getElementById('fKm').placeholder = utile ? '≈ ' + fmt(prevu)
+    : lastKm ? '≥ ' + fmt(lastKm) : 'km compteur';
+  el.textContent = !lastKm ? ''
+    : 'Dernier plein : ' + fmt(lastKm) + ' km' + (utile ? ' · estimé : ' + fmt(prevu) + ' km' : '');
+  el.className = 'km-warn' + (lastKm ? ' hint' : '');
+}
+
 /** Validation live du km saisi par rapport au dernier plein du véhicule courant. */
 export function onKmInput() {
   const el = document.getElementById('kmWarn');
@@ -166,7 +179,8 @@ export function onKmInput() {
   const km = Number(document.getElementById('fKm').value);
   const lastKm = getMaxKmForVehicule(state.currentVehiculeNom);
 
-  if (!lastKm || !km) { el.textContent = ''; el.className = 'km-warn'; return; }
+  if (!km) { _suggererKm(el, lastKm); return; }
+  if (!lastKm) { el.textContent = ''; el.className = 'km-warn'; return; }
 
   const fmt = lastKm.toLocaleString('fr-FR');
   if (km < lastKm) {
@@ -645,6 +659,7 @@ export function resetForm() {
   document.getElementById('fDate').value = n.getFullYear() + '-' + String(n.getMonth()+1).padStart(2,'0') + '-' + String(n.getDate()).padStart(2,'0');
   ['fKm', 'fLitres', 'fCout', 'fAutre'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   setPartiel(false);
+  onKmInput();
   onLitresInput();
   const fp = document.getElementById('fPrix'); fp.value = ''; fp.placeholder = FUEL_CONFIG[state.currentType].ph; fp.classList.remove('autofilled');
   document.getElementById('stationSel').value = '';
