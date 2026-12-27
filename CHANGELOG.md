@@ -4,6 +4,14 @@ Toutes les modifications notables de ce projet sont documentées ici.
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
+## [5.57.1.1] — 2026-12-27
+
+### Fixed
+- **Excel, frise Période en mode sombre** : la barre de défilement restait blanche, car Excel la dessine toujours dans cette couleur. Elle est maintenant retirée en mode sombre et revient en mode clair (`modFiltres.StyleTimelineBlue`).
+
+### Changed
+- **Module de synchro Excel allégé (X62)** : l'historique des versions en tête de `modSyncGS` passe dans `docs/HISTORIQUE-SYNC-VBA.md`. Le module descend de 536 à 493 lignes, sans changement de code.
+
 ## [5.57.1.0] — 2026-12-27
 
 ### Fixed

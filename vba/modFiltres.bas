@@ -730,7 +730,11 @@ End Sub
 ' X39 dispo C : chronologie en bleu (style natif bleu ; repli silencieux).
 Private Sub StyleTimelineBlue()
     On Error Resume Next
-    ThisWorkbook.SlicerCaches(TL_CACHE).Slicers(1).Style = modTableauPro.StyleChronologie(TL_STYLE)
+    With ThisWorkbook.SlicerCaches(TL_CACHE).Slicers(1)
+        .Style = modTableauPro.StyleChronologie(TL_STYLE)
+        ' Excel dessine cette barre en blanc quel que soit le style : retiree en mode sombre
+        .TimelineViewState.ShowHorizontalScrollbar = Not modTableauPro.ModeSombre()
+    End With
     On Error GoTo 0
 End Sub
 
