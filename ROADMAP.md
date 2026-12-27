@@ -60,10 +60,9 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 | # | Idée | Pourquoi |
 |---|---|---|
 | X65 | **Couleurs sémantiques préservées après `ChartStyle`** — appliquer un style de galerie (X64) **écrase le codage couleur métier** posé par les `Add*Chart` : E85 vert (`C_E85`), objectif orange pointillé (`C_OBJ`) sur gBudget/gCo2/gKitCumul, dépassement budget rouge (gBudgetYear), coût SP98 (gCoutKm), prix E85 sur axe secondaire (gScatterE85). Étendre `ApplyChartStyles` pour **réappliquer les couleurs porteuses de sens après le style** (comme déjà fait pour la tendance orange de gKitProj), afin de garder la lecture « vert = E85 / orange = objectif » tout en profitant du nouveau look. Repéré en réalisant X64 le 2026-07-03. | Le style choisi améliore l'esthétique mais fait perdre la sémantique couleur (l'utilisateur ne distingue plus la série « objectif » de la série « réalisé ») — à trancher selon la préférence esthétique vs lisibilité. |
-| X62 | **`modSyncGS` sous 500 lignes** — extraire le bandeau d'historique de versions (~74 l. de commentaires en tête de module) vers le CHANGELOG (ou un `.md` dédié), faisant passer `modSyncGS` de 521 → ~447 l. Aucune logique touchée (commentaires seuls) → risque COM quasi nul. | Achève la conformité « fichiers < 500 lignes » (CLAUDE.md) laissée en reliquat par X44 Phase 4 ; dernier module dashboard/sync encore au-dessus du seuil. | ~20 min |
 | C11 | **Cohérence `FuelKeyK` (KPI) pour E10/GPLc** — `modDashboardKPI.FuelKeyK` replie **E10 → SP95** et rend `GPL` (≠ `GPLc`), par design testé (`modTests` : `FuelKeyK E10 -> SP95`) — divergent de `FuelKey`/`FuelKeyP`/`statsFuelKey_` (qui distinguent E10 et rendent GPLc depuis C1). Aligner `FuelKeyK` (98→E10→95→GPLc), MAJ des tests, puis compléter `tbl_carburant` (E10/GPLc) → E10/GPLc classés correctement dans les **KPI** du dashboard. | Prérequis pour offrir E10/GPLc à la saisie (dropdown G1) sans les compter en SP95. Repéré en réalisant C1 le 2026-07-02. |
 
-> ℹ️ X44 (modularisation VBA, Phases 1→4) **terminé** → déplacé dans « Idées déjà implémentées » (v5.31.1.0 → v5.31.4.0). Reliquat sous-500 l. de `modSyncGS` suivi séparément par **X62**.
+> ℹ️ X44 (modularisation VBA, Phases 1→4) **terminé** → déplacé dans « Idées déjà implémentées » (v5.31.1.0 → v5.31.4.0). Reliquat sous-500 l. de `modSyncGS` livré par **X62** (v5.58.0.1).
 
 ### 🎯 Rentabilité du kit (fiabilité de la projection J11/J12)
 
@@ -109,13 +108,12 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 
 ---
 
-## 🏆 Top 3 recommandés en priorité
+## 🏆 Top 2 recommandés en priorité
 
 | Rang | Item | Effort | Bénéfice |
 |---|---|---|---|
 | 1 | **X65** — Couleurs sémantiques préservées après `ChartStyle` | ~1 h | Garde la lecture « vert = E85 / orange = objectif » du dashboard après application des styles de galerie (X64) — complète X64/X66 |
-| 2 | **X62** — `modSyncGS` sous 500 lignes | ~20 min | Quick win : achève la conformité « fichiers < 500 lignes » (dernier module au-dessus du seuil) |
-| 3 | **C11** — Cohérence `FuelKeyK` (KPI) pour E10/GPLc | ~1 h | Prérequis pour offrir E10/GPLc à la saisie sans les compter en SP95 dans les KPI |
+| 2 | **C11** — Cohérence `FuelKeyK` (KPI) pour E10/GPLc | ~1 h | Prérequis pour offrir E10/GPLc à la saisie sans les compter en SP95 dans les KPI |
 
 > Classement reconstruit le 2026-07-26 (clôture de la série rentabilité) : X67/X68/X69 (ex-Top 3) et X66 (ex-#5) **livrés** (v5.31.7.0 → v5.31.10.0) → retirés. Nouvelle priorité : C9 (auth durable) et X63 (anti-commit-fantôme) en tête, l'un et l'autre adressant des **douleurs récurrentes** vécues en session. Les items PWA (W85-W88) et « bilan Sheets dans l'app » (W83/W84) restent en attente juste sous le Top 5. **MAJ 2026-08-30 :** W83/W84 (bilan Sheets), W87 (modularisation `stats.js`) et W88 (raccourcis PWA) **livrés en v5.33.0.0** ; reste W86 (captures du manifest), W85 livré en v5.57.2.0.
 > ✅ S3/S4/S5 (suppression bidir., force resync, conflits par timestamp) implémentés en v4.8.0.0 — voir le tableau ci-dessous.
@@ -126,6 +124,7 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 
 | Version | Idée |
 |---|---|
+| v5.58.0.1 | **Frise Période en mode sombre et `modSyncGS` sous 500 lignes (X62)** — barre de défilement blanche retirée en mode sombre ; historique des versions du module déplacé dans `docs/HISTORIQUE-SYNC-VBA.md`. |
 | v5.58.0.0 | **Rappels d'entretien en notification (W128)** — la push du matin (S10) porte aussi les opérations proches ou dépassées, une annonce par étape ; calcul partagé app / script (`js/entretienCalcul.js` → `Entretien.gs`), activation par appareil avec notification d'essai. |
 | v5.57.3.1 | **Alerte sur le travail non enregistré dans git (X63)** — `scripts/check-travail-en-attente.mjs`, lancé au démarrage de session et en lecture seule : fichiers non commités, version changée sans commit, commits absents de GitHub, classeur figé. Blocage du commit sur graphify écarté. |
 | v5.57.3.0 | **Tests de la saisie d'un plein (W112)** — `tests/e2e.spec.js` réécrit : 14 scénarios de l'accueil à l'historique, contrôle des données envoyées, job CI `e2e` bloquant. Trois défauts trouvés et corrigés (prix du brouillon, historique après envoi différé, libellé du bouton de modification). |
