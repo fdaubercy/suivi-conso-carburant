@@ -6,14 +6,15 @@
        → queuePlein(payload)         : sauve dans localStorage
        → updateOfflineBadge()        : badge "N en attente" dans le header
      window 'online'  / SW message
-       → syncQueue()                 : envoie chaque entrée → GAS
+       → syncQueue()                 : complète les prix station, envoie chaque entrée → GAS
        → clearFromQueue(id)          : retire les succès
        → chargerHistorique()         : rafraîchit la liste
 ═══════════════════════════════════════════════════════════════════════ */
 
-import { GAS_URL, APP_TOKEN } from './config.js';
+import { GAS_URL, APP_TOKEN, FUEL_KEYS } from './config.js';
 import { showFeedback } from './ui.js';
 import { getIdToken, isAuthed, authEnabled, promptLogin, getUser, sessionExpiree } from './auth.js';
+import { getStationPricesAt } from './secteur.js';
 
 const QUEUE_KEY = 'suivi_e85_offline_queue';
 
@@ -22,6 +23,8 @@ const QUEUE_KEY = 'suivi_e85_offline_queue';
    verrouillage/déverrouillage mobile…), même juste après une sync réussie. */
 const VISIBILITY_RETRY_MIN_MS = 30_000;
 let _lastSyncAttemptTs = 0;
+
+const PRIX_STATION_MAX_MS = 15_000;   // W110 : au-delà, le plein part sans attendre les relevés
 
 /* ─── File d'attente (localStorage) ─────────────────────────────────── */
 
@@ -52,6 +55,27 @@ export function queuePlein(payload) {
 function clearFromQueue(id) {
   const queue = getQueue().filter(e => e.id !== id);
   localStorage.setItem(QUEUE_KEY, JSON.stringify(queue));
+}
+
+/** W110 — Prix station du plein, complétés par les relevés de la station à sa date.
+ *  Un carburant présent mais vide a été cherché à la saisie (station qui n'en vend pas) :
+ *  il reste vide. Best-effort : l'envoi du plein n'est jamais bloqué. */
+async function _completerPrixStation({ station, date, stationPrices }) {
+  const connus = stationPrices || {};
+  const absents = FUEL_KEYS.filter(k => !(k in connus));
+  if (!station || !date || !absents.length) return connus;
+  let minuteur;
+  try {
+    const releves = await Promise.race([
+      getStationPricesAt(station, date),
+      new Promise(r => { minuteur = setTimeout(r, PRIX_STATION_MAX_MS, {}); }),
+    ]);
+    return { ...connus, ...Object.fromEntries(absents.filter(k => releves[k] > 0).map(k => [k, releves[k]])) };
+  } catch {
+    return connus;
+  } finally {
+    clearTimeout(minuteur);
+  }
 }
 
 /* ─── Synchronisation ────────────────────────────────────────────────── */
@@ -95,10 +119,12 @@ export async function syncQueue({ manual = false } = {}) {
 
   for (const entry of aEnvoyer) {
     try {
+      const { payload } = entry;
+      if (payload.station) payload.stationPrices = await _completerPrixStation(payload);
       const idToken = getIdToken();   // U7 — token FRAIS (celui mis en file peut avoir expiré)
       const json = await fetch(GAS_URL, {
         method: 'POST', redirect: 'follow',
-        body: JSON.stringify({ ...entry.payload, token: APP_TOKEN, idToken }), // S6 + U7
+        body: JSON.stringify({ ...payload, token: APP_TOKEN, idToken }), // S6 + U7
       }).then(r => r.json());
 
       if (json.success) {

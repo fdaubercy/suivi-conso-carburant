@@ -16,6 +16,8 @@ vi.mock('../js/auth.js', () => ({
   sessionExpiree: () => A.expiree,
   promptLogin: (...args) => A.promptLogin(...args),
 }));
+const R = vi.hoisted(() => ({ getStationPricesAt: null }));
+vi.mock('../js/secteur.js', () => ({ getStationPricesAt: (...args) => R.getStationPricesAt(...args) }));
 
 import {
   getQueue, getPendingCount, queuePlein, syncQueue, updateOfflineBadge, updateOfflineRow, initOffline,
@@ -29,6 +31,7 @@ beforeEach(() => {
   localStorage.clear();
   A.enabled = false; A.authed = true; A.email = null; A.expiree = null;
   A.promptLogin = vi.fn();
+  R.getStationPricesAt = vi.fn(() => Promise.resolve({}));
   document.body.innerHTML = '<span id="offlineBadge" hidden></span><div id="offlineRow"></div>';
 });
 afterEach(() => { delete global.fetch; });
@@ -210,5 +213,59 @@ describe('file rattachée au compte et stockage saturé', () => {
     initOffline();
     window.dispatchEvent(new Event('online'));
     expect(A.promptLogin).toHaveBeenCalled();
+  });
+});
+
+describe('W110 — prix station complétés à l’envoi', () => {
+  const plein = { date: '2026-12-20', station: 'Leclerc - Douai', prix: '0.799', litres: '30' };
+  const envoye = () => JSON.parse(global.fetch.mock.calls[0][1].body);
+  beforeEach(() => {
+    global.fetch = vi.fn(() => Promise.resolve({ json: () => Promise.resolve({ success: true }) }));
+  });
+
+  it('ajoute les relevés de la station à la date du plein', async () => {
+    R.getStationPricesAt.mockResolvedValue({ E85: 0.789, SP98: 1.95 });
+    queuePlein({ ...plein, stationPrices: {} });
+    await syncQueue();
+    expect(R.getStationPricesAt).toHaveBeenCalledWith('Leclerc - Douai', '2026-12-20');
+    expect(envoye()).toMatchObject({ prix: '0.799', stationPrices: { E85: 0.789, SP98: 1.95 } });
+    expect(getPendingCount()).toBe(0);
+  });
+
+  it('garde les prix déjà connus', async () => {
+    R.getStationPricesAt.mockResolvedValue({ E85: 0.789, SP98: 1.95 });
+    queuePlein({ ...plein, stationPrices: { E85: '0.801' } });
+    await syncQueue();
+    expect(envoye().stationPrices).toEqual({ E85: '0.801', SP98: 1.95 });
+  });
+
+  it('ne cherche rien si la station a été lue à la saisie, même avec des prix vides', async () => {
+    const stationPrices = { E85: '0.801', SP98: '1.9', SP95: '', E10: '1.8', GAZOLE: '1.7', GPLC: '' };
+    queuePlein({ ...plein, stationPrices });
+    await syncQueue();
+    expect(R.getStationPricesAt).not.toHaveBeenCalled();
+    expect(envoye().stationPrices).toEqual(stationPrices);
+  });
+
+  it('envoie le plein tel quel si les relevés échouent', async () => {
+    R.getStationPricesAt.mockRejectedValue(new Error('panne'));
+    queuePlein({ ...plein, stationPrices: {} });
+    await syncQueue();
+    expect(envoye().stationPrices).toEqual({});
+    expect(getPendingCount()).toBe(0);
+  });
+
+  it('n’attend pas les relevés plus de 15 s', async () => {
+    vi.useFakeTimers();
+    try {
+      R.getStationPricesAt.mockReturnValue(new Promise(() => {}));
+      queuePlein({ ...plein, stationPrices: {} });
+      const fin = syncQueue();
+      await vi.advanceTimersByTimeAsync(15_000);
+      await fin;
+      expect(getPendingCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
