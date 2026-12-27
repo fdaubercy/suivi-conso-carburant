@@ -276,6 +276,9 @@ Private Sub ColorSeries(s As Series, idx As Long)
         c = ChoosePalette(idx)
     End If
 
+    ' Marqueurs AVANT les couleurs : poser leur style efface celles d'un graphique neuf
+    s.MarkerStyle = xlMarkerStyleCircle
+    s.MarkerSize = 5
     ' Remplissage (barres / aires / parts) ET trait (courbes)
     s.Format.fill.ForeColor.RGB = c
     s.Format.fill.visible = msoTrue
@@ -286,8 +289,6 @@ Private Sub ColorSeries(s As Series, idx As Long)
     ' Marqueurs de courbe
     s.MarkerForegroundColor = c
     s.MarkerBackgroundColor = cCarte
-    s.MarkerStyle = xlMarkerStyleCircle
-    s.MarkerSize = 5
     On Error GoTo 0
 End Sub
 
