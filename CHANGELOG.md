@@ -4,6 +4,16 @@ Toutes les modifications notables de ce projet sont documentées ici.
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
+## [5.57.2.0] — 2026-12-27
+
+### Changed
+- **Icônes de l'app installée (W85)** : le manifest déclare des PNG de 192 et 512 px, plus deux variantes « maskable » dont le motif reste entier quelle que soit la découpe d'Android. L'iPhone reçoit son propre PNG de 180 px, à la place d'un SVG.
+- **`icon.svg`** : la pompe et « E85 » sont maintenant des tracés. Le dessin ne dépend plus des polices de l'appareil et reste net à toutes les tailles.
+
+### Added
+- **`npm run icons`** (`scripts/generate-icons.mjs`) : régénère les cinq PNG depuis `icon.svg`.
+- **Test `tests/icones.test.js`** : vérifie que chaque icône déclarée existe à la taille annoncée.
+
 ## [5.57.1.0] — 2026-12-27
 
 ### Fixed
