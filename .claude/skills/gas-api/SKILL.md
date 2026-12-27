@@ -25,7 +25,11 @@ Complémentaire de `gas-sync.md` (éditeur web + clasp) — les deux approches s
 
 ## 1. Authentification OAuth
 
-### Token temporaire (1h) — OAuth Playground
+### Méthode normale : `gas-deploy.mjs`
+
+`node gas-deploy.mjs --check` obtient seul un accès à partir du `refresh_token` de `.claude/gas-config.json`. Les comptes de service ne sont pas acceptés par l'API Apps Script.
+
+### Dépannage : token temporaire (1h), OAuth Playground
 
 1. Aller sur https://developers.google.com/oauthplayground
 2. Sélectionner les scopes :
@@ -164,7 +168,7 @@ Fichier de référence : `.claude/gas-config.json`
 
 | Code | Cause | Solution |
 |------|-------|----------|
-| 401 | Token expiré ou invalide | Renouveler sur OAuth Playground |
+| 401 | Token expiré ou invalide | Relancer `node gas-deploy.mjs --check`, qui en obtient un nouveau |
 | 403 | Scopes insuffisants | Vérifier les 3 scopes requis |
 | 404 | scriptId ou deployId incorrect | Vérifier gas-config.json |
 | 400 | Body malformé | Pour PUT /content : vérifier que TOUS les fichiers sont inclus |
