@@ -168,6 +168,11 @@ pour récupérer **tous les prix disponibles** (E85, SP98, SP95, E10, Gazole, GP
 - Stratégie progressive : rayon 500 m → 2 km → 5 km → fallback GPS → code postal
 - **Cache API ODS (TTL 5 min)** : les résultats sont mis en cache par clé `(lat, lon, rayon)` dans une `Map`. Aucun appel réseau redondant lors du changement de type de carburant — la réponse est réutilisée immédiatement depuis la mémoire.
 
+### Rappels d'entretien (W123)
+- **Réglages, bloc Entretien** : intervalle en kilomètres, en mois ou les deux, pour chaque opération et chaque véhicule. L'app ne fournit aucun intervalle : reprendre ceux du carnet d'entretien.
+- **Dernière fois** lue dans les dépenses dont l'intitulé contient le nom de l'opération. Le kilométrage est estimé entre les deux pleins voisins, ou corrigé à la main.
+- **Rappel** sur l'accueil et pastille sur l'onglet Réglages quand l'échéance approche ou est passée. Le kilométrage actuel est celui du dernier plein.
+
 ### Prix d'équilibre de l'E85 (W117)
 Sous le choix du carburant, l'écran Saisie affiche **« E85 rentable jusqu'à X €/L »** : prix du carburant de référence ÷ (1 + surconso du véhicule). Avec un diesel en référence, le rapport des deux consos mesurées remplace la surconso.
 - Le prix comparé est celui de la station, ou celui tapé dans le champ Prix. À moins de 0,03 €/L de l'équilibre, les deux carburants sont dits équivalents.
@@ -430,6 +435,8 @@ suivi-conso-carburant/
 │   ├── conso.js                     # W111 LE calcul de conso (plein à plein) ; source de Conso.gs
 │   ├── statsParams.js               # W87 réglages localStorage + helpers de calcul partagés (feuille du graphe de deps)
 │   ├── statsCharts.js               # W87 jauges/tuiles/graphes CO₂/budget/rentabilité (W40/W51/W55/W89) + calcul rapport mensuel
+│   ├── entretien.js                 # W123 échéances d'entretien (km, mois), rangées dans `conversion_veh`
+│   ├── entretienUI.js               # W123 bloc Entretien des Réglages et rappels de l'accueil
 │   ├── couverture.js                # W115 économie E85 face à tous les frais du véhicule (conversion + dépenses courantes)
 │   ├── derive.js                    # W120 alerte de consommation anormale (seuils, encart, masquage)
 │   ├── projectionRenta.js           # W94 date de rentabilité au rythme moyen / N derniers pleins E85 (= Excel J11/L11/J12)

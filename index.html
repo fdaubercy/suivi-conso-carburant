@@ -100,6 +100,8 @@
 <section class="view" id="view-accueil" data-view="accueil">
   <!-- U5 — tuile « reprendre » : dernière vue consultée + résumé du dernier plein (rempli par main.js) -->
   <button class="home-resume" id="homeResume" type="button" hidden></button>
+  <!-- W123 : entretiens proches ou dépassés (entretienUI.js) -->
+  <div id="homeEntretien" hidden></div>
   <div class="home-shortcuts">
     <button class="home-shortcut" type="button" data-shortcut="nouveau">
       <span class="hs-ico">➕</span><span class="hs-txt">Nouveau plein</span>
@@ -521,6 +523,20 @@
       </details>
     </div>
     <p class="notif-sub" style="margin-top:6px">Seules les catégories « Kit » et « Entretien E85 » sont déduites de l'économie E85. Pour reclasser une dépense, changez sa catégorie dans la liste.</p>
+  </div>
+</div>
+
+<!-- ─── Entretien : rappels au kilométrage (W123) ─── -->
+<div class="card collapsible" data-collapse="entretien" id="entretienCard">
+  <p class="section-title">🔧 Entretien</p>
+  <div class="param-group">
+    <p class="notif-label" style="margin:0 0 2px">Véhicule : <span id="entretienVehLabel" class="depenses-veh"></span></p>
+    <ul id="entretienList" class="depenses-list"></ul>
+    <div id="entretienAdd" class="entretien-champs">
+      <input type="text" id="entretienNom" class="seuil-input" placeholder="Autre opération (ex. chaîne)" aria-label="Nom de l'opération à suivre" maxlength="40">
+      <button type="button" id="entretienAddBtn" class="submit-btn depense-add-btn">Ajouter</button>
+    </div>
+    <p class="notif-sub" style="margin-top:6px">Les intervalles sont les vôtres : reprenez ceux du carnet d'entretien de votre véhicule. La dernière fois est lue dans les dépenses dont l'intitulé contient le nom de l'opération : « Révision + vidange » compte pour les deux. Le kilométrage actuel est celui du dernier plein.</p>
   </div>
 </div>
 
