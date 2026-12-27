@@ -4,6 +4,15 @@ Toutes les modifications notables de ce projet sont documentées ici.
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
+## [5.48.1.0] — 2026-12-27
+
+### Fixed
+- **Kilométrage estimé (W126)** : il n'est plus inscrit dans le champ « Km compteur » comme une vraie saisie. Il apparaît en texte grisé, avec le kilométrage du dernier plein sous le champ, et suit le véhicule choisi. Enregistrer sans taper le compteur est refusé. Sur téléphone, le champ prend toute la largeur : le bouton « Dicter » n'en laissait voir que deux chiffres.
+- **Carte Stats après 6 mois sans plein** : elle reste affichée, rentabilité, CO₂ et prix compris. Le coût aux 100 km prend alors le dernier prix payé. Une date de rentabilité déjà passée laisse place au kilométrage visé.
+- **Périodes affichées** : chaque chiffre porte la sienne (tous les pleins, 6 derniers mois, depuis le début). « 6 derniers mois » coiffait aussi des chiffres calculés sur tout l'historique.
+- **Actions d'un plein à la souris et au clavier** : modifier, partager et supprimer sont visibles sur ordinateur et atteignables avec Tab. Il fallait un balayage tactile.
+- **Contraste** : textes verts, ambre, rouges et bleus assombris en thème clair (`--green-text`, `--amber-text`, `--red-text`, `--blue-text`).
+
 ## [5.48.0.0] — 2026-12-27
 
 ### Added

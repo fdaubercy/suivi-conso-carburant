@@ -3,7 +3,7 @@
  * Tests — W94 : projection de la date de rentabilité alignée sur l'Excel (J11/L11/J12),
  * N derniers pleins E85 (`proj_nb_recents`) + rendu dans la jauge de rentabilité.
  */
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { computeProjectionRenta, getProjNbRecents } from '../js/projectionRenta.js';
 import { buildRentaBar } from '../js/statsCharts.js';
 import { PROJ_NB_RECENTS_KEY } from '../js/config.js';
@@ -82,6 +82,9 @@ describe('computeProjectionRenta (formules Excel R4…S12, J11, J12)', () => {
 
 describe('buildRentaBar — affichage de la projection W94', () => {
   const s = { coutTotalConversion: 160, econBrute: 60, econNette: -100, e85SpanMonths: 1 };
+  // W126 : une date projetée déjà passée n'est plus affichée → horloge figée avant elle.
+  beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date('2026-03-15T12:00:00')); });
+  afterEach(() => vi.useRealTimers());
 
   it('affiche la date médiane ± marge, le N utilisé et le km cible', () => {
     const projection = computeProjectionRenta(recs, { ...base, n: 2 });

@@ -19,9 +19,9 @@ import { onAutreInput, setRadius } from './recherche.js';
 import { onStationChange, onKmInput, submitForm, checkDuplicate, saveDraft, restoreDraft, initVoiceKm, beginEditPlein, cancelEditPlein, onLitresInput, proposerCarburant } from './formulaire.js';
 import { chargerStations, mergeHistoryStations } from './stations.js';
 import { initTheme, toggleTheme } from './theme.js';
-import { chargerHistorique, dupliquerDernier, voirTout, exportHistoriqueCSV, exportHistoriqueAllCSV, initCsvSepSetting, initHistoireFilters, initHistoireShare, initHistoireDelete, initHistoireEdit, getRecordByKey, getMaxKmForVehicule, getAllRecords, rerenderHistorique, renderFullHistory, setEcoProvider } from './historique.js';
+import { chargerHistorique, dupliquerDernier, voirTout, exportHistoriqueCSV, exportHistoriqueAllCSV, initCsvSepSetting, initHistoireFilters, initHistoireShare, initHistoireDelete, initHistoireEdit, getRecordByKey, getAllRecords, rerenderHistorique, renderFullHistory, setEcoProvider } from './historique.js';
 import { computeEcoByFill } from './statsParams.js';
-import { renderStats, getNextKmPrediction, initBilanSheet } from './stats.js';
+import { renderStats, initBilanSheet } from './stats.js';
 import { initSparkToggles, initKitSetting, initRentabiliteSettings, initBudgetSetting, initCo2ObjectifSetting, initRapport, refreshConversionInputs, initFiche } from './statsSettings.js';
 import { syncDepenses, getAllDepenses } from './depenses.js';
 import { initDepensesUI, renderDepenses } from './depensesUI.js';
@@ -92,7 +92,7 @@ setTimeout(() => {
   }
 }, 800);
 
-/* ─── W35 — Pré-remplir km dès que l'historique est chargé (données disponibles) ─── */
+/* ─── W35 — Suggérer le km dès que l'historique est chargé (données disponibles) ─── */
 if (persoAllowed()) chargerHistorique().then(() => {
   // Fusionne les stations vues dans l'historique avec la liste curée (GS)
   mergeHistoryStations(getAllRecords().map(r => r['Station essence']));
@@ -119,14 +119,7 @@ if (persoAllowed()) chargerHistorique().then(() => {
     refreshBadges();        // W45 — pastille Carte (meilleur prix secteur du jour)
   });
 
-  const fKm = document.getElementById('fKm');
-  if (!fKm) return;
-  const lastKm = getMaxKmForVehicule(state.currentVehiculeNom);
-  if (lastKm) fKm.placeholder = '≥ ' + lastKm.toLocaleString('fr-FR') + ' km';
-  if (!fKm.value) {
-    const predicted = getNextKmPrediction();
-    if (predicted) { fKm.value = predicted; onKmInput(); }
-  }
+  onKmInput();   // W126 : kilométrage estimé proposé en texte grisé, jamais saisi d'office
 });
 
 /* ─── Scanner ticket de caisse (W17) ─── */
@@ -411,6 +404,7 @@ function refreshAfterPlein() {
     renderHomeResume();
     renderStats();
     updateRentabilite();
+    onKmInput();   // W126 : suggestion recalculée avec le nouveau plein
     // Prix secteur : ré-enrichit l'historique (écart payé/secteur) et la sparkline.
     loadSectorPrices().then(() => {
       renderSectorBestCard();
