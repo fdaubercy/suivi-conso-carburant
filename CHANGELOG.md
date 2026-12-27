@@ -4,10 +4,19 @@ Toutes les modifications notables de ce projet sont documentées ici.
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
-## [5.53.0.0] — 2026-12-27
+## [5.55.0.0] — 2026-12-27
 
 ### Added
 - **Autonomie et mélange dans le réservoir (W122)** : l'accueil affiche le kilométrage au compteur avant lequel refaire le plein et la part d'E85 dans le réservoir. En dépliant la tuile, on tape le compteur actuel pour lire les kilomètres restants. L'estimation est volontairement basse : consommation majorée d'après les pleins récents, 10 % du réservoir jamais comptés. Rien n'est affirmé après un plein partiel sans kilométrage. Il faut la taille du réservoir dans la fiche du véhicule. App seule : aucun redéploiement du script Google.
+
+## [5.53.0.0] — 2026-12-27
+
+### Added
+- **Annuler la suppression d'un plein (W127)** : le plein quitte la liste tout de suite et un bandeau « Annuler » reste 10 secondes au-dessus des onglets. L'ordre de suppression ne part au Google Sheet qu'à la fin de ce délai : annuler ne touche ni au Sheet ni à Excel. App fermée avant la fin du délai : la suppression est envoyée à la fermeture, puis confirmée à l'ouverture suivante. App seule, aucun redéploiement du script Google.
+
+### Changed
+- **Suppression refusée ou hors ligne** : le plein revient dans la liste avec un message, au lieu d'y rester sans changement.
+- **Statistiques après une suppression** : elles se recalculent tout de suite, sans attendre le prochain chargement.
 
 ## [5.52.0.0] — 2026-12-27
 

@@ -272,6 +272,8 @@ Chaque ligne d'historique (10 derniers **et** historique complet) est **éditabl
 
 **Prix d'origine conservés (W108)** : ouvrir ou corriger un plein ne change ni le prix payé, ni le montant, ni les prix station enregistrés. Si la date ou la station est corrigée, les prix station viennent des relevés de cette station à cette date (7 jours d'écart au plus) ; sans relevé, ceux d'origine restent.
 
+**Annuler une suppression (W127)** : après 🗑️, le bandeau « Annuler » reste 10 secondes. Le Google Sheet et Excel ne sont prévenus qu'à la fin de ce délai (`js/suppression.js`).
+
 ### 📤 Web Share API (W26)
 Bouton **📤** sur chaque entrée de l'historique (recent et complet) → partage les détails d'un plein via le menu natif iOS/Android (WhatsApp, SMS, mail…).
 Texte partagé : `<type> · <litres> L à <prix> €/L — <station> (<date>)`.
@@ -447,6 +449,7 @@ suivi-conso-carburant/
 │   ├── couverture.js                # W115 économie E85 face à tous les frais du véhicule (conversion + dépenses courantes)
 │   ├── simulateur.js                # W124 simulateur de date de rentabilité (prix de l'E85, km par an)
 │   ├── derive.js                    # W120 alerte de consommation anormale (seuils, encart, masquage)
+│   ├── suppression.js               # W127 suppressions de pleins en attente d'envoi, bandeau « Annuler »
 │   ├── projectionRenta.js           # W94 date de rentabilité au rythme moyen / N derniers pleins E85 (= Excel J11/L11/J12)
 │   ├── statsSparkline.js            # W87 sparkline prix multi-carburant W28+W34 (W64/D2) + prédiction W33 + getNextKmPrediction W35
 │   ├── statsSettings.js             # W87 câblage des champs de réglages (init* : kit, rentabilité, budget, objectif CO₂)

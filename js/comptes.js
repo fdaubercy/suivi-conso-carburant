@@ -14,7 +14,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 import {
   VEHICULES_KEY, LAST_VEHICULE_KEY, VEHICULES_META_KEY, VEHICULES_SYNC_KEY,
-  HIST_CACHE_KEY, HIST_SINCE_KEY, DRAFT_KEY, STATS_CACHE_KEY, HIST_SEEN_KEY, DERIVE_VU_KEY,
+  HIST_CACHE_KEY, HIST_SINCE_KEY, SUPPR_ATTENTE_KEY, DRAFT_KEY, STATS_CACHE_KEY, HIST_SEEN_KEY, DERIVE_VU_KEY,
   KIT_PRIX_KEY, BUDGET_KEY, CO2_OBJECTIF_KEY, SURCONSO_KEY, PARAMS_META_KEY,
   COUT_POSE_KEY, COUT_CARTEGRISE_KEY, COUT_ENTRETIEN_KEY, SURCOUT_ASSURANCE_KEY, AIDE_DEDUITE_KEY,
   CARBURANT_REF_KEY, ECART_REF_KEY, PROJ_NB_RECENTS_KEY, CONSO_DIESEL_REF_KEY, VEHICULE_DIESEL_REF_KEY,
@@ -34,7 +34,7 @@ export const CLES_COMPTE = [
   'notif_e85_enabled', 'notif_e85_seuil',   // ancien schéma, relu par notifications.js
 ];
 /** Caches rechargés depuis le serveur : effacés, jamais rangés. */
-export const CLES_CACHE = [HIST_CACHE_KEY, HIST_SINCE_KEY, STATS_CACHE_KEY];
+export const CLES_CACHE = [HIST_CACHE_KEY, HIST_SINCE_KEY, SUPPR_ATTENTE_KEY, STATS_CACHE_KEY];
 
 const _norm = email => String(email || '').trim().toLowerCase();
 
