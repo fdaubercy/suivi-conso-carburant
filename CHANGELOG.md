@@ -4,10 +4,21 @@ Toutes les modifications notables de ce projet sont documentées ici.
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
-## [5.56.0.0] — 2026-12-27
+## [5.57.0.0] — 2026-12-27
 
 ### Added
 - **Prix station des pleins saisis hors ligne (W110)** : à l'envoi de la file d'attente, les prix station absents (SP98 compris) sont pris dans les relevés de cette station, le jour du plein ou au plus 7 jours avant. Le prix payé et les prix déjà connus ne changent pas. Sans relevé pour la station, ou si les relevés ne répondent pas en 15 secondes, le plein part comme avant. App seule : aucun redéploiement du script Google, pleins déjà envoyés inchangés.
+
+## [5.56.0.0] — 2026-12-27
+
+### Added
+- **Consommation été / hiver (W121)** : nouvelle carte dans Stats, par véhicule et par carburant. Elle compare les L/100 km de novembre à mars à ceux du reste de l'année et donne l'écart en pourcentage et en litres. Un écart qui reste dans la variation normale d'un plein à l'autre est signalé comme non concluant. Il faut 3 mesures dans chaque saison avec le même carburant ; sinon la carte dit combien de pleins manquent. App seule : aucun redéploiement du script Google.
+
+## [5.55.1.0] — 2026-12-27
+
+### Fixed
+- **Suppression de compte complète (X73)** : le journal des dépenses (`Depenses_journal`) gardait l'email et le détail des dépenses du compte supprimé. Ses lignes sont maintenant effacées avec le reste, sans toucher à celles des autres comptes. Hors suppression de compte, le journal reste en ajout seul. **Redéploiement du script Google nécessaire.**
+- **Échec signalé** : si les dépenses ou leur journal n'ont pas pu être effacés, l'app l'indique et la suppression peut être relancée. Le script annonçait un succès dans tous les cas. La purge attend aussi la fin d'une synchronisation en cours.
 
 ## [5.55.0.0] — 2026-12-27
 

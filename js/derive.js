@@ -27,7 +27,8 @@ function _mediane(vals) {
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
 
-const _froid = t => [10, 11, 0, 1, 2].includes(new Date(t).getMonth());   // novembre à mars
+/** Novembre à mars : l'hiver de l'alerte (W120) et de la comparaison été / hiver (W121). */
+export const estHiver = t => [10, 11, 0, 1, 2].includes(new Date(t).getMonth());
 
 /** Même période de l'année, un an plus tôt (± 45 jours). */
 const _memeSaison = (t, fin) => Math.abs(fin - t - 365 * JOUR_MS) <= SAISON_JOURS * JOUR_MS;
@@ -59,8 +60,8 @@ export function computeDerive(mesures) {
   const conso    = consoTotaux(recents).conso;
   const hausse   = conso / habitude - 1;
   // Le froid augmente la conso : sans hiver de comparaison, on demande un écart plus net.
-  const compareHiver = memeSaison || ref.filter(m => _froid(m.t)).length * 2 >= ref.length;
-  const seuil = DERIVE_SEUIL + (_froid(dernierT) && !compareHiver ? DERIVE_MARGE_FROID : 0);
+  const compareHiver = memeSaison || ref.filter(m => estHiver(m.t)).length * 2 >= ref.length;
+  const seuil = DERIVE_SEUIL + (estHiver(dernierT) && !compareHiver ? DERIVE_MARGE_FROID : 0);
   if (hausse < seuil) return null;
   if (recents.some(m => m.conso < habitude * (1 + HAUSSE_MIN_PAR_PLEIN))) return null;
   return { veh, carburant, conso, habitude, hausse, nb: recents.length, dernierT, memeSaison };

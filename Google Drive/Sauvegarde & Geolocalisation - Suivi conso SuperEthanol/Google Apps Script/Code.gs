@@ -845,13 +845,33 @@ function handleUpdatePlein(ss, payload, email) {
 // ─────────────────────────────────────────────────────────────
 //  U7 — handleDeleteAccount (RGPD)
 //  Supprime DÉFINITIVEMENT toutes les données du compte `email` :
-//  pleins (_ImportGS), paramètres (Parametres) et abonnements push (_PushSubs).
+//  pleins (_ImportGS), paramètres (Parametres), abonnements push (_PushSubs),
+//  dépenses (Depenses) et leur journal (Depenses_journal, X73).
+//  Sous verrou : une synchro simultanée ne peut ni décaler les lignes ni réécrire
+//  le journal. Dépenses ou journal non purgés → success:false (relance sans risque).
 //  ⚠️ Appelée UNIQUEMENT avec un email issu d'un idToken vérifié (jamais le
 //  repli propriétaire), afin qu'un appel anonyme ne puisse pas purger de données.
 // ─────────────────────────────────────────────────────────────
 function handleDeleteAccount(ss, email) {
   if (!email) return unauthorizedResponse_();
-  var deleted = { pleins: 0, params: 0, push: 0, depenses: 0 };
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(10000);
+  } catch (lockErr) {
+    return jsonResponse({ success: false, error: 'Serveur occupé, réessayez dans un instant' });
+  }
+  try {
+    return purgerCompte_(ss, email);
+  } finally {
+    SpreadsheetApp.flush();
+    lock.releaseLock();
+  }
+}
+
+// Purge proprement dite : appelée par handleDeleteAccount SEULE, sous verrou.
+function purgerCompte_(ss, email) {
+  var deleted = { pleins: 0, params: 0, push: 0, depenses: 0, journal: 0 };
+  var echec   = false;
 
   // 1. Pleins — suppression physique des lignes du compte.
   var sheet = getOrCreateSheet(ss);
@@ -885,11 +905,23 @@ function handleDeleteAccount(ss, email) {
     for (var m = dData.length - 1; m >= 1; m--) {
       if (_rowBelongsTo_(dData[m][IDX_DEP_EMAIL], email)) { dSheet.deleteRow(m + 1); deleted.depenses++; }
     }
-  } catch (e2) { Logger.log('deleteAccount depenses cleanup: ' + e2.message); }
+  } catch (e2) { echec = true; Logger.log('deleteAccount depenses cleanup: ' + e2.message); }
+
+  // 5. X73 — journal des dépenses (email + détail avant/après) : seul cas où il perd des lignes.
+  try {
+    var jSheet = ss.getSheetByName(DEP_JOURNAL_SHEET);
+    var jData  = jSheet ? jSheet.getDataRange().getValues() : [];
+    for (var n = jData.length - 1; n >= 1; n--) {
+      if (_rowBelongsTo_(jData[n][IDX_DEP_JOURNAL_EMAIL], email)) { jSheet.deleteRow(n + 1); deleted.journal++; }
+    }
+  } catch (e3) { echec = true; Logger.log('deleteAccount journal cleanup: ' + e3.message); }
 
   Logger.log('🗑️ deleteAccount(' + email + ') — ' +
     deleted.pleins + ' pleins, ' + deleted.params + ' params, ' + deleted.push + ' push, ' +
-    deleted.depenses + ' depenses.');
+    deleted.depenses + ' depenses, ' + deleted.journal + ' lignes de journal.');
+  if (echec) {
+    return jsonResponse({ success: false, deleted: deleted, error: 'suppression incomplète, réessayez' });
+  }
   return jsonResponse({ success: true, deleted: deleted });
 }
 

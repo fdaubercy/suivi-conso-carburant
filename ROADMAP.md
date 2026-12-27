@@ -20,7 +20,6 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 | W85 | **Icônes PWA raster PNG (192/512 + maskable)** — `public/manifest.json` ne référence que `icons/icon.svg` (`sizes:"any"`). Ajouter des PNG rasterisés 192×192 et 512×512 (dont une variante `purpose:"maskable"` avec zone de sécurité) générés depuis le SVG. | iOS (écran d'accueil/splash), anciens Android et le splash Windows privilégient un raster PNG dimensionné : meilleure qualité d'icône installée et d'écran de démarrage, moins de flou. | ~45 min |
 | W86 | **`screenshots` dans le manifest** — ajouter le tableau `screenshots` (captures mobile + `form_factor:"wide"` desktop) au manifest. | Chrome (Android + desktop) affiche ces captures dans l'invite d'installation → fiche d'install plus riche et plus incitative. | ~30 min |
 | W112 | **Remettre en service `tests/e2e.spec.js`** — les 5 scénarios échouent sans rapport avec le code testé : ils attendent le formulaire dès l'ouverture (l'app s'ouvre sur l'accueil) et une version « v2 ». Absents de la CI. | Le parcours de saisie complet n'est vérifié par aucun test automatique. | ~1 h |
-| W121 | **Comparaison été / hiver.** | La conso à l'E85 monte par temps froid. | à chiffrer |
 
 > ℹ️ W83/W84/W87/W88 **livrés en v5.33.0.0** → « Idées déjà implémentées ». Reste W85/W86 (assets PWA).
 
@@ -102,7 +101,7 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 
 | # | Idée | Pourquoi |
 |---|---|---|
-| X73 | **Purge RGPD du journal des dépenses** — `handleDeleteAccount` efface les lignes `Depenses` du compte mais pas `Depenses_journal` (append-only par conception, v5.36). Ajouter la purge des lignes du compte au seul cas de la suppression de compte (et l'inscrire dans la liste blanche de `tests/gasGarde.test.js`). | Le journal contient l'email et le détail des dépenses : la suppression de compte doit être complète. |
+| X77 | **Photos de tickets à la suppression de compte** — `purgerCompte_` efface les lignes des pleins (dont l'URL en colonne P), mais les photos restent dans le dossier Drive « Suivi E85 - Tickets », lisibles par toute personne qui a le lien. Mettre à la corbeille les fichiers des pleins du compte avant d'effacer ses lignes. | La suppression de compte annonce l'effacement de toutes les données. |
 
 ### 📋 Onglets Google Sheets
 
@@ -131,7 +130,9 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 
 | Version | Idée |
 |---|---|
-| v5.56.0.0 | **Prix station des pleins saisis hors ligne (W110)** — à l'envoi de la file, prix absents complétés par les relevés de la station à la date du plein, 7 jours d'écart au plus (`js/offline.js`). |
+| v5.57.0.0 | **Prix station des pleins saisis hors ligne (W110)** — à l'envoi de la file, prix absents complétés par les relevés de la station à la date du plein, 7 jours d'écart au plus (`js/offline.js`). |
+| v5.56.0.0 | **Consommation été / hiver (W121)** — `js/saison.js` : carte des Stats, L/100 km de novembre à mars face au reste de l'année, par véhicule et à carburant égal ; écart dit concluant seulement au-delà de la marge à 90 % de W119. |
+| v5.55.1.0 | **Suppression de compte complète (X73)** — `purgerCompte_` efface aussi les lignes du compte dans `Depenses_journal`, sous verrou, et signale un échec au lieu d'annoncer un succès. |
 | v5.55.0.0 | **Autonomie et mélange estimé dans le réservoir (W122)** — tuile de l'accueil : compteur avant lequel refaire le plein, km restants d'après le compteur saisi, part d'E85 suivie de plein en plein (`js/reservoir.js`, `js/reservoirUI.js`). |
 | v5.54.0.0 | **Indice de confiance sur les chiffres (W119)** — `js/fiabilite.js` : fourchette à 90 % de l'économie nette et niveau faible, moyen ou élevé, selon le nombre de mesures SP98 et E85, leur dispersion et les prix manquants. |
 | v5.53.0.0 | **Annuler la suppression d'un plein (W127)** — bandeau « Annuler » de 10 s ; l'ordre `deletePlein` n'est envoyé qu'ensuite, sans changement du script Google ni d'Excel (`js/suppression.js`, `js/historique.js`). |
