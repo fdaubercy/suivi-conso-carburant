@@ -3,7 +3,7 @@ import { FUEL_CONFIG, FUEL_KEYS, GAS_URL, APP_TOKEN, DRAFT_KEY, CLIENT_ID_KEY } 
 import { state } from './state.js';
 import { setAutreStatus, hideCpSearch, setSubmitState, showFeedback, computeTriplet, clearFieldWarnings, deverrouillerScan } from './ui.js';
 import { _buildTypeToggle, _updateHeaderBadges, setType } from './carburant.js';
-import { fetchPricesNearUser, fetchPricesAtCoords, fetchNearestE85Price, fetchStationPricesSilent, evalRentabiliteE85 } from './prix.js';
+import { fetchPricesNearUser, fetchPricesAtCoords, fetchNearestE85Price, fetchStationPricesSilent } from './prix.js';
 import { cancelOsmEnrich } from './osm.js';
 import { getStationCoords } from './stationsmap.js';
 import { syncStationSiNouvelle } from './stations.js';
@@ -211,7 +211,7 @@ export function onStationChange() {
   }
   if (sel.value && !isManual && !state._edition) {
     state._stationPrices = {}; _buildTypeToggle({}); _updateHeaderBadges();
-    evalRentabiliteE85();
+    updateRentabilite();
     // P4 — prix À LA STATION choisie (coords mémorisées) plutôt qu'autour du GPS courant :
     // garantit que les prix tous-carburants (colonnes I→N) sont relevés pour la bonne station,
     // y compris lors d'une duplication du dernier plein faite à distance de la station.
@@ -654,7 +654,6 @@ export function resetForm() {
   document.getElementById('s98Status').textContent = '';
   setAutreStatus('', ''); hideCpSearch();
   state._stationPrices = {}; _buildTypeToggle({}); _updateHeaderBadges();
-  evalRentabiliteE85();
   updateRentabilite();
 
   // W9 — effacer la photo du ticket

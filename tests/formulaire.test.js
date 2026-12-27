@@ -19,7 +19,7 @@ vi.mock('../js/carburant.js', () => ({ _buildTypeToggle: vi.fn(), _updateHeaderB
 vi.mock('../js/prix.js', () => ({
   fetchPricesNearUser: vi.fn(), fetchPricesAtCoords: vi.fn(),
   fetchNearestE85Price: vi.fn(() => Promise.resolve(null)),
-  fetchStationPricesSilent: vi.fn(() => Promise.resolve({})), evalRentabiliteE85: vi.fn(),
+  fetchStationPricesSilent: vi.fn(() => Promise.resolve({})),
 }));
 vi.mock('../js/osm.js', () => ({ cancelOsmEnrich: vi.fn() }));
 vi.mock('../js/stationsmap.js', () => ({ getStationCoords: vi.fn(() => null) }));

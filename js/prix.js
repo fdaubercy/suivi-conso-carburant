@@ -1,11 +1,12 @@
 /* ─── API prix carburants ─── */
-import { FUEL_CONFIG, FUEL_KEYS, FUEL_SELECT, FUEL_ANY, E85_RENTABLE_RATIO } from './config.js';
+import { FUEL_CONFIG, FUEL_KEYS, FUEL_SELECT, FUEL_ANY } from './config.js';
 import { state } from './state.js';
 import { haversine, odsUrl } from './utils.js';
 import { setS98Status, showCpSearch, hideCpSearch, setFieldPrice, computeTriplet } from './ui.js';
 import { _buildTypeToggle, _updateHeaderBadges } from './carburant.js';
 import { checkPrixAlert, ALERT_FUELS } from './notifications.js';
 import { applyHistPriceToForm } from './secteur.js';
+import { updateRentabilite } from './rentabilite.js';
 
 /* ─── Cache requêtes ODS (clé lat,lon,rayon — TTL 5 min) ─── */
 const _odsCache = new Map();
@@ -20,35 +21,6 @@ function _cget(lat, lon, r) {
 }
 function _cset(lat, lon, r, d) { _odsCache.set(_ck(lat, lon, r), { data: d, exp: Date.now() + _ODS_TTL }); }
 
-/** Évalue la rentabilité E85 vs SP98 à partir des prix station chargés. */
-export function evalRentabiliteE85() {
-  const el = document.getElementById('rentaBadge');
-  if (!el) return;
-
-  const e85  = parseFloat(state._stationPrices?.E85);
-  const sp98 = parseFloat(state._stationPrices?.SP98);
-
-  if (!isFinite(e85) || !isFinite(sp98) || e85 <= 0 || sp98 <= 0) {
-    el.className = 'renta-badge hidden';
-    el.textContent = '';
-    return;
-  }
-
-  const ratio  = e85 / sp98;
-  const seuil  = E85_RENTABLE_RATIO;
-  const pct    = Math.round(ratio * 100);
-  const pctSeuil = Math.round(seuil * 100);
-
-  if (ratio < seuil) {
-    el.textContent = `✓ E85 rentable — ${pct}% du SP98 (seuil ${pctSeuil}%)`;
-    el.className   = 'renta-badge ok';
-  } else {
-    el.textContent = `⚠ E85 peu rentable — ${pct}% du SP98 (seuil ${pctSeuil}%)`;
-    el.className   = 'renta-badge warn';
-  }
-}
-import { updateRentabilite } from './rentabilite.js';
-
 /** Parse tous les prix d'un résultat API, met à jour l'état et l'UI. */
 export function applyPricesResult(data) {
   if (state._edition) return;   // modification d'un plein : le prix payé ne bouge pas
@@ -61,7 +33,6 @@ export function applyPricesResult(data) {
 
   _buildTypeToggle(state._stationPrices);
   _updateHeaderBadges();
-  evalRentabiliteE85();
 
   const cfg = FUEL_CONFIG[state.currentType];
   setFieldPrice('fPrix', state._stationPrices[state.currentType] || null, cfg.ph);
