@@ -4,6 +4,11 @@ Toutes les modifications notables de ce projet sont documentées ici.
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
+## [5.57.0.0] — 2026-12-27
+
+### Added
+- **Prix station des pleins saisis hors ligne (W110)** : à l'envoi de la file d'attente, les prix station absents (SP98 compris) sont pris dans les relevés de cette station, le jour du plein ou au plus 7 jours avant. Le prix payé et les prix déjà connus ne changent pas. Sans relevé pour la station, ou si les relevés ne répondent pas en 15 secondes, le plein part comme avant. App seule : aucun redéploiement du script Google, pleins déjà envoyés inchangés.
+
 ## [5.56.0.0] — 2026-12-27
 
 ### Added
