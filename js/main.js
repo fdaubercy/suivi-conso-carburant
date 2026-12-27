@@ -25,6 +25,7 @@ import { renderStats, initBilanSheet } from './stats.js';
 import { initSparkToggles, initKitSetting, initRentabiliteSettings, initBudgetSetting, initCo2ObjectifSetting, initRapport, refreshConversionInputs, initFiche } from './statsSettings.js';
 import { syncDepenses, getAllDepenses } from './depenses.js';
 import { initDepensesUI, renderDepenses } from './depensesUI.js';
+import { initEntretienUI, renderEntretiens, renderRappelsEntretien } from './entretienUI.js';
 import { reconcilierVehicules } from './vehiculesSync.js';
 import { initComparatifExport } from './comparatif.js';
 import { prewarmServerStats, getServerStats } from './statsApi.js';
@@ -69,6 +70,14 @@ function syncVehicules(serveur) {
 }
 window.addEventListener('vehicules-modifies', () => syncVehicules());
 
+/* W123 : rappels d'entretien (dépendent des pleins, des dépenses et des réglages). */
+function refreshEntretien() {
+  renderEntretiens();
+  renderRappelsEntretien();
+  refreshBadges();
+}
+window.addEventListener('depenses-modifiees', refreshEntretien);
+
 /* ─── Chargement asynchrone des données ─── */
 chargerStations();
 chargerVehicules().then(() => syncVehicules());
@@ -104,7 +113,7 @@ if (persoAllowed()) chargerHistorique().then(() => {
   initWrapped();
 
   // W45 — badges onglets (compteur Historique dès l'historique chargé)
-  refreshBadges();
+  refreshEntretien();
 
   // U5 — met à jour la tuile « reprendre » avec le dernier plein fraîchement chargé
   renderHomeResume();
@@ -147,6 +156,7 @@ window.addEventListener('parametres-synced', e => {
     registerPushSubscription();   // re-propage les seuils au cache / serveur push
   }
   refreshConversionInputs();      // W91 — les valeurs globales legacy servent de repli
+  refreshEntretien();
   renderStats();                  // kit / budget / objectif CO₂ / surconso
   rerenderHistorique();           // W93 — économie par plein (surconso / écart / référence)
 });
@@ -156,6 +166,7 @@ window.addEventListener('depenses-synced', e => {
   syncVehicules();   // véhicules déduits des dépenses
   if (!e.detail?.changed) return;
   renderDepenses();
+  refreshEntretien();
   renderStats();
 });
 
@@ -179,7 +190,7 @@ window.addEventListener('auth-changed', () => {
     syncVehicules();
     refreshConversionInputs();
     initWrapped();
-    refreshBadges();
+    refreshEntretien();
     renderHomeResume();
     renderStats();
     updateRentabilite();
@@ -273,6 +284,13 @@ function initStaticHandlers() {
   // W43 — accueil à tuiles : bouton 🏠 + tuiles + raccourcis
   document.getElementById('homeBtn')?.addEventListener('click', () => navigate('accueil'));
   document.getElementById('view-accueil')?.addEventListener('click', e => {
+    const rappel = e.target.closest('[data-entretien-veh]');   // W123
+    if (rappel) {
+      setCurrentVehicule(rappel.dataset.entretienVeh);
+      navigate('params');
+      focusSettingsField('entretienCard');
+      return;
+    }
     const tile = e.target.closest('[data-view]');
     if (tile) {
       navigate(tile.dataset.view);
@@ -304,7 +322,7 @@ function focusSettingsField(id) {
     if (!inp) return;
     const card = inp.closest('.card.collapsible');
     if (card?.classList.contains('collapsed')) card.querySelector('.section-title')?.click();
-    inp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    inp.scrollIntoView({ behavior: 'smooth', block: inp.offsetHeight > 300 ? 'start' : 'center' });
     inp.focus({ preventScroll: true });
   }, 80);
 }
@@ -329,6 +347,7 @@ initKitSetting();      // stats.js — prix du boitier (kit) pour l'economie net
 initRentabiliteSettings(); // stats.js — X67/X68/X69 postes de cout + reference + projection
 initFiche();           // statsSettings.js — W113 fiche du véhicule
 initDepensesUI();      // depenses.js — W91 dépenses d'entretien par véhicule (liste + total)
+initEntretienUI(refreshEntretien); // W123 : rappels d'entretien au kilométrage
 initBudgetSetting();   // stats.js — W39 objectif budget carburant mensuel
 initCo2ObjectifSetting(); // stats.js — W51 objectif CO₂ annuel évité
 initRapport();         // stats.js — rapport mensuel consultable (sélecteur de mois)
@@ -352,6 +371,7 @@ function _refreshVehBar() {
 window.addEventListener('viewchange', e => {
   _curView = e.detail?.view || _curView;
   if (_curView === 'carte') { renderStationsCard(); renderAlentour(); }   // D3 — stations alentour
+  if (_curView === 'accueil' || _curView === 'params') refreshEntretien();
   _refreshVehBar();
 });
 
@@ -372,6 +392,7 @@ window.addEventListener('vehicule-changed', () => {
   onLitresInput();        // W113 — réservoir du véhicule
   proposerCarburant();    // W113 — carburant de la fiche
   refreshConversionInputs(); // W91 — coûts de conversion du nouveau véhicule
+  renderEntretiens();     // W123
   renderDepenses();       // W91 — dépenses d'entretien du nouveau véhicule
   renderStats();          // KPIs / prédiction / CO₂ / bilan
   renderWrapped();        // bilan annuel (périmètre véhicule)
@@ -400,7 +421,7 @@ function refreshAfterPlein() {
   chargerHistorique().then(() => {
     mergeHistoryStations(getAllRecords().map(r => r['Station essence']));
     initWrapped();
-    refreshBadges();
+    refreshEntretien();
     renderHomeResume();
     renderStats();
     updateRentabilite();

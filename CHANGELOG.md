@@ -4,6 +4,11 @@ Toutes les modifications notables de ce projet sont documentées ici.
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
+## [5.50.0.0] — 2026-12-27
+
+### Added
+- **Rappels d'entretien au kilométrage (W123)** : nouveau bloc « Entretien » dans Réglages pour la vidange, la révision, les pneus et toute opération ajoutée. L'intervalle se règle par véhicule, en kilomètres, en mois ou les deux ; aucune valeur n'est proposée d'office. La dernière fois est lue dans les dépenses, avec un kilométrage estimé entre les deux pleins voisins, et se corrige à la main. Une échéance proche (15 % de l'intervalle, 1 000 km ou 30 jours au plus) ou passée s'affiche sur l'accueil, avec une pastille sur l'onglet Réglages. Réglages synchronisés entre appareils sans changement du script Google.
+
 ## [5.48.1.0] — 2026-12-27
 
 ### Fixed

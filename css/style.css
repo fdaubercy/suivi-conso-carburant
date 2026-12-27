@@ -18,6 +18,7 @@
   /* W126 : variantes pour le TEXTE (>= 4.5:1, y compris sur --toggle-bg) */
   --green-text:  #0b6b4f;
   --red-text:    #b91c1c;
+  --amber-light: #fdf1d8;
   --amber-text:  #8a5a00;
   --blue-text:   #1d4ed8;
   --text:        #1a1a1a;
@@ -44,6 +45,7 @@
   --amber:       #fbbf24;
   --green-text:  #34d399;
   --red-text:    #f87171;
+  --amber-light: #4a3608;
   --amber-text:  #fbbf24;
   --blue-text:   #93c5fd;
   --text:        #f1f5f9;
@@ -2607,3 +2609,46 @@ select.depense-cat option, select.depense-cat optgroup { background: var(--white
 [data-theme="dark"] .integ-error .integ-sev { background: #7f1d1d; color: #fca5a5; }
 [data-theme="dark"] .integ-fix { border-color: #f87171; color: #f87171; }
 [data-theme="dark"] .integ-fix:hover, [data-theme="dark"] .integ-fix:active { color: #fca5a5; }
+
+/* ═══════════════════════════════════════
+   W123 : entretien au kilométrage
+   ═══════════════════════════════════════ */
+.entretien-item { padding: 10px 2px; border-bottom: 1px solid var(--border); }
+.entretien-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.entretien-nom { font-size: 14px; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+.entretien-etat {
+  flex: none; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+  background: var(--blue-light); color: var(--blue-text);
+}
+.entretien-etat--ok { background: var(--green-light); color: var(--green-text); }
+.entretien-etat--bientot { background: var(--amber-light); color: var(--amber-text); }
+.entretien-etat--depasse { background: var(--red-light); color: var(--red-text); }
+.entretien-txt { margin: 4px 0 0; font-size: 12.5px; line-height: 1.4; color: var(--text-muted); overflow-wrap: anywhere; }
+.entretien-prochaine { color: var(--text); }
+.entretien-champs {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  margin-top: 8px; font-size: 13px; color: var(--text-muted);
+}
+.entretien-champs[hidden] { display: none; }
+.entretien-champ { white-space: nowrap; }
+.entretien-champ .seuil-input { width: 68px; }
+#entretienAddBtn { width: auto; }
+#entretienCard { scroll-margin-top: 76px; }
+.entretien-champs .seuil-input[type="date"] { width: auto; text-align: left; }
+#entretienNom { flex: 1 1 160px; width: auto; text-align: left; }
+.entretien-corr > summary { cursor: pointer; margin-top: 6px; padding: 6px 0; font-size: 12.5px; color: var(--blue-text); }
+.entretien-suppr {
+  border: none; background: none; padding: 6px 0; font: inherit; font-size: 12.5px;
+  color: var(--red-text); cursor: pointer;
+}
+.home-entretien {
+  display: flex; flex-direction: column; gap: 2px; width: calc(100% - 32px);
+  margin: 12px 16px 0; padding: 12px 14px; text-align: left; font-family: inherit; cursor: pointer;
+  border: 1px solid var(--amber-text); border-radius: var(--radius); background: var(--amber-light);
+}
+.home-entretien .hr-main { font-size: 14px; font-weight: 700; color: var(--amber-text); }
+.home-entretien .hr-sub { font-size: 12px; color: var(--text); overflow-wrap: anywhere; }
+.home-entretien--depasse { border-color: var(--red-text); background: var(--red-light); }
+.home-entretien--depasse .hr-main { color: var(--red-text); }
+[data-theme="dark"] .entretien-etat--depasse,
+[data-theme="dark"] .home-entretien--depasse .hr-main { color: #fecaca; }

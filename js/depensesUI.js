@@ -150,6 +150,7 @@ export function renderDepenses(veh = state.currentVehiculeNom) {
 
 function _refreshStats() {
   if (typeof window.renderStats === 'function') window.renderStats();
+  window.dispatchEvent(new window.CustomEvent('depenses-modifiees'));
 }
 
 /* ─── Bandeau « Dépense supprimée — Annuler » ─── */
