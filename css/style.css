@@ -2281,6 +2281,16 @@ body.map-fs-open { overflow: hidden; }
 [data-theme="dark"] .couverture-box .renta-left{color:#93c5fd;}
 [data-theme="dark"] .couverture-box .renta-done{color:#6ee7b7;}
 
+/* W120 : alerte de consommation anormale */
+.derive-box{margin:12px 16px 0;padding:12px 14px;border-radius:12px;font-size:13px;line-height:1.45;
+  background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.5);}
+.derive-titre{font-weight:700;margin-bottom:3px;color:var(--amber-text);}
+.derive-detail{margin-top:4px;font-size:12px;color:var(--text-muted-strong);}
+.derive-masquee{margin:12px 16px 0;font-size:12px;color:var(--text-muted-strong);}
+.derive-btn{margin-top:8px;min-height:36px;padding:6px 12px;border-radius:8px;cursor:pointer;
+  font:inherit;font-size:12px;font-weight:600;color:var(--text);background:transparent;border:1px solid currentColor;}
+.derive-masquee .derive-btn{margin:0 0 0 6px;}
+
 /* W83/W84 — Carte « Bilan Google Sheets » */
 .bilan-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;}
 .bilan-btn{flex:1 1 auto;min-width:150px;padding:9px 12px;border-radius:8px;cursor:pointer;

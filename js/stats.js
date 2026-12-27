@@ -16,6 +16,7 @@ import { computeConsoMoy } from './refmodel.js';
 import { estConverti, getFiche } from './fiche.js';
 import { getDepenses, getDepensesTotal, estDepenseE85 } from './depenses.js';
 import { computeCouverture, buildCouverture } from './couverture.js';
+import { derivesEnCours, buildDerives } from './derive.js';
 import { refreshDashboard, sheetEditUrl } from './dashboardApi.js';
 import { MONTHS_WINDOW, matchType, refShortOf,
          getKitPrix, getCoutTotalConversion,
@@ -177,6 +178,8 @@ function computeStats() {
 }
 
 export function renderStats() {
+  const derive = document.getElementById('deriveBox');   // W120
+  if (derive) derive.innerHTML = buildDerives(derivesEnCours(getAllRecords(), state.currentVehiculeNom));
   renderRapportMensuel();          // rafraîchit aussi le rapport mensuel consultable
   const el = document.getElementById('statsBox');
   if (!el) return;

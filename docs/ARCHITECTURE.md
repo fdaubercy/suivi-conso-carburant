@@ -25,6 +25,7 @@ Un classeur **Excel `.xlsm`** se synchronise de façon bidirectionnelle avec le 
 | `historique.js` | 5 derniers pleins + historique complet + sync différentielle + CSV export |
 | `conso.js` | W111 — LE calcul de conso plein à plein (mesures, moyennes, surconso, km d'une période). Aucun autre module ne recalcule une conso |
 | `entretien.js` / `entretienUI.js` | W123 — rappels d'entretien ; champ `entretiens` de la map `conversion_veh`, dernière fois lue dans les dépenses |
+| `derive.js` | W120 — alerte de conso anormale par véhicule et carburant, à partir des mesures de `conso.js` ; seuils en tête de fichier |
 | `rentabilite.js` | W117 — prix d'équilibre de l'E85 (écran Saisie), avec le modèle de `statsParams.js` |
 | `stats.js` | KPIs live, sparkline multi-carburant, prédiction prochain plein |
 | `statsApi.js` | Agrégats pré-calculés depuis GAS (cache 1 h) |
