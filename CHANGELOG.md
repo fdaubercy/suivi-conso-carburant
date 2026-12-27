@@ -9,6 +9,12 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 ### Added
 - **Autonomie et mélange dans le réservoir (W122)** : l'accueil affiche le kilométrage au compteur avant lequel refaire le plein et la part d'E85 dans le réservoir. En dépliant la tuile, on tape le compteur actuel pour lire les kilomètres restants. L'estimation est volontairement basse : consommation majorée d'après les pleins récents, 10 % du réservoir jamais comptés. Rien n'est affirmé après un plein partiel sans kilométrage. Il faut la taille du réservoir dans la fiche du véhicule. App seule : aucun redéploiement du script Google.
 
+## [5.52.0.0] — 2026-12-27
+
+### Added
+- **Simulateur de date de rentabilité (W124)** : dans Stats, sous « Frais du véhicule couverts », deux curseurs (prix de l'E85, km par an) donnent la date où l'économie aura couvert tous les frais du véhicule, et celle où la conversion est amortie (date réelle si c'est déjà fait). Le bloc part du prix payé ces 6 derniers mois et du kilométrage de l'année écoulée, et affiche l'écart en mois avec ces valeurs.
+- **Seuils utiles** : quand les dépenses courantes l'emportent, le simulateur donne le kilométrage annuel ou le prix de l'E85 à partir duquel l'économie les dépasse. App seule : aucun redéploiement du script Google.
+
 ## [5.51.0.0] — 2026-12-27
 
 ### Added
