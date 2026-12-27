@@ -17,9 +17,9 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 
 | # | Idée | Pourquoi | Effort |
 |---|---|---|---|
-| W86 | **`screenshots` dans le manifest** — ajouter le tableau `screenshots` (captures mobile + `form_factor:"wide"` desktop) au manifest. | Chrome (Android + desktop) affiche ces captures dans l'invite d'installation → fiche d'install plus riche et plus incitative. | ~30 min |
+| _(aucune en attente)_ | — | W86 abandonnée le 2026-12-27, voir « Idées abandonnées ». | — |
 
-> ℹ️ W83/W84/W87/W88 **livrés en v5.33.0.0** → « Idées déjà implémentées ». W85 **livré en v5.57.2.0**. Reste W86 (captures du manifest).
+> ℹ️ W83/W84/W87/W88 **livrés en v5.33.0.0** → « Idées déjà implémentées ». W85 **livré en v5.57.2.0**.
 
 ---
 
@@ -59,8 +59,7 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 
 | # | Idée | Pourquoi |
 |---|---|---|
-| X65 | **Couleurs sémantiques préservées après `ChartStyle`** — appliquer un style de galerie (X64) **écrase le codage couleur métier** posé par les `Add*Chart` : E85 vert (`C_E85`), objectif orange pointillé (`C_OBJ`) sur gBudget/gCo2/gKitCumul, dépassement budget rouge (gBudgetYear), coût SP98 (gCoutKm), prix E85 sur axe secondaire (gScatterE85). Étendre `ApplyChartStyles` pour **réappliquer les couleurs porteuses de sens après le style** (comme déjà fait pour la tendance orange de gKitProj), afin de garder la lecture « vert = E85 / orange = objectif » tout en profitant du nouveau look. Repéré en réalisant X64 le 2026-07-03. | Le style choisi améliore l'esthétique mais fait perdre la sémantique couleur (l'utilisateur ne distingue plus la série « objectif » de la série « réalisé ») — à trancher selon la préférence esthétique vs lisibilité. |
-| C11 | **Cohérence `FuelKeyK` (KPI) pour E10/GPLc** — `modDashboardKPI.FuelKeyK` replie **E10 → SP95** et rend `GPL` (≠ `GPLc`), par design testé (`modTests` : `FuelKeyK E10 -> SP95`) — divergent de `FuelKey`/`FuelKeyP`/`statsFuelKey_` (qui distinguent E10 et rendent GPLc depuis C1). Aligner `FuelKeyK` (98→E10→95→GPLc), MAJ des tests, puis compléter `tbl_carburant` (E10/GPLc) → E10/GPLc classés correctement dans les **KPI** du dashboard. | Prérequis pour offrir E10/GPLc à la saisie (dropdown G1) sans les compter en SP95. Repéré en réalisant C1 le 2026-07-02. |
+| _(aucune en attente)_ | — | X65 et C11 abandonnées le 2026-12-27, voir « Idées abandonnées ». |
 
 > ℹ️ X44 (modularisation VBA, Phases 1→4) **terminé** → déplacé dans « Idées déjà implémentées » (v5.31.1.0 → v5.31.4.0). Reliquat sous-500 l. de `modSyncGS` livré par **X62** (v5.58.0.1).
 
@@ -104,19 +103,27 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 
 | # | Idée | Pourquoi |
 |---|---|---|
-| _(aucune en attente)_ | — | C1 (libellés « Super 95/98 ») + G4 (dashboard enrichi + filtrage email) + G5 (auto-maintenance des listes de saisie) livrés en v5.31.0.0. `tbl_carburant` E10/GPLc laissé volontairement hors périmètre (liste = 4 carburants réellement utilisés ; `FuelKeyK` replie E10→SP95 par design testé) → voir proposition C11. |
+| _(aucune en attente)_ | — | C1 (libellés « Super 95/98 ») + G4 (dashboard enrichi + filtrage email) + G5 (auto-maintenance des listes de saisie) livrés en v5.31.0.0. `tbl_carburant` E10/GPLc laissé volontairement hors périmètre (liste = 4 carburants réellement utilisés ; `FuelKeyK` replie E10→SP95 par design testé) ; C11 abandonnée le 2026-12-27. |
 
 ---
 
-## 🏆 Top 2 recommandés en priorité
+## 🏆 Priorités
 
-| Rang | Item | Effort | Bénéfice |
-|---|---|---|---|
-| 1 | **X65** — Couleurs sémantiques préservées après `ChartStyle` | ~1 h | Garde la lecture « vert = E85 / orange = objectif » du dashboard après application des styles de galerie (X64) — complète X64/X66 |
-| 2 | **C11** — Cohérence `FuelKeyK` (KPI) pour E10/GPLc | ~1 h | Prérequis pour offrir E10/GPLc à la saisie sans les compter en SP95 dans les KPI |
+Aucune idée en attente au 2026-12-27.
 
-> Classement reconstruit le 2026-07-26 (clôture de la série rentabilité) : X67/X68/X69 (ex-Top 3) et X66 (ex-#5) **livrés** (v5.31.7.0 → v5.31.10.0) → retirés. Nouvelle priorité : C9 (auth durable) et X63 (anti-commit-fantôme) en tête, l'un et l'autre adressant des **douleurs récurrentes** vécues en session. Les items PWA (W85-W88) et « bilan Sheets dans l'app » (W83/W84) restent en attente juste sous le Top 5. **MAJ 2026-08-30 :** W83/W84 (bilan Sheets), W87 (modularisation `stats.js`) et W88 (raccourcis PWA) **livrés en v5.33.0.0** ; reste W86 (captures du manifest), W85 livré en v5.57.2.0.
 > ✅ S3/S4/S5 (suppression bidir., force resync, conflits par timestamp) implémentés en v4.8.0.0 — voir le tableau ci-dessous.
+
+---
+
+## 🚫 Idées abandonnées
+
+Décision de l'utilisateur. Ne pas les reproposer sans demande de sa part.
+
+| # | Idée | Date | Conséquence |
+|---|---|---|---|
+| W86 | Captures d'écran (`screenshots`) dans le manifest | 2026-12-27 | L'invite d'installation reste sans aperçu de l'app. |
+| X65 | Couleurs porteuses de sens réappliquées après `ChartStyle` | 2026-12-27 | Un style de galerie peut remplacer le vert E85 et l'orange de l'objectif sur les graphiques Excel. |
+| C11 | `FuelKeyK` aligné pour E10 et GPLc | 2026-12-27 | Les KPI Excel comptent l'E10 avec le SP95. À reprendre avant d'ajouter E10 ou GPLc à la liste de saisie. |
 
 ---
 
