@@ -408,6 +408,8 @@ Script d'aide au versionnement (Git Bash) qui sécurise chaque commit avec le m�
 
 **Hook `pre-commit` (T8)** : indépendamment de `commit.sh`, **chaque** `git commit` déclenche `lint-staged` (husky) qui passe `eslint --max-warnings=0` + `vitest related` sur les fichiers `js/` mis en scène. Réinstallé via `npm ci` (script `prepare`).
 
+**Alerte au démarrage (X63)** : à l'ouverture ou à la reprise d'une session Claude Code, `scripts/check-travail-en-attente.mjs` signale le travail non commité ou absent de GitHub, sans rien modifier. À la main : `node scripts/check-travail-en-attente.mjs --texte`.
+
 ---
 
 ## 🗂️ Structure
