@@ -22,7 +22,6 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 | W112 | **Remettre en service `tests/e2e.spec.js`** — les 5 scénarios échouent sans rapport avec le code testé : ils attendent le formulaire dès l'ouverture (l'app s'ouvre sur l'accueil) et une version « v2 ». Absents de la CI. | Le parcours de saisie complet n'est vérifié par aucun test automatique. | ~1 h |
 | W110 | **Prix station des pleins saisis hors ligne** — à l'envoi de la file, compléter les prix station absents avec les relevés de la station à la date du plein (`getStationPricesAt`). | Sans prix SP98, l'économie de ces pleins repose sur une moyenne. | ~45 min |
 | W127 | **Annuler la suppression d'un plein** — bandeau « Annuler » pendant quelques secondes, comme pour les dépenses. | La suppression est définitive après une simple confirmation ; il faut vérifier le comportement du Sheet et d'Excel avant de recréer la ligne. | à chiffrer |
-| W118 | **Détour rentable ou non** — gain d'une station moins chère, coût du trajet déduit. | Évite les détours qui coûtent plus qu'ils ne rapportent. | à chiffrer |
 | W119 | **Indice de confiance** sur les chiffres (nombre de pleins SP98, prix manquants). | Dit quand un résultat est fragile. | à chiffrer |
 | W121 | **Comparaison été / hiver.** | La conso à l'E85 monte par temps froid. | à chiffrer |
 | W122 | **Autonomie et mélange estimé dans le réservoir.** | Utile après un plein SP98 sur un reste d'E85. | à chiffrer |
@@ -138,6 +137,7 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 
 | Version | Idée |
 |---|---|
+| v5.51.0.0 | **Détour rentable ou non (W118)** — `js/detour.js` : gain net de chaque station par rapport à la plus proche (plein habituel, conso mesurée, aller-retour déduit), sur la carte « autour de moi » et le comparateur E85. |
 | v5.49.0.0 | **Alerte de consommation anormale (W120)** — `js/derive.js` : 5 derniers pleins complets comparés à l'habitude du véhicule avec le même carburant (seuil 15 %, 20 % l'hiver sans hiver de comparaison) ; encart dans Stats, pastille sur l'onglet, masquable. |
 | v5.48.1.0 | **Défauts de l'app relevés à l'audit (W126)** — kilométrage estimé en simple suggestion, carte Stats conservée après 6 mois sans plein, période indiquée sous chaque chiffre, actions d'un plein à la souris et au clavier, contraste des textes de couleur. |
 | v5.48.0.0 | **Prix d'équilibre de l'E85 (W117)** — écran Saisie : prix au litre jusqu'auquel l'E85 reste rentable et marge restante, avec la surconso des Stats ; remplace le badge à seuil fixe de 66 %. `js/rentabilite.js`. |
