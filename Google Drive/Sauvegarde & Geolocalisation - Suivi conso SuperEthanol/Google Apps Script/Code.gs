@@ -830,7 +830,10 @@ function handleUpdatePlein(ss, payload, email) {
     }
     // P — W9 : nouvelle photo de ticket jointe à la modification
     const photo = uploadTicketPhoto_(payload.ticketPhoto);
-    if (photo.url) sheet.getRange(row, IDX_PHOTO + 1).setValue(photo.url);
+    if (photo.url) {
+      sheet.getRange(row, IDX_PHOTO + 1).setValue(photo.url);
+      retirerPhotosTickets_([data[i][IDX_PHOTO]]);   // X77 — l'ancienne n'est plus référencée nulle part
+    }
     // Q — Modifié_le (S5) : horodatage pour la resync bidirectionnelle.
     sheet.getRange(row, IDX_MODIFIED + 1).setValue(stamp);
 
@@ -846,9 +849,10 @@ function handleUpdatePlein(ss, payload, email) {
 //  U7 — handleDeleteAccount (RGPD)
 //  Supprime DÉFINITIVEMENT toutes les données du compte `email` :
 //  pleins (_ImportGS), paramètres (Parametres), abonnements push (_PushSubs),
-//  dépenses (Depenses) et leur journal (Depenses_journal, X73).
+//  dépenses (Depenses) et leur journal (Depenses_journal, X73), photos de tickets
+//  (dossier Drive, X77 : partage coupé, puis corbeille, vidée par Google après 30 jours).
 //  Sous verrou : une synchro simultanée ne peut ni décaler les lignes ni réécrire
-//  le journal. Dépenses ou journal non purgés → success:false (relance sans risque).
+//  le journal. Dépenses, journal ou photos non purgés → success:false (relance sans risque).
 //  ⚠️ Appelée UNIQUEMENT avec un email issu d'un idToken vérifié (jamais le
 //  repli propriétaire), afin qu'un appel anonyme ne puisse pas purger de données.
 // ─────────────────────────────────────────────────────────────
@@ -870,14 +874,23 @@ function handleDeleteAccount(ss, email) {
 
 // Purge proprement dite : appelée par handleDeleteAccount SEULE, sous verrou.
 function purgerCompte_(ss, email) {
-  var deleted = { pleins: 0, params: 0, push: 0, depenses: 0, journal: 0 };
+  var deleted = { pleins: 0, params: 0, push: 0, depenses: 0, journal: 0, photos: 0 };
   var echec   = false;
 
   // 1. Pleins — suppression physique des lignes du compte.
   var sheet = getOrCreateSheet(ss);
   var data  = sheet.getDataRange().getValues();
+  // X77 — photos d'abord : l'URL (col P) disparaît avec la ligne. Une ligne dont la
+  // photo n'a pas pu être retirée est gardée, pour que la relance la retrouve.
+  var photos = retirerPhotosTickets_(data.slice(1)
+    .filter(function (r) { return _rowBelongsTo_(r[IDX_EMAIL], email); })
+    .map(function (r) { return r[IDX_PHOTO]; }));
+  deleted.photos = photos.retirees;
+  if (photos.echecs.length) echec = true;
   for (var i = data.length - 1; i >= 1; i--) {
-    if (_rowBelongsTo_(data[i][IDX_EMAIL], email)) { sheet.deleteRow(i + 1); deleted.pleins++; }
+    if (!_rowBelongsTo_(data[i][IDX_EMAIL], email)) continue;
+    if (photos.echecs.indexOf(ticketPhotoId_(data[i][IDX_PHOTO])) >= 0) continue;
+    sheet.deleteRow(i + 1); deleted.pleins++;
   }
 
   // 2. Paramètres du compte.
@@ -918,7 +931,8 @@ function purgerCompte_(ss, email) {
 
   Logger.log('🗑️ deleteAccount(' + email + ') — ' +
     deleted.pleins + ' pleins, ' + deleted.params + ' params, ' + deleted.push + ' push, ' +
-    deleted.depenses + ' depenses, ' + deleted.journal + ' lignes de journal.');
+    deleted.depenses + ' depenses, ' + deleted.journal + ' lignes de journal, ' +
+    deleted.photos + ' photos.');
   if (echec) {
     return jsonResponse({ success: false, deleted: deleted, error: 'suppression incomplète, réessayez' });
   }
@@ -1346,6 +1360,46 @@ function uploadTicketPhoto_(b64) {
     Logger.log('W9 photo upload error: ' + photoErr.message);
     return { url: '', error: String(photoErr.message || photoErr) };
   }
+}
+
+// X77 — Identifiant Drive tiré de l'URL enregistrée en colonne P ('' si absente).
+function ticketPhotoId_(url) {
+  const m = String(url || '').match(/\/file\/d\/([A-Za-z0-9_-]+)/);
+  return m ? m[1] : '';
+}
+
+// X77 — Coupe le partage par lien des photos données puis les met à la corbeille
+// (un fichier à la corbeille reste lisible par son lien : le partage part en premier).
+// Ne touche QU'aux fichiers du dossier des tickets ; une photo qui n'y est plus est ignorée.
+// Renvoie { retirees: n, echecs: [id] } ; ne lève jamais.
+function retirerPhotosTickets_(urls) {
+  const restants = new Set(urls.map(ticketPhotoId_).filter(Boolean));
+  const echecs   = [];
+  let retirees   = 0;
+  if (!restants.size) return { retirees: 0, echecs: [] };
+  try {
+    const dossiers = DriveApp.getFoldersByName(TICKET_FOLDER_NAME);
+    while (dossiers.hasNext() && restants.size) {
+      const fichiers = dossiers.next().getFiles();
+      while (fichiers.hasNext() && restants.size) {
+        const file = fichiers.next();
+        const id   = file.getId();
+        if (!restants.delete(id)) continue;
+        try {
+          file.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.VIEW);
+          file.setTrashed(true);
+          retirees++;
+        } catch (fileErr) {
+          echecs.push(id);
+          Logger.log('X77 photo ' + id + ' : ' + fileErr.message);
+        }
+      }
+    }
+  } catch (driveErr) {
+    Logger.log('X77 dossier des tickets : ' + driveErr.message);
+    return { retirees: retirees, echecs: echecs.concat(Array.from(restants)) };
+  }
+  return { retirees: retirees, echecs: echecs };
 }
 
 // W9 — À exécuter UNE fois depuis l'éditeur Apps Script après l'ajout du scope

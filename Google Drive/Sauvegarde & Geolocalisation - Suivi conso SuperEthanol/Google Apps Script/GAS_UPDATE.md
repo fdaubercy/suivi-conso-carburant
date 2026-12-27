@@ -17,6 +17,8 @@
 
 > ⚠️ **X73 (app v5.55.1.0)** : `deleteAccount` efface aussi les lignes du compte dans `Depenses_journal`. Actif **après un redéploiement** (*Nouvelle version*).
 
+> ⚠️ **X77 (app v5.57.1.0)** : `deleteAccount` coupe le partage des photos de tickets du compte et les met à la corbeille ; `updatePlein` fait de même pour une photo remplacée. Actif **après un redéploiement**. Aucun nouveau scope.
+
 ---
 
 ## Configuration requise

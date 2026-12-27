@@ -227,7 +227,7 @@ export function initCompteUI() {
   btn.addEventListener('click', async () => {
     if (!isAuthed()) return;
     if (!confirm('Supprimer définitivement votre compte et TOUTES vos données '
-      + '(pleins, dépenses, réglages, alertes) ?\n\nCette action est irréversible.')) return;
+      + '(pleins, photos de tickets, dépenses, réglages, alertes) ?\n\nCette action est irréversible.')) return;
     btn.disabled = true;
     try {
       const resp = await fetch(GAS_URL, {

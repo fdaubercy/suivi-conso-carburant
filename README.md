@@ -31,6 +31,7 @@ historique et réglages. Toutes les données restent sur **le compte Google du p
 - **Accès** : la **Carte** et les prix restent **publics** ; **Saisie** (enregistrement),
   **Stats**, **Historique** et **Réglages** exigent la connexion.
 - **RGPD** : ⚙️ Réglages → **« 🗑️ Supprimer mon compte »** efface définitivement vos données.
+  Les photos de tickets ne sont plus partagées et passent à la corbeille Google Drive, vidée après 30 jours.
 
 ### ⚙️ Mise en place (propriétaire) — créer l'OAuth Client ID
 
