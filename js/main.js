@@ -40,6 +40,7 @@ import { initRouter, navigate } from './router.js';
 import { initPullRefresh } from './pullrefresh.js';
 import { initSwipe } from './swipe.js';
 import { initHistSwipe } from './histSwipe.js';
+import { initRentabilite, updateRentabilite } from './rentabilite.js';
 import { initBadges, refreshBadges } from './badges.js';
 import { initPreferences, renderHomeResume } from './preferences.js';
 import { initAuth, renderAuthSlot, authEnabled, isAuthed } from './auth.js';
@@ -108,6 +109,7 @@ if (persoAllowed()) chargerHistorique().then(() => {
   // U5 — met à jour la tuile « reprendre » avec le dernier plein fraîchement chargé
   renderHomeResume();
   renderStats();
+  updateRentabilite();   // W117 : surconso mesurée disponible
 
   // W38 — prix secteur : charge le snapshot quotidien puis enrichit l'historique
   loadSectorPrices().then(() => {
@@ -187,6 +189,7 @@ window.addEventListener('auth-changed', () => {
     refreshBadges();
     renderHomeResume();
     renderStats();
+    updateRentabilite();
   });
   prewarmServerStats(state.currentVehiculeNom || '');
   syncParametres();
@@ -362,6 +365,7 @@ window.addEventListener('viewchange', e => {
 initRouter();          // router.js — W42 navigation par vues (onglets + hash)
 initPullRefresh();     // pullrefresh.js — W46 tirer vers le bas → recharge l'app
 initSwipe();           // swipe.js — W44 balayage gauche/droite entre onglets
+initRentabilite();     // rentabilite.js : W117 prix d'équilibre de l'E85
 initBadges();          // badges.js — W45 pastilles de notification sur les onglets
 initPreferences();     // preferences.js — U4 vue de départ · U5 tuile reprendre · U6 blocs repliables
 initCompteUI();        // parametres.js — U7 « Mon compte » + suppression RGPD
@@ -406,6 +410,7 @@ function refreshAfterPlein() {
     refreshBadges();
     renderHomeResume();
     renderStats();
+    updateRentabilite();
     // Prix secteur : ré-enrichit l'historique (écart payé/secteur) et la sparkline.
     loadSectorPrices().then(() => {
       renderSectorBestCard();
