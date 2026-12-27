@@ -4,7 +4,7 @@ Toutes les modifications notables de ce projet sont documentées ici.
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
-## [5.52.0.0] — 2026-12-27
+## [5.53.0.0] — 2026-12-27
 
 ### Added
 - **Annuler la suppression d'un plein (W127)** : le plein quitte la liste tout de suite et un bandeau « Annuler » reste 10 secondes au-dessus des onglets. L'ordre de suppression ne part au Google Sheet qu'à la fin de ce délai : annuler ne touche ni au Sheet ni à Excel. App fermée avant la fin du délai : la suppression est envoyée à la fermeture, puis confirmée à l'ouverture suivante. App seule, aucun redéploiement du script Google.
@@ -12,6 +12,12 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 ### Changed
 - **Suppression refusée ou hors ligne** : le plein revient dans la liste avec un message, au lieu d'y rester sans changement.
 - **Statistiques après une suppression** : elles se recalculent tout de suite, sans attendre le prochain chargement.
+
+## [5.52.0.0] — 2026-12-27
+
+### Added
+- **Simulateur de date de rentabilité (W124)** : dans Stats, sous « Frais du véhicule couverts », deux curseurs (prix de l'E85, km par an) donnent la date où l'économie aura couvert tous les frais du véhicule, et celle où la conversion est amortie (date réelle si c'est déjà fait). Le bloc part du prix payé ces 6 derniers mois et du kilométrage de l'année écoulée, et affiche l'écart en mois avec ces valeurs.
+- **Seuils utiles** : quand les dépenses courantes l'emportent, le simulateur donne le kilométrage annuel ou le prix de l'E85 à partir duquel l'économie les dépasse. App seule : aucun redéploiement du script Google.
 
 ## [5.51.0.0] — 2026-12-27
 
