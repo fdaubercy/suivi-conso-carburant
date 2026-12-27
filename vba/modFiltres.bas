@@ -785,8 +785,8 @@ Public Sub PlaceSlicers(ws As Worksheet, ByVal topY As Single, ByVal leftX As Si
     Set sh = Nothing
     Set sh = ws.Shapes(SLC_PER)
     If Not sh Is Nothing Then
+        StyleTimelineBlue      ' avant la taille : retirer la barre reduit la hauteur du cadre
         ApplySlicerBox sh, leftX + 2 * (wEach + gap), topY, wEach - 8, hU
-        StyleTimelineBlue
     End If
     On Error GoTo 0
 End Sub
