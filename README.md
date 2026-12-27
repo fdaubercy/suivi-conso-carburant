@@ -91,6 +91,7 @@ Des **pastilles** attirent l'attention sans forcer l'ouverture des vues (`js/bad
 - **⚠️ Consommation anormale (W120)** — encart en tête des Stats et pastille sur l'onglet quand les 5 derniers pleins complets dépassent d'au moins 15 % la consommation habituelle du véhicule avec le même carburant (20 % l'hiver, tant qu'il n'y a pas d'hiver précédent à comparer). Il faut 11 mesures avec ce carburant. « J'ai vérifié, masquer » le range jusqu'à 5 nouveaux pleins.
 - **Fiabilité des chiffres (W119)** — sous l'économie nette : indice faible, moyen ou élevé et fourchette à 90 %, selon le nombre de mesures SP98 et E85, leur dispersion et les prix SP98 manquants. Le détail se déplie.
 - **🧾 Frais du véhicule couverts (W115)** — économie E85 cumulée comparée à tous les frais enregistrés du véhicule sélectionné (conversion et dépenses courantes, hors carburant) : pourcentage couvert, reste en euros et rythme mensuel des deux.
+- **🔮 Simulateur de date de rentabilité (W124)** — deux curseurs, prix de l'E85 et km par an, donnent la date où tous les frais du véhicule seront couverts et celle où la conversion est amortie. Prix du carburant de référence, conso et part des km à l'E85 viennent des pleins ; les dépenses courantes sont supposées garder le même rythme.
 - **🎯 Budget carburant mensuel (W39)** — fixez un objectif € dans ⚙️ Réglages : la carte Stats affiche une **barre de progression** de la dépense du mois en cours (véhicule sélectionné) et passe en **rouge avec alerte** dès le dépassement. Laisser le champ vide désactive la barre.
 - **📈 Tendance du budget — 6 mois (W50)** — sous la barre de budget, un **mini-histogramme** des dépenses des 6 derniers mois avec une **ligne d'objectif** pointillée au niveau du budget : barres **vertes** sous l'objectif, **rouges** au-dessus, pour visualiser la trajectoire et anticiper le dépassement. (Affiché uniquement si un budget est défini et qu'au moins un mois a des dépenses.)
 - **⏰ Alerte de dépassement anticipée (W56)** — tant que le budget n'est pas encore dépassé, un encart **« À ce rythme, budget dépassé le JJ/MM · ≈ X € en fin de mois »** projette la dépense de fin de mois à partir du **rythme du mois en cours** (dépense cumulée ÷ jours écoulés). Action préventive plutôt que constat *a posteriori*. (Affiché uniquement si le franchissement est prévu avant la fin du mois.)
@@ -439,6 +440,7 @@ suivi-conso-carburant/
 │   ├── entretien.js                 # W123 échéances d'entretien (km, mois), rangées dans `conversion_veh`
 │   ├── entretienUI.js               # W123 bloc Entretien des Réglages et rappels de l'accueil
 │   ├── couverture.js                # W115 économie E85 face à tous les frais du véhicule (conversion + dépenses courantes)
+│   ├── simulateur.js                # W124 simulateur de date de rentabilité (prix de l'E85, km par an)
 │   ├── derive.js                    # W120 alerte de consommation anormale (seuils, encart, masquage)
 │   ├── fiabilite.js                 # W119 indice de confiance et fourchette de l'économie E85
 │   ├── projectionRenta.js           # W94 date de rentabilité au rythme moyen / N derniers pleins E85 (= Excel J11/L11/J12)

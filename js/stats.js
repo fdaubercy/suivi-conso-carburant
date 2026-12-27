@@ -17,6 +17,7 @@ import { estConverti, getFiche } from './fiche.js';
 import { getDepenses, getDepensesTotal, estDepenseE85 } from './depenses.js';
 import { computeCouverture, buildCouverture } from './couverture.js';
 import { computeFiabilite, buildFiabilite } from './fiabilite.js';
+import { preparerSimulation, buildSimulateur } from './simulateur.js';
 import { derivesEnCours, buildDerives } from './derive.js';
 import { refreshDashboard, sheetEditUrl } from './dashboardApi.js';
 import { MONTHS_WINDOW, matchType, refShortOf,
@@ -148,6 +149,12 @@ function computeStats() {
     courantes: getDepenses(veh).filter(d => !estDepenseE85(d)),
     debutE85: e85Dates[0] || null,
   }) : null;
+  // W124 — simulateur : mêmes conso, prix et frais que ci-dessus.
+  const simulation = preparerSimulation({
+    couverture, records: byVeh, pleinsE85: e85Pleins, estE85: r => matchType(r.Type, 'E85'),
+    conso: computeConsoMoy(byVeh, 'E85'), rm, refMoyen, refShort: refShortOf(rm.refKey), surconso,
+    ecoOf: r => ecoParPlein.get(r), veh, depuis: cutoff,
+  });
 
   // W119 — fourchette et indice de confiance de l'économie.
   const vehDiesel = localStorage.getItem(VEHICULE_DIESEL_REF_KEY) || '';
@@ -176,6 +183,7 @@ function computeStats() {
     sansE85,
     couverture,
     fiabilite,
+    simulation,
     entretienCourant: veh ? getDepensesTotal(veh, 'courant') : 0,
     surconso,
     refKey: rm.refKey,
@@ -262,6 +270,7 @@ export function renderStats() {
     ${!s.couverture && s.entretienCourant > 0 ? `<div class="stats-sub">🧾 Entretien courant : ${s.entretienCourant.toFixed(0)} € (hors calcul E85)</div>` : ''}
     ${s.sansE85 ? '' : buildRentaBar(s)}
     ${buildCouverture(s.couverture)}
+    ${buildSimulateur(s.simulation)}
     ${buildCO2Tile(s)}
     ${buildCo2Annuel()}
     ${buildCo2Monthly()}
