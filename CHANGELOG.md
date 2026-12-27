@@ -4,11 +4,20 @@ Toutes les modifications notables de ce projet sont documentées ici.
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/)
 
-## [5.53.0.0] — 2026-12-27
+## [5.54.0.0] — 2026-12-27
 
 ### Added
 - **Indice de confiance sur les chiffres (W119)** : sous l'économie nette des Stats, une fiabilité faible, moyenne ou élevée et une fourchette en euros. Le détail se déplie : fourchettes de l'économie brute, de la surconsommation et de la consommation E85, nombre de mesures SP98 et E85, pleins sans prix SP98, conseil pour resserrer la fourchette.
 - **Calcul** : fourchette à 90 %, d'après la dispersion d'un plein à l'autre et le nombre de mesures, dans les limites de surconso de 15 à 40 %. Une mesure hors de ces limites est signalée. Sans mesure SP98, la fourchette couvre toute la plage. L'effet de la saison n'est pas compté. App seule : aucun chiffre existant ne change, aucun redéploiement du script Google.
+
+## [5.53.0.0] — 2026-12-27
+
+### Added
+- **Annuler la suppression d'un plein (W127)** : le plein quitte la liste tout de suite et un bandeau « Annuler » reste 10 secondes au-dessus des onglets. L'ordre de suppression ne part au Google Sheet qu'à la fin de ce délai : annuler ne touche ni au Sheet ni à Excel. App fermée avant la fin du délai : la suppression est envoyée à la fermeture, puis confirmée à l'ouverture suivante. App seule, aucun redéploiement du script Google.
+
+### Changed
+- **Suppression refusée ou hors ligne** : le plein revient dans la liste avec un message, au lieu d'y rester sans changement.
+- **Statistiques après une suppression** : elles se recalculent tout de suite, sans attendre le prochain chargement.
 
 ## [5.52.0.0] — 2026-12-27
 
