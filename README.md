@@ -167,6 +167,12 @@ pour récupérer **tous les prix disponibles** (E85, SP98, SP95, E10, Gazole, GP
 - Stratégie progressive : rayon 500 m → 2 km → 5 km → fallback GPS → code postal
 - **Cache API ODS (TTL 5 min)** : les résultats sont mis en cache par clé `(lat, lon, rayon)` dans une `Map`. Aucun appel réseau redondant lors du changement de type de carburant — la réponse est réutilisée immédiatement depuis la mémoire.
 
+### Prix d'équilibre de l'E85 (W117)
+Sous le choix du carburant, l'écran Saisie affiche **« E85 rentable jusqu'à X €/L »** : prix du carburant de référence ÷ (1 + surconso du véhicule). Avec un diesel en référence, le rapport des deux consos mesurées remplace la surconso.
+- Le prix comparé est celui de la station, ou celui tapé dans le champ Prix. À moins de 0,03 €/L de l'équilibre, les deux carburants sont dits équivalents.
+- Si la station n'affiche pas le carburant de référence, le prix le moins cher du secteur sert de référence (relevé de 7 jours au plus).
+- Le calcul porte sur le carburant seul : le coût de la conversion est suivi dans Stats.
+
 ### 📅 Prix historique pour une date passée (W60)
 Le prix live (ci-dessus) reflète **aujourd'hui** — faux pour un plein saisi à une date antérieure. Dès qu'une **date ≠ aujourd'hui** est choisie, le champ **Prix** est rempli depuis `_PrixHistory` (relevé quotidien ~7h, cf. § *Prix payé vs moins cher du secteur*) :
 - **prix de la station sélectionnée** ce jour-là (relevé exact) ;
@@ -404,8 +410,8 @@ suivi-conso-carburant/
 │   ├── gmap.js                      # W63 chargeur Google Maps JS API + clustering (tolérant aux pannes)
 │   ├── itineraire.js                # Popup infos station + itinéraire Waze/Google Maps (S11)
 │   ├── carburant.js                 # Toggle type de carburant + badges header
-│   ├── prix.js                      # API prix carburants + badge rentabilité E85
-│   ├── rentabilite.js               # Badge rentabilité E85 vs SP98 (W5)
+│   ├── prix.js                      # API prix carburants
+│   ├── rentabilite.js               # Prix d'équilibre de l'E85, écran Saisie (W5, W117)
 │   ├── geo.js                       # Géoloc + liste stations proches + W30 comparateur + W31 cache localStorage
 │   ├── recherche.js                 # Recherche manuelle ville/CP/adresse (W63 géocodage BAN)
 │   ├── formulaire.js                # Soumission, réinitialisation, détection doublons, auto-save brouillon W15, dictée vocale km W35

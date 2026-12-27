@@ -21,7 +21,6 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 | W86 | **`screenshots` dans le manifest** — ajouter le tableau `screenshots` (captures mobile + `form_factor:"wide"` desktop) au manifest. | Chrome (Android + desktop) affiche ces captures dans l'invite d'installation → fiche d'install plus riche et plus incitative. | ~30 min |
 | W112 | **Remettre en service `tests/e2e.spec.js`** — les 5 scénarios échouent sans rapport avec le code testé : ils attendent le formulaire dès l'ouverture (l'app s'ouvre sur l'accueil) et une version « v2 ». Absents de la CI. | Le parcours de saisie complet n'est vérifié par aucun test automatique. | ~1 h |
 | W110 | **Prix station des pleins saisis hors ligne** — à l'envoi de la file, compléter les prix station absents avec les relevés de la station à la date du plein (`getStationPricesAt`). | Sans prix SP98, l'économie de ces pleins repose sur une moyenne. | ~45 min |
-| W117 | **Prix d'équilibre de l'E85** — jusqu'à quel prix au litre l'E85 reste rentable, d'après la surconso mesurée. | Décision immédiate à la pompe. | à chiffrer |
 | W118 | **Détour rentable ou non** — gain d'une station moins chère, coût du trajet déduit. | Évite les détours qui coûtent plus qu'ils ne rapportent. | à chiffrer |
 | W119 | **Indice de confiance** sur les chiffres (nombre de pleins SP98, prix manquants). | Dit quand un résultat est fragile. | à chiffrer |
 | W120 | **Alerte de dérive de la conso.** | Repère tôt un souci mécanique ou de pression des pneus. | à chiffrer |
@@ -139,6 +138,7 @@ Propositions d'amélioration classées par axe (web / Excel / sync) et par effor
 
 | Version | Idée |
 |---|---|
+| v5.48.0.0 | **Prix d'équilibre de l'E85 (W117)** — écran Saisie : prix au litre jusqu'auquel l'E85 reste rentable et marge restante, avec la surconso des Stats ; remplace le badge à seuil fixe de 66 %. `js/rentabilite.js`. |
 | v5.47.0.0 | **Refonte visuelle du tableau de bord Excel (W125)** — `modTableauPro` : courbes lissées (cubique monotone), durées réglables par graphique, regroupement plein/semaine/mois/année, écart avec la période précédente, prévision de couverture des frais, mode clair ou sombre, partie « Détails » repliable, réglages mémorisés (`DASH_*`). |
 | v5.46.0.0 | **Tableau de bord Excel fiabilisé (W116)** — cartes « Bilan de la conversion » et « Frais du véhicule couverts » (`modCouverture`), filtre Période appliqué aux cartes, CO₂ par année, date réelle d'amortissement, graphiques refaits quand un résultat change. |
 | v5.45.0.0 | **Frais du véhicule couverts (W115)** — `js/couverture.js` : économie E85 cumulée face à la conversion et aux dépenses courantes (hors carburant), avec les deux rythmes mensuels depuis le 1er plein E85. |
